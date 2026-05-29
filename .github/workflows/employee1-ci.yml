@@ -1,0 +1,32 @@
+name: Employee #1 CI
+
+on:
+  push:
+    paths:
+      - 'src/AionUi/packages/desktop/src/process/services/employee1/**'
+      - 'src/AionUi/packages/desktop/src/common/adapter/ipcBridge.ts'
+      - 'src/AionUi/packages/desktop/src/common/utils/buildAgentConversationParams.ts'
+      - 'tests/unit/employee1/**'
+  pull_request:
+    paths:
+      - 'src/AionUi/packages/desktop/src/process/services/employee1/**'
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/AionUi
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Run Employee #1 unit tests
+        run: bun vitest run tests/unit/employee1/
