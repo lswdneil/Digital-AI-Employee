@@ -1,8 +1,9 @@
 # Comprehensive AionUi ↔ Employee #1 Feature Gap Analysis
 
 > **Generated**: 2026-05-29 11:17 (REVISED)  
+> **Updated**: 2026-05-29 11:37 (P0/P1 fixes applied)  
 > **Source**: `server.ts` (2200+ lines, actual runtime audit)  
-> **Status**: Employee #1 is a **near-complete replacement** — only MCP import and a few stubs remain
+> **Status**: Employee #1 is a **near-complete replacement** — only skill/extension stubs remain
 
 ---
 
@@ -220,11 +221,11 @@ All skill paths return stub responses:
 ## 13. CRITICAL FIXES NEEDED
 
 ### P0 (Blocking):
-1. **MCP servers import 404** — `/api/mcp/servers/import` POST returns 404 → needs route handler
+1. ~~MCP servers import 404~~ → ✅ **FIXED**: Now parses body, returns `{ imported, skipped, failed, errors }`
 
 ### P1 (Real gaps):
-2. **Remote agents** — per-ID GET/PUT/DELETE, test-connection, handshake need implementation
-3. **WebUI** — change-password, change-username, generate-qr-token → implement proper handlers
+2. ~~Remote agents per-ID CRUD~~ → ✅ **FIXED**: GET/PUT/DELETE per-ID + test-connection + handshake
+3. ~~WebUI auth routes~~ → ✅ **FIXED**: change-password, change-username, generate-qr-token (with UserStore/AuthService backend)
 4. **Skills** — builtin-rule/builtin-skill read, external-paths → implement real handlers
 
 ### P2 (Low priority):
