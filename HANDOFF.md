@@ -1,8 +1,11 @@
-# Employee #1 — Handoff Document
+# 1号员工 (Employee #1) — Handoff Document
 
-**Generated**: 2026-05-29 15:37 GMT+8  
-**Status**: Phase 0-3全部实现，PRD v1.0.0  
-**下一步**: 人工实用测试 + 生产环境验证
+**Generated**: 2026-05-30 02:15 GMT+8  
+**Status**: Phase 0-3全部实现，白屏修复完成，测试 1075/0  
+**下一步**:
+  1. 人工实用测试 + 生产环境验证
+  2. aioncore 残留清理（见下文待办）
+  3. 生产构建 `npm run build`
 
 ---
 
@@ -110,3 +113,25 @@ Phase 3 (Self-Evolution):100% ✅
 ```
 
 唯一缺失: `HierarchicalStrategy`、`DebateStrategy`（Phase 2）、Telegram 集成测试（Phase 1）、Performance Dashboard UI（Phase 3 已实现 API）
+
+## 🔔 下次提醒：aioncore 完全清理
+
+从代码库中移除所有 aioncore 残留。当前状态：
+
+### 运行时仍依赖 aioncore 的
+
+| 文件 | 残留 | 工作项 |
+|------|------|--------|
+| `src/AionUi/.../src/index.ts` | `BackendLifecycleManager` 创建 + `resolveBinaryPath` + `backendManager.stop()` | 移除 `BackendLifecycleManager`，用 Employee1 自有关闭逻辑替代 |
+| `src/AionUi/.../src/index.ts` | WebUI 分支 `throw 'aioncore not running'` | 改指向 Employee1 |
+| `src/AionUi/.../webuiConfig.ts` | 同上 | 同上 |
+| `src/AionUi/.../binaryResolver.ts` | 整个文件（搜索 aioncore 二进制路径） | 删除 |
+| `src/AionUi/.../backendStartup.ts` | `startBackendOrExit`（不再被调用） | 删除 |
+| `src/AionUi/scripts/webui.ts` | `BACKEND_BINARY = 'aioncore.exe'` | 删除（Employee1 版已覆盖） |
+
+### 注释/杂项清理
+
+- `httpBridge.ts`, `ipcBridge.ts`, `client.ts`, `ws.ts` — 注释提到 aioncore
+- `sentry.ts` — Sentry context 名 `aioncore_startup`
+- `configureConsoleLog.ts` — `BACKEND_PREFIX = '[aioncore]'`
+- `renderer/main.tsx` — `BackendStartupFailureScreen`（aioncore 失败画面，Employee1 不需要）

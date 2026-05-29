@@ -1,11 +1,18 @@
-# OPC Employee #1 — Project Context
+# 1号员工 (Employee #1) — Project Context
+
+## 概述
+
+**1号员工** 是一个内嵌 AI 编码助手的桌面应用。它使用 Pi SDK 作为智能引擎，
+独立运行，不依赖任何外部后端服务（已完全替换 aioncore）。
+
+基于 Electron 桌面 GUI 框架，但已深度定制——不再是 AionUi，而是 **1号员工**。
 
 ## Source Code Location
 
 ```
 C:\Users\wd_al\workspace.neil\opc-employee-1-v3\
 ├── src/
-│   ├── AionUi/          ← Forked from iOfficeAI/AionUi (Electron desktop GUI)
+│   ├── AionUi/          ← Electron 桌面应用根目录（原 fork 自 iOfficeAI/AionUi，现为 1号员工）
 │   │   └── packages/desktop/src/
 │   │       ├── common/           # Types, adapter, config (both process & renderer)
 │   │       ├── process/          # Electron main process
@@ -27,10 +34,10 @@ C:\Users\wd_al\workspace.neil\opc-employee-1-v3\
 
 ## Integration Approach
 
-Pi SDK is embedded **in-process** into AionUi's Electron main process.
+Pi SDK is embedded **in-process** into 1号员工's Electron main process.
 No subprocess. No RPC. Direct SDK import via `createAgentSession()`.
 
-New `employee1` AgentKind sits alongside `acp`/`remote`/`nanobot` in AionUi's
+New `employee1` AgentKind sits alongside other agent types in the
 DetectedAgent system. Replaces `aionrs` as the default fallback agent.
 
 ## Architecture
