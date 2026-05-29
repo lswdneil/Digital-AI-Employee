@@ -1,0 +1,28 @@
+## Bugfix: collectBody missing res parameter in FS routes
+
+### Location
+`C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\AionUi\packages\desktop\src\process\services\employee1\server.ts`
+
+### Problem
+There are 12 calls to `collectBody(req, async (body) => {` that are missing the `res` parameter. The function signature is `collectBody(req, res, cb, opts?)` — 4 params but only 2 are passed.
+
+Because `async (body) =>` is passed as `res` instead of as `cb`, the real callback is `undefined`. When `req.on('end')` fires, it calls `undefined(body)`, no response is sent, and the HTTP client hangs forever.
+
+The correct call should be: `collectBody(req, res, async (body) => {`
+
+### Fix
+Replace ALL instances of:
+```typescript
+collectBody(req, async (body) => {
+```
+with:
+```typescript
+collectBody(req, res, async (body) => {
+```
+
+This affects ~12 lines in the FS routes section (lines 1622-1860).
+
+### Verification
+Run: `npx vitest run tests/unit/employee1/server.test.ts`
+
+The FS tests (POST /api/fs/dir, /api/fs/list, /api/fs/read, /api/fs/write, /api/fs/metadata, /api/fs/temp, /api/fs/read-buffer, /api/fs/rename, /api/fs/remove, /api/fs/image-base64, /api/fs/getFilesByDir) should now pass instead of timing out.

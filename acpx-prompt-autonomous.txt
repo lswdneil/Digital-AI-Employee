@@ -1,0 +1,63 @@
+## Autonomous Idle Cycle: SubAgentSession 自组织轮询 (learn-claude-code s11)
+
+### 参考
+learn-claude-code s11 — WORK→IDLE 双阶段循环，空闲时轮询 inbox + 任务板，超时 SHUTDOWN
+
+### Employee #1 现状
+- `SubAgentSession` 已有 `execute()` 单次执行 + `stop()` + `dispose()`
+- `TaskSystem` (刚实现) 有 `listReady()` 返回可执行任务
+- `MessageBus` 有 `read()` 读取 inbox
+- `AgentTeamEngine` 有 4 种策略 + `tasks` 集成
+
+### 实现
+
+#### 文件 1: `orchestration/sub-agent-session.ts`
+
+扩展 `SubAgentSession`，新增 IDLE 阶段支持：
+
+```typescript
+// 新增配置
+const IDLE_POLL_INTERVAL = 3000  // 3秒轮询一次
+const IDLE_TIMEOUT = 30000       // 30秒无工作自动 shutdown
+
+// 新增方法
+async execute(task: string, context?: ExecuteContext): Promise<string> {
+  // 现有逻辑...
+}
+
+// 新增: 带空闲轮询的执行循环
+async runAutonomous(taskSystem?: TaskSystem): Promise<string> {
+  // 1. WORK 阶段: 执行 execute()
+  // 2. IDLE 阶段: 轮询 inbox + taskSystem.listReady()
+  // 3. 找到新工作 → 回到 WORK
+  // 4. 超时 → shutdown
+}
+```
+
+#### 文件 2: `orchestration/team-strategy.ts`
+
+新增 `AutonomousStrategy`，管理多个自治 agent：
+
+```typescript
+export class AutonomousStrategy implements TeamStrategy {
+  readonly name = 'autonomous'
+  readonly description = 'Spawn agents that self-organize via idle polling'
+
+  async execute(agents, bus, createSubAgent): Promise<StrategyResult[]> {
+    // 1. 对每个 agent 调用 session.runAutonomous()
+    // 2. 异步监控所有 agent 状态
+    // 3. 返回各 agent 的最终产出
+  }
+}
+```
+
+### 设计决策
+- 轮询间隔 3s，空闲超时 30s
+- inbox 优先级高于 task board
+- TaskSystem 集成: `taskSystem.listReady()` + `taskSystem.update(id, { owner, status:'in_progress' })`
+- 身份重注入: 压缩后重新插入 `{ name, role }` 标识
+
+### CLAUDE.md 规则
+- 手术式修改: 扩展 sub-agent-session.ts，不破坏现有 execute() 接口
+- 新建 autonomous 循环而非修改现有 execute 逻辑
+- Verify: `npx tsc --noEmit 2>&1 | Select-String -Pattern "sub-agent-session|team-strategy"` 应无错误

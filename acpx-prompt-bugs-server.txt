@@ -1,0 +1,58 @@
+## Fix Bug 4 + Risk 1 in server.ts
+
+### Bug 4: POST messages responds 200 before prompt completes
+**Location**: `packages/desktop/src/process/services/employee1/server.ts` — POST `/api/conversations/:id/messages`
+
+**Problem**: The handler sends HTTP 200 immediately, then calls `agentService.prompt(content)` asynchronously. If prompt fails (no provider, invalid API key, network timeout), the client got "ok" but the agent never responds.
+
+**Fix**: Two changes:
+1. Return `promptId` in response for event correlation
+2. Forward prompt errors through the existing `wssClients` WebSocket set (in same closure scope)
+
+Replace:
+```
+res.end(JSON.stringify({ success: true, data: { msg_id: generateId(), ok: true } }));
+agentService.prompt(content).catch(...)
+```
+With:
+```
+const promptId = generateId();
+res.end(JSON.stringify({ success: true, data: { promptId, ok: true } }));
+agentService.prompt(content).catch((err) => {
+  console.error('[Employee1Server] prompt error:', err);
+  for (const ws of wssClients) {
+    if (ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({
+        name: 'conversation.responseStream',
+        data: { type: 'prompt_error', error: String(err) },
+        promptId,
+      }));
+    }
+  }
+});
+```
+
+### Risk 1: Body size limits on 15+ POST endpoints
+**Problem**: Most POST/PUT/PATCH handlers directly concatenate body with `let body = ''; req.on('data', ...)`. No size limit → OOM risk.
+
+**Fix**: Add a size check to all `req.on('data')` patterns. For ~15 endpoints, the simplest fix is:
+- Add a constant at the top: `const MAX_BODY_SIZE = 5 * 1024 * 1024` (5MB, matching utils.ts)
+- Add to each raw body handler:
+```
+let body = '';
+req.on('data', (chunk) => {
+  body += chunk;
+  if (Buffer.byteLength(body, 'utf-8') > MAX_BODY_SIZE) {
+    req.destroy();
+    res.writeHead(413, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ success: false, error: 'Request body too large' }));
+    return;
+  }
+});
+```
+
+Focus on the conversation, provider, agent, assistant, and remote agent CRUD endpoints.
+
+### CLAUDE.md rules
+- Surgical: only modify the specific handlers, not the entire file
+- Verify: `npx tsc --noEmit 2>&1 | Select-String -Pattern "server.ts"` — no errors

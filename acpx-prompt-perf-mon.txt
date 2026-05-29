@@ -1,0 +1,67 @@
+## Performance Monitor: token/latency/error tracking
+
+### 背景
+PRD Phase 3 唯一未实现的功能。需要收集 Employee #1 的性能数据：token 用量、请求延迟、错误率。
+
+### 设计
+极简方案——server 端 stats 收集 + API 暴露。不涉及 UI（控制面板可后续消费 API）。
+
+### 文件 1: `agent-service.ts`
+
+新增统计收集，在 `prompt()` 方法中追踪性能：
+
+```typescript
+// 新增属性（与 skills 同级）
+promptCount: number = 0
+totalTokens: number = 0
+totalLatencyMs: number = 0
+errorCount: number = 0
+lastError: string | null = null
+
+// 在 prompt() 中 auto-compact 之后、session.prompt 之前添加 timing
+const t0 = performance.now()
+
+// session.prompt(message, { images }) — 已有代码
+
+// prompt 完成后记录统计
+this.promptCount++
+this.totalLatencyMs += (performance.now() - t0)
+// 如果 Pi SDK 的 event 中有 token 信息则记录 — 暂用消息长度估算
+this.totalTokens += message.length * 2 // 粗略估算
+
+// 在 catch (原有自动保存错误之外) 记录错误
+// 在 prompt 方法外层 try/catch 中
+```
+
+**更精确的做法**: 通过 session.subscribe() 监听 AgentSessionEvent，提取 token 使用数据。但为了 Simplicity first，先用 `performance.now()` + 消息长度估算。
+
+### 文件 2: `server.ts`
+
+新增路由：
+
+```typescript
+// GET /api/employee1/stats — Performance stats
+if (req.method === 'GET' && pathname === '/api/employee1/stats') {
+  const state = agentService.getState()
+  res.writeHead(200, { 'Content-Type': 'application/json' })
+  res.end(JSON.stringify({
+    success: true,
+    data: {
+      promptCount: (agentService as any).promptCount ?? 0,
+      totalLatencyMs: (agentService as any).totalLatencyMs ?? 0,
+      totalTokens: (agentService as any).totalTokens ?? 0,
+      errorCount: (agentService as any).errorCount ?? 0,
+      lastError: (agentService as any).lastError ?? null,
+      avgLatencyMs: 0, // 在 response 中计算
+      sessionCount: state.savedSessionsCount ?? 0,
+    }
+  }))
+  return
+}
+```
+
+### CLAUDE.md 规则
+- Simplicity first: 统计变量 + prompt 计时 + API 暴露
+- 手术式修改: 只改 agent-service.ts（加属性 + 计时）和 server.ts（加路由）
+- 不引入外部依赖 — 纯 `performance.now()` + 计数器
+- Verify: `npx tsc --noEmit 2>&1` — 无新错误

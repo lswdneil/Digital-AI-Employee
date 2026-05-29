@@ -1,0 +1,40 @@
+## 3 bugs in agent-service.ts — confirm and fix
+
+### Bug 1: `saveSession()` skipped on error (line 189)
+The `saveSession()` call is OUTSIDE the try/catch/finally block (after line 182's `}`). When `prompt()` throws → catch re-throws → finally runs stats → **saveSession skipped**.
+
+Fix: Move `await this.saveSession()` into the `finally` block.
+
+### Bug 2: `loadSession()` subscriber leak (~line 255)
+In the catch recovery path:
+```typescript
+this.session = oldSession;
+this.subscriberCleanup = oldCleanup;       // saved old cleanup
+if (oldSession && oldCleanup) {
+    this.setupEventForwarding();            // creates NEW subscriber, overwrites subscriberCleanup
+}
+```
+`setupEventForwarding()` creates a new subscription and overwrites `subscriberCleanup`, so `oldCleanup` (= previous subscriber) is never called → subscriber leak.
+
+Fix: Remove `this.setupEventForwarding()` from the catch recovery block. The old session already has its subscriber active via `oldCleanup`.
+
+### Bug 3: `saveSession()` spinlock race condition (~line 262)
+The self-spinlock pattern has a race window: if two `saveSession()` calls enter simultaneously when `_saveLock` is null:
+1. Both skip the while loop
+2. Both create a Promise and overwrite each other's lock
+3. Both write to the same file → data corruption
+
+Fix: Use a queue-based mutex instead. Simple approach:
+```typescript
+private _saveQueue: Promise<void> = Promise.resolve();
+
+async saveSession(): Promise<void> {
+  this._saveQueue = this._saveQueue.then(async () => {
+    // ... existing save logic ...
+  });
+  await this._saveQueue;
+}
+```
+
+### Verify
+After fix: `npx tsc --noEmit 2>&1 | Select-String -Pattern "agent-service"` should be empty
