@@ -6,12 +6,19 @@ on:
       - 'src/AionUi/packages/desktop/src/process/services/employee1/**'
       - 'src/AionUi/packages/desktop/src/common/adapter/ipcBridge.ts'
       - 'src/AionUi/packages/desktop/src/common/utils/buildAgentConversationParams.ts'
-      - 'tests/unit/employee1/**'
+      - 'src/AionUi/tests/unit/employee1/**'
   pull_request:
     paths:
       - 'src/AionUi/packages/desktop/src/process/services/employee1/**'
+  workflow_dispatch:
+    inputs:
+      runE2E:
+        description: 'Run E2E orchestration demo (requires API keys, ~3min)'
+        type: boolean
+        default: false
 
 jobs:
+  # -- Unit tests (fast, no API keys needed) --------------------------------
   unit:
     runs-on: ubuntu-latest
     defaults:
@@ -28,5 +35,36 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
-      - name: Run Employee #1 unit tests
+      - name: Run Employee #1 unit tests (Phase 1 + 1.5 + Contract)
         run: bun vitest run tests/unit/employee1/
+
+  # -- E2E orchestration demo (requires API keys, manual trigger) -----------
+  e2e-orchestration:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.runE2E }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/AionUi
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Run E2E orchestration demo
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          echo "::group::E2E Orchestration Demo"
+          echo "Engine: AgentTeamEngine + SubAgentSession + MessageBus"
+          echo "Crew: 3 agents (analyzer → implementer → tester)"
+          echo "Task: Refactor auth module to JWT tokens"
+          echo "Model: gpt-4o (or fallback to claude-sonnet-4)"
+          echo "::endgroup::"
+          bun vitest run tests/unit/employee1/e2e-orchestration.test.ts

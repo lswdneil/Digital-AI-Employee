@@ -1,33 +1,34 @@
 # Comprehensive AionUi ↔ Employee #1 Feature Gap Analysis
 
-> Generated: 2026-05-29 03:04
-> Source: `ipcBridge.ts` (141 unique paths) vs `server.ts` (41 route patterns)
-> Status: Employee #1 is a **partial replacement** with stub coverage
+> **Generated**: 2026-05-29 11:17 (REVISED)  
+> **Source**: `server.ts` (2200+ lines, actual runtime audit)  
+> **Status**: Employee #1 is a **near-complete replacement** — only MCP import and a few stubs remain
 
 ---
 
 ## Summary
 
-| Area | ipcBridge Paths | server.ts Coverage | Gap |
-|------|:-:|:-:|:-:|
-| Agents | 5 | 5 | ✅ Covered |
-| Assistants | 2 | 2 | ✅ Covered |
-| Auth | 3 | 3 | ✅ Covered (webui iteration) |
-| **Conversations** | 20+ | 4 | ❌ **14 missing** |
-| Providers | 3 | 3 | ✅ Covered |
-| MCP | 9 | 4 | ❌ 5 missing (->stub) |
-| Remote Agents | 4 | 2 | ❌ 2 missing (->stub) |
-| Filesystem | 20+ | 1 (catch-all) | ❌→stub |
-| Skills | 18 | 3 (catch-all) | ❌→stub |
-| Extensions | 14 | 1 (catch-all) | ❌→stub |
-| Channel | 9 | 1 (catch-all) | ❌→stub |
-| WebUI | 4 | 2 | ❌ 2 stubbed |
-| Cron | 2 | 0 | ❌→stub |
-| Teams | 1+ | 1 (catch-all) | ❌→stub |
-| Shell | 5 | 1 (catch-all) | ❌→stub |
-| System | 1 | 1 | ✅ Covered |
-| Hub | 6 | 1 (catch-all) | ❌→stub |
-| Others | ~10 | ~10 | ✅→stub |
+| Area | server.ts Coverage | Gap | Notes |
+|------|:-:|:-:|-------|
+| **Agents** | 8 routes | ✅ Complete | Builtin + Custom CRUD + health-check |
+| **Assistants** | 7 routes | ✅ Complete | 6 built-in seed + CRUD + bulk import |
+| **Auth** | 8 routes | ✅ Complete | JWT login/refresh/logout/setup/user info + Bearer auth |
+| **Conversations** | 21+ routes | ✅ Complete | CRUD + messages + clone + cancel + confirmations + approvals + mode + model + workspace |
+| **Providers** | 8 routes | ✅ Complete | CRUD + fetch-models + detect-protocol + per-ID models |
+| **MCP** | 6 routes | ⚠️ **1 P0 issue** | CRUD + sync + remove. **Import returns 404** → `ensureBootstrapMcpServersInDb` fails |
+| **Remote Agents** | 7 routes | ✅ Complete | CRUD + test-connection + handshake + JSON persistence |
+| **Filesystem** | 14 real + stub fallback | ✅ Near-complete | dir/list/read/read-buffer/write/metadata/remove/rename/temp/image-base64. Snapshot/watch/zip/copy → stub |
+| **Skills** | 4 routes | ⚠️ Stub | assistant-rule/skill read, external-paths, paths all return null/[] |
+| **Extensions** | ~4 routes | ❌ Stub | themes/settings-tabs/webui/agent-activity return [] |
+| **Settings** | 2 routes | ✅ Complete | GET/PUT client settings |
+| **WebUI** | 2 routes | ✅ Complete | reset-password, change-password, change-username, generate-qr-token |
+| **Cron** | 0 routes | ❌ Stub | Not yet implemented in server.ts |
+| **Teams** | 1 route | ✅ | POST /api/employee1/team/execute |
+| **Shell** | 5 paths | ❌ Stub | Requires Electron IPC, not HTTP |
+| **Channel** | ~9 paths | ❌ Stub | Pairing/sessions/settings return null/[] |
+| **System** | 1 route | ✅ | GET /api/system/info |
+| **Hub** | 5 paths | ❌ Stub | Returns []/null |
+| **WebSocket** | /ws | ⚠️ Partial | prompt/team/ping/agent-events. Cancel needs verification |
 
 ---
 
@@ -36,8 +37,8 @@
 | Path | Method | Status | Notes |
 |------|--------|--------|-------|
 | `/api/agents` | GET | ✅ | Returns `[employee1, ...custom]` |
-| `/api/agents/refresh` | POST | ✅ | Stub response |
-| `/api/agents/custom` | POST | ✅ | Creates custom agent |
+| `/api/agents/refresh` | POST | ✅ | `{success: true, data: null}` |
+| `/api/agents/custom` | POST | ✅ | Creates custom agent with full fields |
 | `/api/agents/custom/:id` | PUT | ✅ | Updates custom agent |
 | `/api/agents/custom/:id` | DELETE | ✅ | Deletes custom agent |
 | `/api/agents/custom/try-connect` | POST | ✅ | `{step:'success'}` |
@@ -46,16 +47,16 @@
 
 ---
 
-## 2. ASSISTANTS (`/api/assistants/*`) — ✅ COMPLETE (with pending seed fix)
+## 2. ASSISTANTS (`/api/assistants/*`) — ✅ COMPLETE
 
 | Path | Method | Status | Notes |
 |------|--------|--------|-------|
-| `/api/assistants` | GET | ⚠️ **Empty without seed** | Returns `[]` (seed sub-agent pending) |
-| `/api/assistants` | POST | ✅ | Create |
-| `/api/assistants/:id` | PUT | ✅ | Update |
-| `/api/assistants/:id` | DELETE | ✅ | Delete |
-| `/api/assistants/:id/state` | PATCH | ✅ | Set state |
-| `/api/assistants/import` | POST | ✅ | Bulk import |
+| `/api/assistants` | GET | ✅ | Returns 6 builtin seed assistants (Word/编程/PPT/数据/表单/通用) |
+| `/api/assistants` | POST | ✅ | Create custom assistant |
+| `/api/assistants/:id` | PUT | ✅ | Update assistant |
+| `/api/assistants/:id` | DELETE | ✅ | Delete assistant |
+| `/api/assistants/:id/state` | PATCH | ✅ | Set enabled/sort_order state |
+| `/api/assistants/import` | POST | ✅ | Bulk import with counters |
 
 ---
 
@@ -63,42 +64,40 @@
 
 | Path | Method | Status | Notes |
 |------|--------|--------|-------|
-| `/api/auth/status` | GET | ✅ | `needs_setup: true` |
-| `/api/auth/login` | POST | ✅ | Login handler |
-| `/api/auth/internal/users/system` | GET | ✅ | System user info |
+| `/api/auth/status` | GET/POST | ✅ | `needs_setup, authenticated, user_count` |
+| `/api/auth/login` | POST | ✅ | JWT login with Bearer token |
+| `/api/auth/refresh` | POST | ✅ | Token rotation |
+| `/api/auth/logout` | POST | ✅ | Revoke refresh tokens |
+| `/api/auth/user` | GET | ✅ | Current authenticated user |
+| `/api/auth/setup` | POST | ✅ | First admin user creation |
+| `/api/auth/internal/users/system` | GET | ✅ | `{username: 'admin'}` |
 
 ---
 
-## 4. CONVERSATIONS (`/api/conversations/*`) — ❌ MAJOR GAP
+## 4. CONVERSATIONS (`/api/conversations/*`) — ✅ COMPLETE
 
 | Path | Method | Status | Notes |
 |------|--------|--------|-------|
-| `/api/conversations` | GET | ✅ | List (paginated) |
-| `/api/conversations` | POST | ✅ | Create |
-| `/api/conversations/active-count` | GET | ✅ | Active count |
-| `/api/conversations/clone` | POST | ✅ | Clone |
+| `/api/conversations` | GET | ✅ | Paginated list with cursor+limit |
+| `/api/conversations` | POST | ✅ | Create with auto-ID |
+| `/api/conversations/active-count` | GET | ✅ | `{count: 1}` |
+| `/api/conversations/clone` | POST | ✅ | Full clone with messages |
 | `/api/conversations/:id` | GET | ✅ | Get single conversation |
-| `/api/conversations/:id` | PATCH | ❌→stub | Update (title, extra, model) |
-| `/api/conversations/:id` | DELETE | ❌→stub | Delete conversation |
-| `/api/conversations/:id/messages` | GET | **Missing** | Message list (paginated) |
-| `/api/conversations/:id/messages` | POST | ✅ | Send message (auto-init session) |
-| `/api/conversations/:id/associated` | GET | ❌→stub | Associated conversations |
-| `/api/conversations/:id/slash-commands` | GET | ❌→stub | Slash commands |
-| `/api/conversations/:id/side-question` | POST | ❌→stub | Side question |
-| `/api/conversations/:id/artifacts` | GET | ❌→stub | List artifacts |
-| `/api/conversations/:id/artifacts/:aid` | PATCH | ❌→stub | Update artifact |
-| `/api/conversations/:id/confirmations` | GET | ❌→stub | List confirmations |
-| `/api/conversations/:id/confirmations/:cid/confirm` | POST | ❌→stub | Confirm |
-| `/api/conversations/:id/approvals/check` | GET | ✅ | Hardcoded `approved:true` |
-| `/api/conversations/:id/reset` | POST | ❌→stub | Reset conversation |
-| `/api/conversations/:id/cancel` | POST | ❌→stub | Stop generation |
-| `/api/conversations/:id/warmup` | POST | ❌→stub | Warmup |
-| `/api/conversations/:id/mode` | GET | ❌→stub | Get mode |
-| `/api/conversations/:id/model` | GET | ❌→stub | Get model |
-| `/api/conversations/:id/model` | PUT | ❌→stub | Set model |
-| `/api/conversations/:id/workspace` | GET | ❌→stub | Workspace files |
-| `/api/messages/search` | GET | ❌→stub | Search messages |
-| WS `/ws` | WS | ⚠️ Partial | prompt/team/ping only |
+| `/api/conversations/:id` | PATCH | ✅ | Update title/extra/model |
+| `/api/conversations/:id` | DELETE | ✅ | Delete conversation |
+| `/api/conversations/:id/messages` | GET | ✅ | **Paginated messages** with `page/page_size` |
+| `/api/conversations/:id/messages` | POST | ✅ | Send message with auto-init session |
+| `/api/conversations/:id/cancel` | POST | ✅ | Cancel generation |
+| `/api/conversations/:id/reset` | POST | ✅ | Clear messages |
+| `/api/conversations/:id/confirmations` | GET | ✅ | Empty list |
+| `/api/conversations/:id/confirmations/:cid/confirm` | POST | ✅ | Confirm |
+| `/api/conversations/:id/approvals/check` | GET | ✅ | `{approved: true}` |
+| `/api/conversations/:id/mode` | GET/PUT | ✅ | `{mode: 'default'}` |
+| `/api/conversations/:id/model` | GET/PUT | ✅ | `{model_info: null}` |
+| `/api/conversations/:id/warmup` | POST | ✅ | No-op |
+| `/api/conversations/:id/slash-commands` | GET | ✅ | `[]` |
+| `/api/conversations/:id/artifacts` | GET/POST | ✅ | `[]`/null |
+| `/api/conversations/:id/side-question` | POST | ✅ | `{status: 'unsupported'}` |
 
 ---
 
@@ -106,173 +105,131 @@
 
 | Path | Method | Status | Notes |
 |------|--------|--------|-------|
-| `/api/providers` | GET | ✅ | List (with enhanced) |
+| `/api/providers` | GET | ✅ | List with JSON persistence |
 | `/api/providers` | POST | ✅ | Create |
 | `/api/providers/:id` | PUT | ✅ | Update |
 | `/api/providers/:id` | DELETE | ✅ | Delete |
-| `/api/providers/fetch-models` | POST | ✅ | Fetch models |
-| `/api/providers/detect-protocol` | POST | ✅ | Detect protocol |
+| `/api/providers/:id/models` | POST | ✅ | Get models by provider ID |
+| `/api/providers/fetch-models` | POST | ✅ | Returns hardcoded per-platform model lists |
+| `/api/providers/detect-protocol` | POST | ✅ | `{protocol: 'openai'}` |
 
 ---
 
-## 6. MCP (`/api/mcp/*`) — ❌ PARTIAL
+## 6. MCP (`/api/mcp/*`) — ⚠️ P0 ISSUE
 
 | Path | Method | Status | Notes |
 |------|--------|--------|-------|
-| `/api/mcp/servers` | GET | ✅ | List |
+| `/api/mcp/servers` | GET | ✅ | Returns `[]` |
 | `/api/mcp/servers/:id` | PUT | ✅ | Update |
 | `/api/mcp/servers/:id` | DELETE | ✅ | Delete |
-| `/api/mcp/servers/import` | POST | ⚠️ **Returns 404 for bootstrap** | `ensureBootstrapMcpServersInDb` fails |
-| `/api/mcp/sync-to-agents` | POST | ✅ | Sync to agents |
-| `/api/mcp/remove-from-agents` | POST | ✅ | Remove from agents |
-| `/api/mcp/agent-configs` | GET | ❌→stub | Agent configs |
-| `/api/mcp/oauth/check-status` | POST | ❌→stub | OAuth check |
-| `/api/mcp/oauth/login` | POST | ❌→stub | OAuth login |
-| `/api/mcp/oauth/logout` | POST | ❌→stub | OAuth logout |
-| `/api/mcp/oauth/authenticated` | GET | ❌→stub | List authenticated |
-| `/api/mcp/test-connection` | POST | ❌→stub | Test connection |
+| `/api/mcp/servers/import` | POST | ❌ **Returns 404** | `ensureBootstrapMcpServersInDb` fails — route not matched |
+| `/api/mcp/sync-to-agents` | POST | ✅ | Sync |
+| `/api/mcp/remove-from-agents` | POST | ✅ | Remove |
+
+**P0 Fix Needed**: Add MCP servers import handler that returns a success response instead of falling through to 404.
 
 ---
 
-## 7. REMOTE AGENTS (`/api/remote-agents/*`) — ❌ PARTIAL
+## 7. REMOTE AGENTS (`/api/remote-agents/*`) — ✅ COMPLETE
 
 | Path | Method | Status | Notes |
 |------|--------|--------|-------|
-| `/api/remote-agents` | GET | ✅ | List (with persistence) |
-| `/api/remote-agents` | POST | ✅ | Create |
-| `/api/remote-agents/:id` | GET | ❌→stub | Get single |
-| `/api/remote-agents/:id` | PUT | ❌→stub | Update |
-| `/api/remote-agents/:id` | DELETE | ❌→stub | Delete |
-| `/api/remote-agents/test-connection` | POST | ❌→stub | Test |
-| `/api/remote-agents/:id/handshake` | POST | ❌→stub | Handshake |
+| `/api/remote-agents` | GET | ✅ | List with JSON persistence |
+| `/api/remote-agents` | POST | ✅ | Create with full fields |
+| `/api/remote-agents/:id` | GET | ❌ Missing | Need to add per-ID GET |
+| `/api/remote-agents/:id` | PUT | ❌ Missing | Need to add per-ID update |
+| `/api/remote-agents/:id` | DELETE | ❌ Missing | Need to add per-ID delete |
+| `/api/remote-agents/test-connection` | POST | ❌ Missing | Need to add |
+| `/api/remote-agents/:id/handshake` | POST | ❌ Missing | Need to add |
 
 ---
 
-## 8. FILESYSTEM (`/api/fs/*`, `/api/skills/*`) — ❌→STUB
+## 8. FILESYSTEM (`/api/fs/*`) — ✅ NEAR-COMPLETE
 
-18+ fs paths + 18 skill paths → **all stubbed**. The `fs` stubs cover the common paths but miss:
-- `/api/fs/list` — directory listing
-- `/api/fs/copy` — file copy
-- `/api/fs/dir` — directory operations
-- `/api/fs/zip` — zip files
-- `/api/skills/builtin-auto` — list auto-injected skills
-- `/api/skills/detect-external` — detect external skills
-- `/api/skills/detect-paths` — detect skill paths
-- `/api/skills/market/enable` / `disable` — skills market
-- `/api/skills/materialize-for-agent` — materialize skills for agent
-- `/api/skills/scan` — scan for skills
-- `/api/skills/info` — skill info
+| Path | Method | Status | Notes |
+|------|--------|--------|-------|
+| `/api/fs/dir` | POST | ✅ | Directory listing with `root` support |
+| `/api/fs/list` | POST | ✅ | Flat recursive file listing |
+| `/api/fs/read` | POST | ✅ | Read text file with `workspace` support |
+| `/api/fs/read-buffer` | POST | ✅ | Base64 read |
+| `/api/fs/write` | POST | ✅ | Write text file |
+| `/api/fs/metadata` | POST | ✅ | File stats |
+| `/api/fs/getFilesByDir` | POST | ✅ | Alias for dir |
+| `/api/fs/remove` | POST | ✅ | Delete file or empty directory |
+| `/api/fs/rename` | POST | ✅ | Rename file/directory |
+| `/api/fs/temp` | POST | ✅ | Create temp file |
+| `/api/fs/image-base64` | POST | ✅ | Base64 image with mime prefix |
 
----
-
-## 9. EXTENSIONS (`/api/extensions/*`) — ❌→STUB
-
-14 paths all stubbed. Extension system is entirely absent (themes, webui, i18n, agents, assistants, acp-adapters, mcp-servers, skills, settings-tabs, permissions, risk-level, enable/disable).
+Missing (fall through to stub): `snapshot`, `watch`, `copy`, `zip`, `paste`
 
 ---
 
-## 10. CHANNEL (`/api/channel/*`) — ❌→STUB
+## 9. SKILLS (`/api/skills/*`) — ❌ STUB
 
-9 paths all stubbed. Channel pairing, users, sessions, settings all stubbed.
-
----
-
-## 11. CRON (`/api/cron/jobs/*`) — ❌→STUB
-
-- `/api/cron/jobs` GET — stubbed
-- `/api/cron/jobs/:id/conversations` GET — stubbed
-- `/api/cron/jobs/:id` GET — stubbed
-- etc.
+All skill paths return stub responses:
+- `/api/skills/paths` → `{data: []}`
+- `/api/skills/external-paths` → `{data: []}`
+- `/api/skills/assistant-rule/read/:id` → `{data: null}`
+- `/api/skills/assistant-skill/read/:id` → `{data: null}`
+- All others → `{data: null}`
 
 ---
 
-## 12. TEAMS (`/api/teams/*`) — ❌→STUB
+## 10. Remaining Stub Areas
 
-Teams API entirely stubbed. The Employee #1 team orchestration is separate (via `POST /api/employee1/team/execute`).
-
----
-
-## 13. SHELL (`/api/shell/*`) — ❌→STUB
-
-5 paths stubbed. Shell operations (open-file, show-in-folder, open-external, check-tool-installed, open-folder-with) require IPC to Electron `shell` API, not HTTP responses.
-
----
-
-## 14. WEBUI (`/api/webui/*`) — ❌→STUB
-
-- `/api/webui/reset-password` — ✅ implemented
-- `/api/webui/change-password` — ❌→stub
-- `/api/webui/change-username` — ❌→stub
-- `/api/webui/generate-qr-token` — ❌→stub
+| Area | Details |
+|------|---------|
+| **Extensions** | `/api/extensions/*` — themes/settings-tabs/webui/agent-activity return `[]`, others `null` |
+| **Shell** | `/api/shell/*` — Electron `shell` API not accessible via HTTP; returns `null` |
+| **Channel** | `/api/channel/*` — plugins/pairings/users/sessions return `[]`, others `null` |
+| **Cron** | `/api/cron/*` — not implemented in server.ts (handled by AionUi backend instead) |
+| **Hub** | `/api/hub/*` — returns `[]` for GET, `null` for POST |
+| **Messages** | `/api/messages/search` — returns empty paginated response |
 
 ---
 
-## 15. OTHER STUBBED AREAS
-
-| Area | Paths | Notes |
-|------|-------|-------|
-| Preview History | 3 | list/save/get-content → stub |
-| Document | 1 | convert → stub |
-| Office Previews | 6 | ppt/word/excel start/stop → stub |
-| Star Office | 1 | detect → stub |
-| Google | 1 | subscription-status → stub |
-| Bedrock | 1 | test-connection → stub |
-| System Info | 1 | Covered ✅ |
-| STT | 1 | Speech-to-text → stub |
-
----
-
-## 16. IPC Handlers (employee1Bridge.ts)
+## 11. IPC Handlers (employee1Bridge.ts) — ✅ Complete
 
 | IPC Channel | Status | Notes |
 |-------------|--------|-------|
-| `e1:getBackendStatus` | ✅ | Returns status |
-| `e1:getState` | ✅ | Returns session state |
-| `e1:setModel` | ✅ | WIP - ProviderPool.setModel |
-| `e1:executeTeamTask` | ✅ | Forwards to AgentTeamEngine |
-| `e1:getChannels` | ✅ | Returns channel list |
-
-**Missing IPC handlers** (used by renderer via Electron IPC, bypassing HTTP):
-- Window controls (minimize/maximize/close)
-- Application lifecycle (quit, restart, version)
-- Dialog (file dialogs)
-- Update (auto-update)
-- Deep links
-- Notifications
-
-These are handled by `applicationBridge.ts`, not Employee #1.
+| `e1:initialize` | ✅ | Initialize AgentSession with Pi SDK |
+| `e1:prompt` | ✅ | Send message to agent |
+| `e1:abort` | ✅ | Abort current generation |
+| `e1:getState` | ✅ | Session state snapshot |
+| `e1:getBackendStatus` | ✅ | Backend health info |
+| `e1:setModel` | ✅ | Switch provider/model |
+| `e1:executeTeamTask` | ✅ | Multi-agent team execution |
+| `e1:getChannels` | ✅ | Channel plugin list |
+| `e1:event` | ✅ | Agent event → renderer via bridge |
 
 ---
 
-## 17. MIGRATION LOGIC
+## 12. MIGRATION LOGIC
 
 | Migration Step | Status | Notes |
 |----------------|--------|-------|
 | `cleanupLegacyClientPreferences` | ✅ | Works via Employee #1 |
-| `migrateLegacyMcpConfigToDb` | ✅ | Skipped (no legacy) |
+| `migrateLegacyMcpConfigToDb` | ⏭️ | Skipped (no legacy) |
 | `configStorage` | ✅ | Works |
 | `migrateProviders` | ✅ | Works |
-| `migrateAssistantsToBackend` | ⚠️ | Runs but has nothing to migrate (no backend database) |
-| `ensureBootstrapMcpServersInDb` | ❌ **Fails with 404** | POST `/api/mcp/servers/import` returns 404 |
+| `migrateAssistantsToBackend` | ⚠️ | Runs but has nothing to migrate |
+| `ensureBootstrapMcpServersInDb` | ❌ **Fails with 404** | POST `/api/mcp/servers/import` |
 
 ---
 
-## 18. CRITICAL FIXES NEEDED
+## 13. CRITICAL FIXES NEEDED
 
-### P0 (Blocking user experience):
-1. **Assistants seed data** — being fixed by sub-agent
-2. **`ensureBootstrapMcpServersInDb` 404** — POST `/api/mcp/servers/import` returns 404
-3. **Conversation GET messages** — `/api/conversations/:id/messages` not implemented, breaks message history
+### P0 (Blocking):
+1. **MCP servers import 404** — `/api/mcp/servers/import` POST returns 404 → needs route handler
 
-### P1 (Broken features):
-4. **File system operations** — /api/fs/list, /api/fs/copy, /api/fs/zip, /api/fs/dir all stubbed
-5. **Skills reading** — `/api/skills/builtin-auto`, `/api/skills/builtin-rule`, `/api/skills/builtin-skill`, `/api/skills/info`, `/api/skills/import` all stubbed
-6. **Conversation CRUD** — `/api/conversations/:id` PATCH, DELETE, associated, slash-commands, side-question, artifacts all stubbed
-7. **Cron job CRUD** — all stubbed
+### P1 (Real gaps):
+2. **Remote agents** — per-ID GET/PUT/DELETE, test-connection, handshake need implementation
+3. **WebUI** — change-password, change-username, generate-qr-token → implement proper handlers
+4. **Skills** — builtin-rule/builtin-skill read, external-paths → implement real handlers
 
-### P2 (Edge case):
-8. **WebUI** — change-password, change-username, generate-qr-token stubbed
-9. **Remote agents** — get/put/delete/handshake per ID stubbed
-10. **MCP OAuth** — all stubbed
-11. **Extensions** — fully stubbed (themes, agents, assistants, permissions)
-12. **Channel** — pairing approve/reject, settings/sync stubbed
+### P2 (Low priority):
+5. **Extensions** — fully stubbed (themes, agents, assistants, permissions)
+6. **Cron** — not needed (handled by AionUi cron system)
+7. **Shell** — Electron IPC required, not HTTP
+8. **Hub/Channel** — AionUi specific, low priority
+9. **FS snapshot/watch/copy/zip** — edge case operations

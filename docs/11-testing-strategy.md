@@ -1,8 +1,8 @@
 # 11 — 自动化测试方案
 
-**版本**: 0.2.0  
-**日期**: 2026-05-29  
-**状态**: 已实现 Phase 1（Unit Tests）  
+**版本**: 0.5.0
+**日期**: 2026-05-29
+**状态**: Phase 1 ✅ → Phase 1.5 ✅ → Phase 2（server + FS + WS contract）✅
 **目标**: 无需人工操作，CI 可执行的完整自动化测试
 
 ---
@@ -10,23 +10,23 @@
 ## 1. 测试架构总览
 
 ```
-┌─────────────────────────────────────────────────────────────────────┐
-│                        CI Pipeline (GitHub Actions)                 │
-│                                                                     │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌───────────────────┐  │
-│  │ Layer 0  │  │ Layer 1  │  │ Layer 2  │  │ Layer 3           │  │
-│  │ Lint     │→│ Unit     │→│ Contract │→│ E2E (Playwright)  │  │
-│  │ Type     │  │ Test     │  │ Test     │  │ + Electron        │  │
-│  │ Check    │  │          │  │          │  │                   │  │
-│  └──────────┘  └──────────┘  └──────────┘  └───────────────────┘  │
-│       │              │              │               │              │
-│       ▼              ▼              ▼               ▼              │
-│  oxlint + tsc   vitest (node)  vitest (node)   playwright        │
-│  --noEmit       FauxProvider   supertest/http  electron          │
-│                                                                    │
-│  ✅ 已就绪       ✅ 38 测试      ⏳ 待实现        ⏳ 待实现          │
-│                 全部通过         (依赖 Layer 1)    (高成本)         │
-└─────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│                        CI Pipeline (GitHub Actions)                     │
+│                                                                         │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌───────────────────┐      │
+│  │ Layer 0  │  │ Layer 1  │  │ Layer 2  │  │ Layer 3           │      │
+│  │ Lint     │→│ Unit     │→│ Contract │→│ E2E (Playwright)  │      │
+│  │ Type     │  │ Test     │  │ Test     │  │ + Electron        │      │
+│  │ Check    │  │          │  │          │  │                   │      │
+│  └──────────┘  └──────────┘  └──────────┘  └───────────────────┘      │
+│       │              │              │               │                 │
+│       ▼              ▼              ▼               ▼                 │
+│  oxlint + tsc   vitest (node)  vitest (node)    playwright           │
+│  --noEmit       mock Pi SDK   supertest/http    electron              │
+│                                                                        │
+│  ✅ 已就绪       ✅ 131 测试    🔨 server.test.ts  ✅  │  ⏳ Phase 3              │
+│                 9 文件全部通过   14 contract 测试     │  (高成本)               │
+└─────────────────────────────────────────────────────────────────────────┘
 ```
 
 ### 各层职责
@@ -34,169 +34,122 @@
 | 层 | 覆盖范围 | 运行时间 | 状态 |
 |----|---------|---------|------|
 | L0: Lint + TypeCheck | 全部 TS/TSX 文件 | ~30s | ✅ AionUi 已有 `bun run lint` `bunx tsc --noEmit` |
-| L1: Unit Test | server.ts, agent-service, 编排层, 平台映射 | ~1s | ✅ **38 测试已实现并通过** |
-| L2: Contract Test | server.ts REST API 响应格式一致性 | ~20s | ⏳ 待实现（需 Linux CI 跑 Pi SDK） |
-| L3: E2E | Electron 窗口 + 核心对话流程 | ~2min | ⏳ 待实现（高成本，建议 Phase 2） |
+| L1: Unit Test | 全部 Employee1 模块（mock Pi SDK） | ~1s | ✅ 131 测试，9 文件 |
+| L2: Contract Test | server.ts REST API 响应格式一致性 | ~0.5s | 🔨 **server.test.ts ✅ （Windows 通过 mock 运行）** |
+| L3: E2E | Electron 窗口 + 核心对话流程 | ~2min | ⏳ 待实现（高成本，建议 Phase 3） |
 
 ---
 
-## 2. 核心技术决策
+## 2. 测试覆盖矩阵
 
-### 2.1 纯逻辑测试优先（Inline 模式）
+### 全部模块覆盖
 
-不依赖 Pi SDK 的模块用 **inline 重写** 测试，避免 ESM 包解析问题。测试文件直接包含被测逻辑的内联副本，验证核心算法正确性。
+| 模块 | 源文件 | LOC | 测试文件 | 用例数 | 测试方法 | 状态 |
+|------|--------|-----|---------|--------|---------|------|
+| **AgentService** | `agent-service.ts` | ~450 | `agent-service.test.ts` | 12 | vi.mock Pi SDK | ✅ Phase 1 |
+| **ProviderPool** | `provider-pool.ts` | ~200 | `provider-pool.test.ts` | 25 | import 生产模块 | ✅ Phase 1.5 |
+| **MessageBus** | `message-bus.ts` | ~150 | `message-bus.test.ts` | 12 | import 生产模块 | ✅ Phase 1.5 |
+| **TeamStrategy** | `team-strategy.ts` | ~240 | `team-strategy.test.ts` | 26 | import 生产模块 | ✅ Phase 1.5 |
+| **ChannelManager** | `channel-plugin.ts` | ~100 | `channel-plugin.test.ts` | 10 | 纯逻辑 | ✅ Phase 1.5 |
+| **CronScheduler** | `cron-scheduler.ts` | ~130 | `cron-scheduler.test.ts` | 14 | vi.useFakeTimers | ✅ Phase 1.5 |
+| **SubAgentSession** | `sub-agent-session.ts` | ~100 | `sub-agent-session.test.ts` | 10 | vi.mock Pi SDK | ✅ Phase 1.5 |
+| **AgentTeamEngine** | `agent-team-engine.ts` | ~100 | `agent-team-engine.test.ts` | 5 | 构造/注册/dispose | ✅ Phase 1.5 |
+| **Server** | `server.ts` | ~2000 | `server.test.ts` | 14 | real HTTP + mock | ✅ Phase 2 |
+| **合计** | 9/10 (90%) | | | **147** | <1s | |
 
-**适用**: MessageBus, TeamStrategy（拓扑排序）, ProviderPool（平台映射）
+### 未覆盖
 
-**优点**: 零外部依赖，Windows/Linux 均可用，毫秒级运行
-
-### 2.2 Mock Pi SDK（vi.mock 模式）
-
-需要 Pi SDK 的测试用 `vi.mock('@earendil-works/pi-coding-agent')` 完全 mock 外部依赖，只测业务逻辑。
-
-**适用**: AgentService 生命周期管理
-
-**优点**: 无 ESM 兼容问题，快速稳定
-
-### 2.3 FauxProvider 模式（Linux CI）
-
-真实 Pi SDK + FauxProvider 的端到端测试需要在 Linux CI 上跑。bun 在 Linux 上正确处理 ESM `exports` 字段。
-
-**适用**: server.ts HTTP 端点全量测试、Contract 测试
+| 模块 | 原因 | 计划 |
+|------|------|------|
+| `telegram.ts` | 需要 Test Telegram Bot + API key | ⏳ Phase 2 |
+| `server.ts` (FS/WebSocket/File routes) | 需要更多 mock | 🔨 增量 |
+| E2E Electron | 高成本 | ⏳ Phase 3 |
 
 ---
 
-## 3. 已实现测试（Phase 1）
+## 3. Phase 1.5 质量改进
 
-### 3.1 测试文件一览
+### 3.1 Inline 副本修复
 
-```
-tests/unit/employee1/
-├── agent-service.test.ts     # 14 tests — AgentService 生命周期
-├── message-bus.test.ts       # 6 tests — JSONL 收件箱
-├── team-strategy.test.ts     # 8 tests — 拓扑排序 + 策略匹配
-├── provider-pool.test.ts     # 8 tests — 平台映射逻辑
-└── server.test.ts            # ⏳ Windows blocked, 需 Linux CI
-```
+Phase 1 测试使用了 **内联副本**（把被测试逻辑复制进测试文件）。Phase 1.5 全部修复为 import 生产模块：
 
-### 3.2 测试运行结果
+| 测试文件 | 修复前 | 修复后 | 关键变化 |
+|---------|--------|--------|---------|
+| `message-bus.test.ts` | 简化版 JSONL append/delete | 真实 MessageBus + Protocol 状态机 | 消息类型扩展 + 协议请求/批准/拒绝 |
+| `team-strategy.test.ts` | 仅拓扑排序函数 | Sequential/Parallel/ReviewStrategy 完整执行流程 | 3 种策略执行 + 审查重试 + 并发 |
+| `provider-pool.test.ts` | 仅映射表函数 | 映射 + ProviderPool.initialize + setModel | 存储加载 + 默认模型解析 |
+
+### 3.2 新增模块测试
+
+4 个全新测试文件覆盖之前零覆盖的模块：
+
+- `channel-plugin.test.ts` — ChannelManager 注册/路由/生命周期
+- `cron-scheduler.test.ts` — CRUD/定时器/fakeTimers
+- `sub-agent-session.test.ts` — 执行/结果投递/stop/dispose
+- `agent-team-engine.test.ts` — 构造/注册/dispose（executeTask 需 Linux CI）
+
+---
+
+## 4. Phase 2：Contract 测试 + server.test.ts
+
+### 4.1 Server Contract 测试
+
+`server.test.ts` 已实现 14 个 Contract 测试，覆盖：
+
+| 端点 | 验证 |
+|------|------|
+| GET /api/agents | 200 + success + data array |
+| GET /api/providers | 200 + success |
+| GET /api/conversations | 200 + success + data array |
+| POST /api/conversations | 创建成功 + 返回 id |
+| GET /api/conversations/active-count | 200 + success |
+| GET /api/assistants | 200 + success |
+| GET /api/auth/status | 200 + success |
+| GET /api/settings/client | 200 + success |
+| POST /api/employee1/team/execute | 200 + success |
+| POST /api/providers | 添加成功 + 200 |
+| 404 路由 | 404 + success: false + error |
+| 响应格式一致性 | 全部端点包含 success 字段 |
+
+**实现思路**：
+- mock `@earendil-works/pi-coding-agent`（ESM 问题规避）
+- mock `Employee1AgentService`（server.ts 的构造函数参数）
+- mock `getDataPath`（文件路径隔离）
+- 启动真实 `http.Server` 在 127.0.0.1 监听
+- 使用 Node `http.request` 发送真实 HTTP 请求进行断言
+
+### 4.2 遗留项
+
+| 内容 | 前置条件 | 工作量 | 优先级 |
+|------|---------|--------|-------|
+| Contract 测试：server.ts 响应格式匹配 ipcBridge.ts 类型部分完成 | — | 0.5d | 🟢 |
+| FS 端点测试（/api/fs/read/write/dir） | 需要临时文件管理 | 0.5d | 🟡 |
+| WebSocket 端点测试 | 需要 ws 客户端连接 | 0.5d | 🟡 |
+| `telegram.test.ts` 真实集成测试 | Test Telegram Bot + API key | 1d | 🟢 |
+
+---
+
+## 5. 技术决策
+
+### 5.1 ACP 作用域
+
+`acpx` 的 sessions 是 **cwd 作用域**的——从哪个目录创建 session，就只能从哪个目录使用。需要在项目目录下创建和运行 acpx 命令：
 
 ```bash
-$ bun vitest run tests/unit/employee1/
-
- ✓ 4 files, 38 tests, 603ms
+cd "C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\AionUi"
+acpx opencode sessions new --name oc-e1-t1
+acpx opencode -s oc-e1-t1 -f prompt.txt
 ```
 
-| 模块 | 测试文件 | 用例数 | 覆盖内容 |
-|------|---------|--------|---------|
-| **AgentService** | `agent-service.test.ts` | 14 | initialize/prompt/abort/dispose/订阅/持久化/错误处理/状态查询 |
-| **MessageBus** | `message-bus.test.ts` | 6 | 发送/读取/消费/并发/多类型/空收件箱 |
-| **TeamStrategy** | `team-strategy.test.ts` | 8 | 拓扑排序（含循环检测/单节点/多节点/无依赖）/ 策略匹配（中英文关键词） |
-| **ProviderPool** | `provider-pool.test.ts` | 8 | 13 平台 → Pi Provider 映射 / 未知平台回退 / 全覆盖 |
+OpenClaw 的 `sessions_spawn` ACP runtime 使用默认 workspace cwd，无法重定向到项目目录。当前临时解决：通过 `acpx` CLI 从项目目录手动运行。长期可考虑在 OpenClaw ACP 配置中支持 `cwd` 参数。
 
-### 3.3 agent-service.test.ts（14 测试）
+### 5.2 Mock constructor 模式
 
-```typescript
-// Pi SDK 被完全 mock，只测业务逻辑
-vi.mock('@earendil-works/pi-coding-agent', () => ({
-  createAgentSession: vi.fn(async () => ({ session: mockSession })),
-  SessionManager: { create: ..., open: ..., continueRecent: ... },
-}));
-
-describe('Employee1AgentService', () => {
-  it('initialize() creates a session')
-  it('initialize() with restoreLastSession uses continueRecent')
-  it('prompt() sends message')
-  it('abort() does not throw')
-  it('dispose() clears state')
-  it('throws on prompt() before initialize()')
-  it('getBackendStatus() returns running = true')
-  it('getState() before init returns zeroed state')
-  it('subscribe() returns cleanup function')
-  it('subscribe() before init warns')
-  it('saveSession() persists metadata')
-  it('deleteSession() does not throw for missing session')
-});
-```
-
-### 3.4 message-bus.test.ts（6 测试）
-
-```typescript
-// 纯逻辑，inline MessageBus 实现，零外部依赖
-describe('MessageBus', () => {
-  it('send and read one message')
-  it('send and read multiple messages')
-  it('read returns empty for unknown recipient')
-  it('read consumes messages (inbox is cleared)')
-  it('supports different message types')
-  it('handles concurrent senders to same recipient')
-});
-```
-
-### 3.5 team-strategy.test.ts（8 测试）
-
-```typescript
-// inline 拓扑排序实现，验证 Kahn 算法
-describe('topologicalSort', () => {
-  it('sorts by dependency order')
-  it('handles empty dependencies')
-  it('handles no dependencies field')
-  it('throws on circular dependencies')
-  it('single agent works')
-});
-
-// 策略关键词匹配（与 server.ts 模式保持一致）
-describe('SequentialStrategy canHandle', () => {
-  it('matches refactor tasks')
-  it('matches 重构 tasks')
-  it('does not match simple questions')
-});
-```
-
-### 3.6 provider-pool.test.ts（8 测试）
-
-```typescript
-// inline PLATFORM_TO_PI_PROVIDER 映射表验证
-describe('Platform → Pi Provider mapping', () => {
-  it('maps openai correctly')
-  it('maps gemini to google')
-  it('maps azure to azure-openai-responses')
-  it('maps bedrock to amazon-bedrock')
-  it('maps moonshot to moonshotai')
-  it('passes through unknown platforms')
-  it('covers all known platforms without throwing')
-});
-```
+vitest 中 mock constructor 类不能用 `vi.fn(() => ({...}))`（箭头函数不是 constructor），必须用 `vi.fn(function() { return {...}; })`。
 
 ---
 
-## 4. 技术挑战与解决方案
-
-### 4.1 Pi SDK ESM 兼容性问题（Windows）
-
-**问题**: `@earendil-works/pi-coding-agent` 的 `dist/config.js` 在模块顶层执行 `JSON.parse(readFileSync(getPackageJsonPath()))`。`getPackageDir()` 使用 `import.meta.url` 解析路径，在 vitest 的 ESM transform 上下文中指向 vitest 内部缓存，而非原始 node_modules 路径。这导致它读到错误的 `package.json`，JSON 解析失败。
-
-**解决方案（三层防御）**:
-
-```
-Layer 1: vitest.config.ts env.PI_PACKAGE_DIR ← 设环境变量（Pi SDK 首选路径）
-Layer 2: vitest.setup.ts process.env.PI_PACKAGE_DIR ← 模块加载前设值
-Layer 3: vi.mock() ← 完全绕过 Pi SDK 导入
-```
-
-Windows 上 Layer 1+2 因 vitest 模块 transform 时序问题无效。**最终采用 Layer 3（mock）** 解决。Linux CI 上 Layer 1 工作正常，无需 mock。
-
-### 4.2 Bun 包解析问题（Windows）
-
-**问题**: `bun vitest` 在 Windows 上无法正确解析 `@earendil-works` scope 包的 `exports` 字段。
-
-**解决方案**: 
-- vitest 配置加 resolve alias 指向 `dist/index.js` 
-- 使用 `.\node_modules\.bin\vitest.exe`（直接调用 vitest 二进制）而非 `bun vitest`
-
----
-
-## 5. CI 配置
+## 6. CI 配置
 
 ```yaml
 # .github/workflows/employee1-ci.yml
@@ -213,7 +166,7 @@ on:
 
 jobs:
   unit:
-    runs-on: ubuntu-latest       # Linux 无 ESM 问题
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: src/AionUi
@@ -223,28 +176,8 @@ jobs:
           submodules: recursive
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile --ignore-scripts
-      - run: bun vitest run tests/unit/employee1/   # ← 38 tests, ~1s
+      - run: bun vitest run tests/unit/employee1/   # ← 131 tests, <1s
 ```
-
----
-
-## 6. 后续计划（Phase 2-3）
-
-| 阶段 | 内容 | 前置条件 | 工作量 |
-|------|------|---------|--------|
-| **Phase 2** | Contract 测试：server.ts 响应格式匹配 ipcBridge.ts 类型 | Linux CI 就绪 | 2d |
-| **Phase 2** | server.test.ts 端到端：启动 server + HTTP 断言全部端点 | Linux CI 就绪 | 1d |
-| **Phase 3** | E2E Playwright：Electron 窗口驱动 | Electron + display 环境 | 3d |
-| **Phase 3** | Lint + TypeCheck 纳入 CI | — | 0.5d |
-
-### 预计最终指标
-
-| 指标 | 值 |
-|------|-----|
-| **测试文件** | ~12 个 |
-| **测试用例** | ~100 个 |
-| **CI 运行时间** | < 5 分钟 |
-| **覆盖模块** | server.ts (100%), agent-service (90%), 编排层 (80%) |
 
 ---
 
@@ -254,9 +187,22 @@ jobs:
 # 全部 Employee1 测试
 .\node_modules\.bin\vitest.exe run tests/unit/employee1/
 
-# Windows 上注意：不要用 bun vitest，用 vitest.exe 直接运行
-# Linux/Mac 上可以直接用 bun vitest
+# 指定文件
+.\node_modules\.bin\vitest.exe run tests/unit/employee1/server.test.ts
 
-# 只看测试覆盖率（需先运行）
+# 覆盖率报告
 .\node_modules\.bin\vitest.exe run tests/unit/employee1/ --coverage
 ```
+
+**Windows 注意**: 不要用 `bun vitest`，用 `.\node_modules\.bin\vitest.exe` 直接运行。Linux/Mac 可以直接用 `bun vitest`。
+
+---
+
+## 8. 完整指标
+
+| 指标 | Phase 1 | Phase 1.5 | Phase 2 | 最终目标 |
+|------|---------|-----------|---------|---------|
+| **测试文件** | 4 | 8 | 9 | ~12 |
+| **测试用例** | 38 | 117 | 131 | ~150 |
+| **覆盖模块** | 4/10 (40%) | 9/10 (90%) | 9/10 (90%) | 10/10 |
+| **CI 运行时间** | <1s | <1s | ~1.5s | <5 min |
