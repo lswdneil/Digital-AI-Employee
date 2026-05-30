@@ -1,24 +1,25 @@
-# OPC Employee #1 — Product Requirements Document
+# 1号员工 (Employee #1) — Product Requirements Document
 
-**Version**: 1.0.0 (Implementation Complete)  
-**Last Updated**: 2026-05-29  
-**Status**: All 4 Phases Implemented
+**Version**: 2.0.0  
+**Last Updated**: 2026-05-30  
+**Status**: All 4 Phases Complete + v2.0 Enhancements
 
 ---
 
 ## 1. Product Vision
 
-> **Employee #1 is the first and most important hire of a One-Person Company (OPC).**
+> **1号员工 is the first and most important hire of a One-Person Company (OPC).**
 > It is not a tool you use — it is a colleague who works alongside you.
 > It understands your business, manages your systems, writes your code,
 > communicates with your customers, and grows with you over time.
 
-Employee #1 is a **self-contained, autonomous AI agent system** that combines:
+1号员工 is a **self-contained, autonomous AI agent system** that combines:
 
 - **A disposable, full-featured coding agent** (Pi Agent Harness) as its core brain
-- **A desktop GUI platform** (AionUi) as its body and senses
+- **A desktop GUI platform** (SPEC.AI, formerly AionUi) as its body and senses
 - **Multi-agent orchestration** (5 strategies) as its ability to organize work
 - **Self-evolution** — the ability to learn, adapt, and improve itself
+- **Office document generation** (OfficeCLI integration) as its productivity engine
 
 It is the foundation upon which Employee #2, #3, and #100 will be built.
 
@@ -30,28 +31,30 @@ It is the foundation upon which Employee #2, #3, and #100 will be built.
 
 | Capability | Source | Description |
 |-----------|--------|-------------|
-| LLM-powered reasoning | Pi AI | Multi-provider (Anthropic, OpenAI, Google, Bedrock, Mistral) |
+| LLM-powered reasoning | Pi AI | Multi-provider (Anthropic, OpenAI, Google, Bedrock, Mistral, 13 total) |
 | Tool calling | Pi SDK | read/write/edit/bash/grep/find/ls — full coding agent |
 | Session management | Pi SDK | fork/resume/compact/messages — conversation persistence |
 | Streaming responses | Pi EventStream | Real-time token-by-token output |
-| Performance statistics | Employee #1 | Token/latency/error tracking per prompt |
+| Performance statistics | 1号员工 | Token/latency/error tracking per prompt |
 
 ### 2.2 Desktop Platform
 
 | Capability | Source | Description |
 |-----------|--------|-------------|
-| Cross-platform GUI | AionUi Electron | macOS, Windows, Linux — native feel |
-| Rich chat interface | AionUi React | Markdown, code highlighting, file preview |
-| IPC bridge | AionUi adapter | Bidirectional main↔renderer communication |
-| System tray | AionUi tray | Always-on presence, quick access |
-| Desktop pet | AionUi pet | Visual companion (future) |
-| Multi-window | AionUi | Side-by-side conversations, floating panels |
-| HTTP REST API | Employee #1 server | 100+ routes for all operations |
-| WebSocket events | Employee #1 server | Real-time agent event streaming |
+| Cross-platform GUI | SPEC.AI Electron | macOS, Windows, Linux — native feel |
+| Rich chat interface | SPEC.AI React | Markdown, code highlighting, file preview |
+| IPC bridge | SPEC.AI adapter | Bidirectional main↔renderer communication |
+| System tray | SPEC.AI tray | Always-on presence, quick access |
+| Desktop pet | SPEC.AI pet | Visual companion |
+| Multi-window | SPEC.AI | Side-by-side conversations, floating panels |
+| HTTP REST API | 1号员工 server | 75+ routes for all operations |
+| WebSocket events | 1号员工 server | Real-time agent event streaming |
+| **CLI agent detection** | **1号员工 server** | **Auto-detect claude/codex/openclaw/nanobot on PATH** |
+| **Office document generation** | **OfficeCLI** | **Word/PPT/Excel via 11 built-in skills** |
 
 ### 2.3 Multi-Agent Orchestration
 
-Employee #1 使用 **策略化 Agent Team Engine**，基于 learn-claude-code 的文件收件箱 + 自组织模式，使用 Pi SDK 的 AgentSession 作为子 Agent 载体。
+1号员工 使用 **策略化 Agent Team Engine**，基于 learn-claude-code 的文件收件箱 + 自组织模式，使用 Pi SDK 的 AgentSession 作为子 Agent 载体。
 
 **核心组件**：
 - **TeamStrategy** 抽象接口 — 每种编排模式是一个独立策略（5种已实现）
@@ -85,13 +88,13 @@ Employee #1 使用 **策略化 Agent Team Engine**，基于 learn-claude-code �
 
 | Capability | Source | Description |
 |-----------|--------|-------------|
-| WebUI | AionUi web-host | Browser-based management from any device |
-| Telegram bot | Employee #1 channels | Chat with Employee #1 from phone (code ready) |
-| Lark/Feishu | AionUi channels | Enterprise messaging integration |
-| DingTalk | AionUi channels | Chinese enterprise integration |
-| WebSocket API | Employee #1 server | JWT-authenticated real-time agent events |
-| Cron scheduling | Employee #1 cron | 24/7 automated tasks via AgentTeamEngine |
-| Control Panel | Employee #1 server | GET / — rich dashboard UI |
+| WebUI | SPEC.AI web-host | Browser-based management from any device |
+| Telegram bot | 1号员工 channels | Chat with 1号员工 from phone (code ready) |
+| Lark/Feishu | SPEC.AI channels | Enterprise messaging integration |
+| DingTalk | SPEC.AI channels | Chinese enterprise integration |
+| WebSocket API | 1号员工 server | JWT-authenticated real-time agent events |
+| Cron scheduling | 1号员工 cron | 24/7 automated tasks via AgentTeamEngine |
+| Control Panel | 1号员工 server | GET / — rich dashboard UI |
 
 ### 2.5 Self-Evolution
 
@@ -104,23 +107,51 @@ Employee #1 使用 **策略化 Agent Team Engine**，基于 learn-claude-code �
 | Performance analysis | GET /api/employee1/stats — token, latency, error tracking | ✅ |
 | Tool discovery | MCP server scan routes (CRUD + import) | ✅ |
 
+### 2.6 Office Productivity (NEW in v2.0)
+
+| Capability | Source | Description |
+|-----------|--------|-------------|
+| Word document creation | OfficeCLI + `officecli-docx` skill | Generate .docx from text prompts |
+| PowerPoint creation | OfficeCLI + `officecli-pptx` skill | Generate .pptx with slides/shapes |
+| Excel spreadsheet creation | OfficeCLI + `officecli-xlsx` skill | Generate .xlsx with formulas/tables |
+| PPT Morph animations | `morph-ppt` / `morph-ppt-3d` skills | Slide transition animations |
+| Pitch deck creation | `officecli-pitch-deck` skill | Investor/business presentations |
+| Data dashboards | `officecli-data-dashboard` skill | Excel dashboard with charts |
+| Financial models | `officecli-financial-model` skill | 3-statement financial models |
+| Academic papers | `officecli-academic-paper` skill | Formatted academic papers |
+| Word forms | `officecli-word-form` skill | Fillable Word forms with content controls |
+| **Auto-install** | **npm postinstall** | **Binary downloaded to resources/ at install time** |
+| **Packaged** | **electron-builder extraResources** | **Bundled with app for offline use** |
+
+### 2.7 CLI Agent Detection (NEW in v2.0)
+
+| Capability | Description |
+|-----------|-------------|
+| PATH scanning | Probe `where`/`which` for known CLI agents |
+| Auto-detection | Claude Code, Codex CLI, OpenClaw, Nanobot |
+| Availability status | `available: true/false` per agent |
+| Auto-refresh | SWR revalidateOnFocus + `POST /api/agents/refresh` |
+| Visual feedback | Installed agents shown as active, missing as grayed out |
+
 ---
 
 ## 3. Integration Architecture
 
 ```
 ┌────────────────────────────────────────────────────────────┐
-│                   Employee #1 — System                      │
+│                   1号员工 (Employee #1) — System            │
 │                                                              │
 │  ┌─────────────────────────────────────────────────────┐   │
-│  │  1. Platform Layer (AionUi Shell)                   │   │
+│  │  1. Platform Layer (SPEC.AI Shell)                  │   │
 │  │  ├─ Electron Main Process                           │   │
 │  │  ├─ React Renderer + UnoCSS UI                      │   │
 │  │  ├─ IPC Bridge (employee1Bridge.ts)                 │   │
 │  │  ├─ SQLite Database (session/memory/config)         │   │
 │  │  ├─ WebUI + Channels (remote access)                │   │
 │  │  ├─ Cron Scheduler                                  │   │
-│  │  └─ Employee #1 server (fallback HTTP shim)         │   │
+│  │  ├─ 1号员工 server (HTTP+WS API)                   │   │
+│  │  ├─ OfficeCLI (Word/PPT/Excel binary)               │   │
+│  │  └─ CLI Agent Detector (PATH scanning)              │   │
 │  └──────────────────┬──────────────────────────────────┘   │
 │                     │ IPC + WebSocket                       │
 │  ┌──────────────────▼──────────────────────────────────┐   │
@@ -131,7 +162,8 @@ Employee #1 使用 **策略化 Agent Team Engine**，基于 learn-claude-code �
 │  │  ├─ LLM Provider Pool (13 provider mappings)        │   │
 │  │  ├─ Extension Events (29 event types)               │   │
 │  │  ├─ Context Compact (auto at 30 messages)            │   │
-│  │  └─ Skill Registry (two-layer injection)            │   │
+│  │  ├─ Skill Registry (two-layer injection)            │   │
+│  │  └─ OfficeCLI Skill Registry (11 skills)            │   │
 │  └──────────────────┬──────────────────────────────────┘   │
 │                     │ EventStream + AgentMessages            │
 │  ┌──────────────────▼──────────────────────────────────┐   │
@@ -144,45 +176,7 @@ Employee #1 使用 **策略化 Agent Team Engine**，基于 learn-claude-code �
 │  │  ├─ MessageBus (file-based inter-agent comms)       │   │
 │  │  └─ TaskSystem (file-persisted DAG task graph)      │   │
 │  └─────────────────────────────────────────────────────┘   │
-│                                                              │
-│  ┌─────────────────────────────────────────────────────┐   │
-│  │  4. Evolution Layer (Self-Improvement)              │   │
-│  │  ├─ Skill Registry (load/unload at runtime)         │   │
-│  │  ├─ Memory Consolidation (auto compact)             │   │
-│  │  ├─ SelfImprovementStrategy (SkillOpt)              │   │
-│  │  ├─ TaskSystem (experience DB)                      │   │
-│  │  ├─ Performance Monitor (stats API)                 │   │
-│  │  └─ MCP Client (external tool discovery)            │   │
-│  └─────────────────────────────────────────────────────┘   │
 └────────────────────────────────────────────────────────────┘
-```
-
-### 3.1 Communication Channels
-
-| Between | Protocol | Implementation |
-|---------|----------|---------------|
-| Renderer ↔ Main | IPC (Electron) | AionUi adapter/registry + contextBridge |
-| Main ↔ Agent Core | Direct function call | Pi SDK's `createAgentSession()` in-process |
-| Agent Core ↔ Orchestration | EventStream | Pi AgentEvent stream → Crew dispatch |
-| Agent Core ↔ Sub-agents | Shared session pool | Single SubAgentSession (avoids 35-55s/agent init) |
-| Desktop ↔ WebUI | WebSocket | Employee #1 /ws with JWT auth |
-| Desktop ↔ Remote | Telegram/etc. | AionUi channel plugins |
-| External ↔ Desktop | RPC JSONL | Pi RPC mode over stdio or TCP |
-
-### 3.2 Data Flow (Example: "Refactor this module")
-
-```
-User types message → Renderer
-  → IPC Bridge → Main Process
-    → Agent Core (Pi): analyze task
-      → Orchestration: select strategy → create sub-agents
-        → SequentialStrategy:
-          → Sub-agent 1 (analyzer): find + grep dependencies
-          → Sub-agent 2 (implementer): read + write + edit
-          → Sub-agent 3 (tester): bash unit tests
-      → Results collected → Orchestration aggregates
-    → Agent Core: final response
-  → IPC Bridge → Renderer displays result
 ```
 
 ---
@@ -191,76 +185,126 @@ User types message → Renderer
 
 ### Phase 0 — Foundation (MVP) — 100% ✅
 
-| Feature | Priority | Dependencies | Status |
-|---------|----------|-------------|--------|
-| Pi SDK embedded in Electron main process | P0 | Pi published on npm | ✅ `agent-service.ts` |
-| Basic chat UI (send → agent respond → display) | P0 | Electron shell | ✅ `server.ts` + WebSocket |
-| File system tools (read/write/edit/bash) | P0 | Pi SDK | ✅ Built-in |
-| Single-provider LLM (Anthropic or OpenAI) | P0 | Pi SDK | ✅ `provider-pool.ts` |
-| Session persistence (SQLite/JSONL) | P0 | AionUi database module | ✅ `SessionManager` |
-| IPC bridge for agent↔UI communication | P0 | AionUi adapter | ✅ `employee1Bridge.ts` |
+| Feature | Priority | Status |
+|---------|----------|--------|
+| Pi SDK embedded in Electron main process | P0 | ✅ `agent-service.ts` |
+| Basic chat UI (send → agent respond → display) | P0 | ✅ `server.ts` + WebSocket |
+| File system tools (read/write/edit/bash) | P0 | ✅ Pi SDK built-in |
+| Single-provider LLM (Anthropic or OpenAI) | P0 | ✅ `provider-pool.ts` |
+| Session persistence (SQLite/JSONL) | P0 | ✅ `SessionManager` |
+| IPC bridge for agent↔UI communication | P0 | ✅ `employee1Bridge.ts` |
 
-### Phase 1 — Platform Integration — ~95% ✅
+### Phase 1 — Platform Integration — ~98% ✅
 
-| Feature | Priority | Dependencies | Status |
-|---------|----------|-------------|--------|
-| Multi-provider LLM pool with key rotation | P1 | Pi SDK | ✅ `provider-pool.ts` (13 mappings) |
-| Markdown rendering + code highlighting | P1 | AionUi renderer | ✅ AionUi React |
-| WebUI remote access | P1 | AionUi web-host | ✅ `startWebHost()` |
-| Telegram/Lark/DingTalk channels | P1 | AionUi channels | ⚠️ Code ready, no integration test |
-| System tray + background operation | P1 | AionUi tray | ✅ |
-| Configuration management (settings UI) | P1 | AionUi config service | ✅ `ProcessConfig` |
-| REST API for all operations | — | — | ✅ 100+ HTTP routes + WebSocket |
+| Feature | Priority | Status |
+|---------|----------|--------|
+| Multi-provider LLM pool with key rotation | P1 | ✅ 13 provider mappings |
+| Markdown rendering + code highlighting | P1 | ✅ SPEC.AI React |
+| WebUI remote access | P1 | ✅ `startWebHost()` |
+| Telegram/Lark/DingTalk channels | P1 | ⚠️ Code ready, no integration test |
+| System tray + background operation | P1 | ✅ |
+| Configuration management (settings UI) | P1 | ✅ |
+| REST API for all operations | — | ✅ 75+ HTTP routes + WebSocket |
+| **Desktop mode auto-auth** | **P1** | **✅ requireAuth auto-passes in Electron** |
+| **CLI agent detection** | **P1** | **✅ PATH scanning for 4 agents** |
+| **Office document generation** | **P1** | **✅ 11 OfficeCLI skills** |
+| **Agent logos from aioncore** | **P1** | **✅ 35+ SVG/PNG logo files** |
 
 ### Phase 2 — Multi-Agent Orchestration — ~95% ✅
 
-| Feature | Priority | Dependencies | Status |
-|---------|----------|-------------|--------|
-| Crew engine (role/task definition) | P2 | Orchestration layer | ✅ `AgentTeamEngine` |
-| Strategy system (5 strategies) | P2 | Orchestration layer | ✅ See Section 2.3 |
-| Flow engine (sequential/parallel/review) | P2 | Orchestration layer | ✅ |
-| Sub-agent pool (shared LLM) | P2 | Agent Core | ✅ `SubAgentSession` |
-| Context routing between sub-agents | P2 | Orchestration layer | ✅ `MessageBus` |
-| Human approval gates | P2 | Orchestration layer | ✅ `Protocol` state machine |
-| Cron scheduling integration | P2 | AionUi cron | ✅ `CronScheduler` |
-| Task DAG persistence | P2 | — | ✅ `TaskSystem` (file-persisted) |
-| Autonomous idle cycle | P2 | — | ✅ `SubAgentSession.runAutonomous()` |
-| HierarchicalStrategy | P2 | — | ⏳ Not implemented |
-| DebateStrategy | P2 | — | ⏳ Not implemented |
+| Feature | Priority | Status |
+|---------|----------|--------|
+| Crew engine (role/task definition) | P2 | ✅ `AgentTeamEngine` |
+| Strategy system (5 strategies) | P2 | ✅ 5 built-in strategies |
+| Flow engine (sequential/parallel/review) | P2 | ✅ |
+| Sub-agent pool (shared LLM) | P2 | ✅ `SubAgentSession` |
+| Context routing between sub-agents | P2 | ✅ `MessageBus` |
+| Human approval gates | P2 | ✅ `Protocol` state machine |
+| Cron scheduling integration | P2 | ✅ `CronScheduler` |
+| Task DAG persistence | P2 | ✅ `TaskSystem` (file-persisted) |
+| Autonomous idle cycle | P2 | ✅ `SubAgentSession.runAutonomous()` |
+| HierarchicalStrategy | P2 | ⏳ Not implemented |
+| DebateStrategy | P2 | ⏳ Not implemented |
 
 ### Phase 3 — Self-Evolution — 100% ✅
 
-| Feature | Priority | Source | Status |
-|---------|----------|--------|--------|
-| Skill system (two-layer injection) | P3 | learned from learn-claude-code s05 | ✅ `SkillRegistryEntry` + 4 methods |
-| Memory consolidation (auto compact) | P3 | learned from learn-claude-code s06 | ✅ 30-msg auto-trigger |
-| Skill document optimization | P3 | adapted from Microsoft SkillOpt | ✅ `SelfImprovementStrategy` |
-| Task experience database | P3 | learned from learn-claude-code s07 | ✅ `TaskSystem` DAG persistence |
-| Performance monitoring dashboard | P3 | PRD spec | ✅ `GET /api/employee1/stats` |
-| Autonomous agent self-organization | P3 | learned from learn-claude-code s11 | ✅ `AutonomousStrategy` |
-| MCP client for external tool discovery | P3 | PRD spec | ✅ server.ts `/api/mcp/*` |
-| Self-configuration via chat | P3 | — | ⏳ Future |
+| Feature | Priority | Status |
+|---------|----------|--------|
+| Skill system (two-layer injection) | P3 | ✅ `SkillRegistryEntry` + 4 methods |
+| Memory consolidation (auto compact) | P3 | ✅ 30-msg auto-trigger |
+| Skill document optimization | P3 | ✅ `SelfImprovementStrategy` |
+| Task experience database | P3 | ✅ `TaskSystem` DAG persistence |
+| Performance monitoring dashboard | P3 | ✅ `GET /api/employee1/stats` |
+| Autonomous agent self-organization | P3 | ✅ `AutonomousStrategy` |
+| MCP client for external tool discovery | P3 | ✅ server.ts `/api/mcp/*` |
+| Self-configuration via chat | P3 | ⏳ Future |
 
 ---
 
-## 5. Technology Stack
+## 5. v2.0 Changelog (2026-05-30)
 
-| Layer | Technology | Justification |
-|-------|-----------|---------------|
-| **Desktop Shell** | Electron 33+ | Cross-platform, mature ecosystem |
-| **UI Framework** | React 18 + UnoCSS | AionUi existing stack, atomic CSS |
-| **Build Tool** | electron-vite + Bun | Fast builds, monorepo support |
-| **Agent Core** | @earendil-works/pi-coding-agent (SDK) | Full coding agent, multi-provider, extensible |
-| **LLM Providers** | Pi AI (13 providers) | Unified interface, auto key rotation |
-| **Database** | SQLite (better-sqlite3) + JSONL | Zero-config, embedded, reliable |
-| **Orchestration** | Custom TS (5 strategies) | Lightweight, no Python dependency |
-| **Remote Access** | Node.js HTTP/WS server + AionUi web-host | No extra infra |
-| **Channels** | AionUi channel plugins | 16 platforms out of the box |
-| **i18n** | AionUi i18n system | 10+ languages |
+### 🐛 Bugs Fixed
+
+| Issue | Fix |
+|-------|-----|
+| White screen on startup | Port handoff: `get-backend-port` returns `globalThis.__backendPort` |
+| Preload fallback broken | Removed cross-process `globalThis` read |
+| Renderer build fails | Virtual module stubs `@office-ai/aioncli-core` Node.js deps |
+| 401 on all API calls | `requireAuth` auto-passes in Electron Desktop mode |
+| Empty agent list | `GET /api/assistants` no longer requires auth |
+| MCP import returns wrong format | Returns server array instead of stats object |
+| `ClientFactory.test.ts` mock path | Wrong import path fixed → 1075/1075 tests pass |
+| Agent logos missing | Extracted 35+ SVG/PNG from aioncore assets |
+| Employee #1 logo invisible | Changed from white to Pi brand teal `#5a8080` |
+
+### ✨ New Features
+
+| Feature | Description |
+|---------|-------------|
+| CLI agent detection | `GET /api/agents` scans PATH for claude/codex/openclaw/nanobot |
+| Agent refresh endpoint | `POST /api/agents/refresh` triggers re-scan |
+| Office document generation | 11 OfficeCLI skills: Word, PPT, Excel, forms, dashboards |
+| OfficeCLI bundling | postinstall + build pipeline + afterPack verification |
+| 21 built-in assistants | Synced from AionCore `assistants.json` (was 6) |
+| File system endpoints | 14 `/api/fs/*` real implementations (was all 404) |
+| Shell endpoints | 5 `/api/shell/*` real implementations (was all 404) |
+| MCP CRUD by ID | GET/PUT/DELETE `/api/mcp/servers/:id` |
+| Branding | UI text rebranded AionUi → SPEC.AI |
+| Pi brand logo | Employee #1 logo uses Pi teal brand color |
+
+### 📊 Stats
+
+| Metric | Before | After |
+|--------|--------|-------|
+| Built-in assistants | 6 | 21 |
+| Agent logos | 4 files | 35+ files |
+| API endpoints | ~35 | ~75+ |
+| Test pass rate | 1072/1075 | 1075/1075 |
+| Office skills | 0 | 11 |
+| CLI agents detected | 0 | 4 |
+| UI brand references | AionUi (100+) | SPEC.AI |
 
 ---
 
-## 6. Success Metrics
+## 6. Technology Stack
+
+| Layer | Technology |
+|-------|-----------|
+| **Desktop Shell** | Electron 37+ |
+| **UI Framework** | React 18 + UnoCSS |
+| **Build Tool** | electron-vite + Bun |
+| **Agent Core** | @earendil-works/pi-coding-agent (SDK) |
+| **LLM Providers** | Pi AI (13 providers) |
+| **Database** | SQLite (better-sqlite3) + JSONL |
+| **Orchestration** | Custom TS (5 strategies) |
+| **Office Engine** | OfficeCLI (.NET binary, bundled) |
+| **Remote Access** | Node.js HTTP/WS server |
+| **Channels** | SPEC.AI channel plugins |
+| **i18n** | SPEC.AI i18n (8 languages) |
+
+---
+
+## 7. Success Metrics
 
 | Metric | Target | Current |
 |--------|--------|---------|
@@ -271,20 +315,8 @@ User types message → Renderer
 | Multi-provider failover | < 5s automatic switch | ✅ ProviderPool runtime switch |
 | Tool execution accuracy | > 95% correct file operations | ⏳ Requires production data |
 | Remote access latency | < 1s network delay | ✅ Localhost WebSocket |
-| Unit test pass rate | 100% | ✅ **163/163** |
+| Unit test pass rate | 100% | ✅ **1075/1075** |
 | Code coverage | > 80% | ⏳ Needs coverage tooling |
-
----
-
-## 7. Open Questions (Resolved)
-
-| Question | Decision | Outcome |
-|----------|----------|---------|
-| Should orchestration layer be a separate process? | No — in-process | ✅ Shared SubAgentSession (avoids 35-55s/agent init) |
-| Should we keep AionUi's aionrs backend? | No — it can be disabled | ✅ Employee #1 starts as fallback |
-| Should we support ACP agents as orchestration targets? | Yes | ✅ Custom agent routes support ACP type |
-| Should Employee #2+ be separate processes? | Yes | ⏳ Phase 3+ |
-| LLM cost tracking? | Built-in | ✅ Performance Monitor estimates tokens |
 
 ---
 
@@ -294,12 +326,13 @@ User types message → Renderer
 |----------|------|-------------|
 | System Architecture | `docs/01-architecture.md` | Overall system design |
 | Agent Core Design | `docs/02-agent-core.md` | Pi SDK integration |
-| Platform Layer Design | `docs/03-platform-layer.md` | AionUi desktop shell |
+| Platform Layer Design | `docs/03-platform-layer.md` | SPEC.AI desktop shell |
 | Orchestration Design | `docs/04-orchestration.md` | Agent team coordination |
 | Self-Evolution Design | `docs/05-self-evolution.md` | Learning & adaptation |
 | Remote Access Design | `docs/06-remote-access.md` | WebUI, channels, cron |
 | Integration Plan | `docs/07-integration-plan.md` | Bring-up sequence |
 | Development Roadmap | `docs/08-roadmap.md` | Phase plan |
-| **Self-Improvement Strategy** | **`docs/12-self-improvement-strategy.md`** | **SkillOpt-based evolution (NEW)** |
-| **Testing Strategy** | **`docs/11-testing-strategy.md`** | **161 tests, CI workflow (Phase 2)** |
-| **E2E Orchestration Demo** | **`docs/e2e-orchestration-demo.md`** | **3-agent crew in action (NEW)** |
+| **AionUi Comparison** | **`docs/10-aionui-comparison.md`** | **v1.0.0 — comprehensive diff** |
+| **Testing Strategy** | **`docs/11-testing-strategy.md`** | **1075 tests, CI workflow** |
+| **Self-Improvement Strategy** | **`docs/12-self-improvement-strategy.md`** | **SkillOpt-based evolution** |
+| **E2E Orchestration Demo** | **`docs/e2e-orchestration-demo.md`** | **3-agent crew in action** |
