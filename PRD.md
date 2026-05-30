@@ -1,8 +1,8 @@
 # 1号员工 (Employee #1) — Product Requirements Document
 
-**Version**: 2.0.0  
-**Last Updated**: 2026-05-30  
-**Status**: All 4 Phases Complete + v2.0 Enhancements
+**Version**: 3.0.0  
+**Last Updated**: 2026-05-31  
+**Status**: Phase 0-3 Complete + v3.0 Agent Collaboration
 
 ---
 
@@ -20,6 +20,7 @@
 - **Multi-agent orchestration** (5 strategies) as its ability to organize work
 - **Self-evolution** — the ability to learn, adapt, and improve itself
 - **Office document generation** (OfficeCLI integration) as its productivity engine
+- **Agent collaboration** (Handoff + Agent-as-Tool) — agents can delegate tasks to each other
 
 It is the foundation upon which Employee #2, #3, and #100 will be built.
 
@@ -128,10 +129,60 @@ It is the foundation upon which Employee #2, #3, and #100 will be built.
 | Capability | Description |
 |-----------|-------------|
 | PATH scanning | Probe `where`/`which` for known CLI agents |
-| Auto-detection | Claude Code, Codex CLI, OpenClaw, Nanobot |
+| Auto-detection | Claude, Codex, OpenClaw, Nanobot, Hermes, OpenCode, DeepSeek |
 | Availability status | `available: true/false` per agent |
 | Auto-refresh | SWR revalidateOnFocus + `POST /api/agents/refresh` |
 | Visual feedback | Installed agents shown as active, missing as grayed out |
+
+### 2.8 Agent Collaboration (NEW in v3.0)
+
+Inspired by OpenAI Agents SDK's handoff and Agent-as-Tool patterns. Enables
+21 built-in assistants to delegate tasks to each other dynamically.
+
+#### Handoff (Agent 转交)
+
+```
+User: "帮我写一份 Word 报告，里面包含 Excel 图表"
+  → word-creator 助手
+      → 发现自己不会做图表
+      → handoff to excel-creator
+          → excel-creator 生成图表数据
+      → word-creator 接收结果 → 完成报告
+```
+
+| Capability | Description |
+|-----------|-------------|
+| `handoff_to_agent` tool | AI 可调用此工具将子任务转交给其他助手 |
+| Cross-assistant context | 转交时携带对话历史和任务上下文 |
+| Result relay | 被转交的助手执行完毕后返回结果给发起者 |
+| Auto-discovery | AI 通过 `get_available_assistants` 知道谁有什么能力 |
+
+#### Agent as Tool
+
+Agent 本身可被注册为 Tool，其他 Agent 可直接调用：
+
+| Capability | Description |
+|-----------|-------------|
+| Agent as Tool registry | 每个 assistant 自动注册为一个 tool |
+| Declarative capability | tool 的 description 来自 assistant 的描述 |
+| Zero-config | 21 个内置助手自动可用，无需手动配置 |
+
+#### Guardrails (护栏)
+
+| Capability | Description |
+|-----------|-------------|
+| Input guardrails | prompt 执行前做安全检查（敏感信息/话题边界） |
+| Output guardrails | 回复输出前做格式/内容校验 |
+| Pre/post hooks | `agent-service.ts` 的 `prompt()` 方法支持 hook 链 |
+
+#### Tracing (追踪)
+
+| Capability | Description |
+|-----------|-------------|
+| Call chain trace | 记录每次 prompt/tool/handoff 的完整调用链路 |
+| Latency breakdown | 每个环节耗时统计 |
+| Token usage | 每次 LLM 调用的 token 消耗 |
+| Error context | 异常时的完整上下文快照 |
 
 ---
 
@@ -175,6 +226,14 @@ It is the foundation upon which Employee #2, #3, and #100 will be built.
 │  │  ├─ AutonomousStrategy (idle polling)               │   │
 │  │  ├─ MessageBus (file-based inter-agent comms)       │   │
 │  │  └─ TaskSystem (file-persisted DAG task graph)      │   │
+│  └─────────────────────────────────────────────────────┘   │
+│                                                              │
+│  ┌─────────────────────────────────────────────────────┐   │
+│  │  5. Collaboration Layer (NEW in v3.0)              │   │
+│  │  ├─ Handoff System (agent-to-agent delegation)     │   │
+│  │  ├─ Agent-as-Tool Registry                         │   │
+│  │  ├─ Guardrails (input/output hooks)                │   │
+│  │  └─ Tracing (call chain + latency + tokens)        │   │
 │  └─────────────────────────────────────────────────────┘   │
 └────────────────────────────────────────────────────────────┘
 ```
@@ -239,6 +298,19 @@ It is the foundation upon which Employee #2, #3, and #100 will be built.
 | MCP client for external tool discovery | P3 | ✅ server.ts `/api/mcp/*` |
 | Self-configuration via chat | P3 | ⏳ Future |
 
+### Phase 4 — Agent Collaboration (v3.0) — In Progress 🚧
+
+| Feature | Priority | Complexity | Status |
+|---------|----------|-----------|--------|
+| Handoff tool (`handoff_to_agent`) | P1 | 中 | 🚧 **正在实现** |
+| Agent-as-Tool registry | P1 | 低 | 🚧 **正在实现** |
+| Cross-assistant context relay | P1 | 中 | ⏳ |
+| Agent capability discovery | P1 | 低 | 🚧 **正在实现** |
+| Input guardrails | P2 | 中 | ⏳ |
+| Output guardrails | P2 | 中 | ⏳ |
+| Tracing (call chain) | P2 | 中 | ⏳ |
+| Tracing UI (DevTools panel) | P3 | 高 | ⏳ |
+
 ---
 
 ## 5. v2.0 Changelog (2026-05-30)
@@ -283,6 +355,19 @@ It is the foundation upon which Employee #2, #3, and #100 will be built.
 | Office skills | 0 | 11 |
 | CLI agents detected | 0 | 4 |
 | UI brand references | AionUi (100+) | SPEC.AI |
+
+### ✨ v3.0 — Agent Collaboration (2026-05-31)
+
+Inspired by OpenAI Agents SDK. New capabilities:
+
+| Feature | Description |
+|---------|-------------|
+| Handoff (`handoff_to_agent`) | AI delegates sub-tasks to another assistant |
+| Agent-as-Tool | 21 assistants auto-register as tools |
+| Capability discovery | AI knows what each assistant can do |
+| Input guardrails | Pre-prompt safety checks |
+| Output guardrails | Post-response validation |
+| Tracing | Call chain, latency breakdown, token usage |
 
 ---
 
