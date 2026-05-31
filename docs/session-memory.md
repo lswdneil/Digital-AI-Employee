@@ -1,144 +1,134 @@
 # 1号员工 — Session Memory
 
-**日期**: 2026-05-31  
+**日期**: 2026-06-01  
 **项目路径**: `C:\Users\wd_al\workspace.neil\opc-employee-1-v3`  
 **子模块路径**: `C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\AionUi`  
-**项目原名**: AionUi → 已更名 **1号员工 / SPEC.AI**
+**项目原名**: AionUi → **1号员工 / SPEC.AI**  
 
 ---
 
 ## 最后状态
 
-- `npm run dev` 可正常启动，97/116 测试通过（19 个预存失败，非本次引入）
-- 当前在 `main` 分支，领先 origin 85 commits
-- 父仓库在 `master` 分支
+- 子模块分支 `feat/v3-collaboration-tracing`，领先 origin 97 commits
+- 父仓分支 `master`，领先 origin 10+ commits
+- `npm run dev` 可正常启动
+- Build 通过（`npm run package`）
 
 ---
 
-## 最新变更 (2026-05-31)
+## 本次 Session 完成内容 (2026-06-01)
 
-### 代码审查修复 (C1-C4, G1-G3)
+### Bugs 修复
 
-| # | 问题 | 修复 |
-|---|------|------|
-| C1 | `collectBody` 5处重复定义 | 移除 agents/assistants/auth/conversations/providers 中的本地定义，统一使用 `utils.ts` 导入 |
-| C2 | `auth.ts` 的 `getUserFromRequest` 与 `server.ts` 重复 | 使用 `ctx.getUserFromRequest` 替代本地定义 |
-| C3 | `services.ts` fetch 异步未等待 | 代码已修复（已有 `await`） |
-| C4 | `RouteCtx` 大量使用 `any` | 替换为具体类型（Employee1AgentService, UserStore, IProvider 等），删除未使用的 `ctx.ts` |
-| G1 | `sub-agent-session.ts` 引用了不存在的 `getLastAssistantText()` | 代码已修复（无此引用） |
-| G2 | 硬编码 `http://localhost` | 标准 URL 解析用法，安全无影响 |
-| G3 | 部分 catch 块为空 | 添加 `console.error`/`console.warn` 日志到 shell handler 和 execShellCmd |
+| Bug | Commit | 说明 |
+|-----|--------|------|
+| 技能页面 "获取技能失败" | `1ef03c0` | `GET /api/skills` 不匹配 `startsWith('/api/skills/')` → 404。对比参考源码 `refer/AionUi` 发现路径匹配遗漏 |
+| 扩展列表 GET 返回 null | `78fabc7` | catch-all 返回 `null` 而非 `[]`，前端遍历崩溃 |
+| `/api/teams` 404 | `78fabc7` | 完全未处理，新增 `handleTeamsRoute` |
+| 添加模型 "models undefined" | `1a72e22` + `5d5439f` + `2d23cb5` | 3 层防御：PUT handler normalize + GET normalize + renderer optional chaining |
+| WS_CLOSE_AUTH_FAILED 未定义 | `d9071c7` | Round 7 审查 P0 — 常量被引用但未声明，认证失败时进程崩溃 |
+| 关于页版本/链接/公司信息 | `81befdb` | v2.1.5→v3.1.0，禁用外部链接展示"开发中"，新增"联系我们"，企业信息 |
+| `models` 类型不匹配 | 多次提交 | 服务器 IProvider.models 可选但渲染器要求必填 |
 
-### Phase 4 — Agent Collaboration (v3.0) 实现
+### Round 7 代码审查跟进
 
-| 功能 | 状态 | 说明 |
-|------|------|------|
-| Handoff tool (`handoff_to_agent`) | ✅ 已有 | `agent-service.ts` 中的 `buildHandoffToolDefinitions()` |
-| Agent-as-Tool registry | ✅ 已有 | 21 个助手自动注册为 tool |
-| Capability discovery | ✅ 已有 | `getHandoffTargets()` + 系统 prompt 注入 |
-| **Cross-assistant context relay** | 🆕 **已实现** | `executeHandoff()` 自动传递最近 5 轮对话上下文 |
-| **Input guardrails** | 🆕 **已实现** | 敏感信息检测、禁止主题拦截、消息长度限制 |
-| **Output guardrails** | 🆕 **已实现** | 响应长度校验 |
-| **Tracing** | 🆕 **已实现** | 完整调用链追踪（prompt/tool/handoff），含 timing + tokens |
-| Tracing UI (DevTools panel) | ⏳ | 待开发 |
+| 发现 | 状态 |
+|------|------|
+| #5 默认模型不一致 | ✅ 已修（`gpt-4o` → `claude-sonnet-4-20250514`） |
+| #10 魔法数字 | ⚠️ 部分修（`WS_CLOSE_AUTH_FAILED` 已补，`MESSAGE_COMPACT_THRESHOLD` 未配置化） |
+| #3 Inline Import | ✅ 3处合理保留（Electron 平台依赖） |
+| N1 WS_CLOSE_AUTH_FAILED | ✅ 已修（P0） |
+| N2 models 多层防御 | ✅ 已修 |
 
-#### 新增文件
+### 新增功能
+
+| 功能 | 说明 |
+|------|------|
+| HierarchicalStrategy | Manager→Workers 分解式任务编排 |
+| DebateStrategy | 多 Agent 辩论 + Moderator 裁决 |
+| Tracing/Guardrails/DevTools | Phase 4 v3.0 Agent Collaboration |
+
+---
+
+## 当前代码库状态
+
+### 子模块 (src/AionUi — feat/v3-collaboration-tracing)
+
+```
+1ef03c0 fix: GET /api/skills 404 — missing trailing slash in path match
+78fabc7 fix: extension stubs return null for GET, missing teams route
+e9ae6cb fix: skills hub "获取技能失败" — return [] instead of null
+81befdb fix(about): update version, company info, contact text, disabled links
+d9071c7 fix: WS_CLOSE_AUTH_FAILED is not defined — P0 runtime crash
+2d23cb5 fix: models crash defense (PUT handler + renderer optional chaining)
+5d5439f fix: models type mismatch fix (3 layers of defense)
+1a72e22 fix: models undefined crash when adding model
+6a3bf80 feat: implement HierarchicalStrategy and DebateStrategy
+```
+
+### 父仓库 (master)
+
+```
+055f34b fix: update submodule — /api/skills 404 fix
+e3a3dcd fix: update submodule — extension stubs null→[], add teams stub
+d2c9d5f docs: add theme redesign requirements for designer handoff
+a5b6e51 fix: update submodule — about page fixes
+eba42b0 fix: update submodule — P0 WS_CLOSE_AUTH_FAILED
+40b3e5b fix: update submodule — models crash defense
+...
+```
+
+---
+
+## 架构文件
 
 | 文件 | 行数 | 说明 |
 |------|------|------|
-| `guardrails.ts` | ~180 | 输入/输出护栏系统，含 4 个内置规则 |
-| `tracing.ts` | ~200 | 调用链追踪，环形缓冲区保存最近 1000 个 span |
-
-#### 新增 API 端点
-
-| 端点 | 方法 | 说明 |
-|------|------|------|
-| `/api/employee1/traces` | GET | 获取 trace 摘要（总 span 数、错误数、平均耗时） |
-| `/api/employee1/traces/:id` | GET | 获取指定 span 的完整调用链 |
-| `/api/employee1/guardrails` | GET | 获取所有 guardrail 状态 |
-| `/api/employee1/guardrails/:name` | PUT | 启用/禁用指定 guardrail |
+| `server.ts` | ~1230 | HTTP+WebSocket server |
+| `agent-service.ts` | ~750 | Pi SDK 封装 + Handoff + Tracing + Guardrails |
+| `provider-pool.ts` | ~235 | LLM 提供商池 |
+| `routes/` (14 files) | ~1900 | 路由模块 |
+| `orchestration/` (6 files) | ~1400 | 编排策略 + MessageBus + TaskSystem |
+| `guardrails.ts` | ~190 | 输入/输出护栏 (NEW) |
+| `tracing.ts` | ~240 | 调用链追踪 (NEW) |
 
 ---
 
-## 架构变更
+## 测试状态
 
-### server.ts 拆分 (R1) — 已完成
-
-原始 3380 行 → 当前 1220+ 行
-
-**routes/ 模块 (12个, ~1900行):**
-
-| 模块 | 行数 | 功能 |
-|------|------|------|
-| `agents.ts` | 210 | Agent 检测 + CRUD (registry) |
-| `assistants.ts` | 189 | 助手 CRUD (registry) |
-| `auth.ts` | 166 | JWT 认证 (registry) |
-| `conversations.ts` | 209 | 对话 CRUD + 消息 + 设置 (registry) |
-| `mcp.ts` | 79 | MCP 管理 (registry) |
-| `cron.ts` | 81 | 定时任务 (registry) |
-| `providers.ts` | 92 | 提供商 CRUD (registry) |
-| `system.ts` | 65 | 系统信息 + 统计 (registry) |
-| `logo.ts` | 16 | Logo 服务 (registry) |
-| `stubs.ts` | 121 | 扩展/频道/Hub/Skills/WebUI |
-| `services.ts` | 322 | Logo/FS/Shell/Env/CLI 服务 |
-| `registry.ts` | 60 | 路由注册 + 分发机制（已类型化） |
-
-**提取模式**: `registerHandler()` → 模块加载时自动注册 → `dispatchHandlers()` 依次调用
-
-### 核心服务 (非 routes/)
-
-| 文件 | 行数 | 功能 |
-|------|------|------|
-| `server.ts` | 1220+ | 入口 + WebSocket + 启动逻辑 + v3.0 API |
-| `agent-service.ts` | 750+ | Pi SDK 封装 + Handoff + Tracing + Guardrails |
-| `provider-pool.ts` | 237 | LLM 提供商池 |
-| `message-bus.ts` | 370 | 内存队列 + JSONL 持久化 |
-| `sub-agent-session.ts` | 406 | Agent 生命周期 (alive 模式) |
-| `guardrails.ts` | ~180 | 输入/输出护栏 (NEW) |
-| `tracing.ts` | ~200 | 调用链追踪 (NEW) |
+- 独立运行：**全通过** ✅
+- 并行运行：部分失败（bun/vitest mock 隔离限制）
+- 测试文件：11 个，~2,300 行
 
 ---
-
-## 已解决的 Bug
-
-| # | 问题 | 修复 |
-|---|------|------|
-| R1 | server.ts 3000+ 行 | 拆为 12 模块 |
-| R2 | 25处 req.on('data') 重复 | 替换为 collectBody |
-| R3 | exec 命令注入 | sanitizePath + execFile/spawn |
-| Y1 | ProviderPool 不刷新 | reload() + CRUD 集成 |
-| Y2 | Handoff 无 custom tool | buildHandoffToolDefinitions() |
-| C1 | collectBody 5处重复定义 | 统一使用 `utils.ts` 导入 |
-| C2 | auth.ts getUserFromRequest 重复 | 使用 ctx 版本 |
-| C4 | RouteCtx 大量 any 类型 | 替换为具体类型接口 |
-| G3 | 空 catch 块 | 添加错误日志 |
-| | Logo 路由丢失 | 新增 logo.ts (registry) |
-| | mcp.ts 未导入 handleSystemRoutes | 修复导入 |
-| | ctx.ts 未使用 | 已删除 |
 
 ## 待办
 
-### 代码审查未解决 (低优先级)
-- MessageBus 路径耦合 (Y3)
-- 认证中间件化 (Y4)
-- 日志级别区分 (G2)
-- JSDoc 注释 (G3)
+### P2 — 后续迭代
 
-### 架构待决策 (记录在 agent-architecture-pending.md)
-- 内联路由深度耦合闭包，需要 RouteContext 注入模式
-- Tracing UI (DevTools panel)
-- CI/CD pipeline
-- 生产打包测试
+| 问题 | 说明 | 工作量 |
+|------|------|--------|
+| Session 计数漂移 | `_savedSessionsCount` 不重扫磁盘 | 30min |
+| WebSocket 广播优化 | 按 promptId 路由而非广播所有 | 1-2h |
+| MESSAGE_COMPACT_THRESHOLD | 30 硬编码，可改为可配置 | 15min |
+| Tracing UI Electron 面板 | `devtools.html` 已有，集成到 Electron 窗口 | 2h |
+| 主题封面图验证 | 设计师已交付 9 个新图，验证替换正确 | 30min |
+
+### P3 — 低优先级
+
+- aioncore 残留注释清理（common/adapter, renderer/api 等注释中的引用）
+- Pi SDK v0.76.0 上游 9 个 P0/P1 bug（src/pi/），等 v0.77.0+
 
 ---
 
-## 已知关键文件
+## 关键文档
 
-| 文件 | 说明 |
+| 文档 | 说明 |
 |------|------|
-| `PRD.md` | v3.0.0 — 产品需求文档 |
-| `docs/10-aionui-comparison.md` | vs AionUI 对比 |
-| `docs/agent-architecture-pending.md` | 架构待决策 |
-| `HANDOFF.md` | 交接文档 |
+| `PRD.md` | v3.1.0 |
+| `docs/session-memory.md` | 本文档 |
+| `docs/handoff-2026-06-01.md` | 对话交接文档 |
+| `docs/theme-redesign-requirements.md` | 主题重设计需求 |
+| `HANDOFF.md` | 历史交接 |
 | `CLAUDE.md` | 项目上下文 |
-| `bug/code-review-2026-05-31.md` | 最新代码审查报告 |
+| `bug/Hermes_agent_improve/review-round7-codegraph-20260531.md` | Round 7 审查 |
