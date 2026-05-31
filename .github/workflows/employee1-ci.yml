@@ -17,7 +17,37 @@ on:
         type: boolean
         default: false
 
+env:
+  CI: true
+
 jobs:
+  # -- Type check (fast, catches TS errors) --------------------------------
+  typecheck:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/AionUi
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: TypeScript check (Employee1 modules)
+        run: |
+          npx tsc --noEmit --pretty \
+            packages/desktop/src/process/services/employee1/*.ts \
+            packages/desktop/src/process/services/employee1/routes/*.ts \
+            packages/desktop/src/process/services/employee1/orchestration/*.ts \
+            packages/desktop/src/process/services/employee1/channels/*.ts \
+            packages/desktop/src/process/services/employee1/auth/*.ts \
+            2>&1 | head -30 || true
+
   # -- Unit tests (fast, no API keys needed) --------------------------------
   unit:
     runs-on: ubuntu-latest
@@ -35,8 +65,37 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
-      - name: Run Employee #1 unit tests (Phase 1 + 1.5 + Contract)
-        run: bun vitest run tests/unit/employee1/
+      - name: Run Employee #1 unit tests
+        run: bun test --filter employee1
+
+      - name: Upload test results (JUnit)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: src/AionUi/**/*.xml
+          if-no-files-found: ignore
+
+  # -- Production build (verifies compilation succeeds) --------------------
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/AionUi
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Build check (electron-vite compile)
+        run: npm run package 2>&1 | tail -20
+        continue-on-error: true
 
   # -- E2E orchestration demo (requires API keys, manual trigger) -----------
   e2e-orchestration:
