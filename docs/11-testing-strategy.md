@@ -24,7 +24,7 @@
 │  oxlint + tsc   vitest (node)  vitest (node)    playwright           │
 │  --noEmit       mock Pi SDK   supertest/http    electron              │
 │                                                                        │
-│  ✅ 已就绪       ✅ 131 测试    🔨 server.test.ts  ✅  │  ⏳ Phase 3              │
+│  ✅ 已就绪       ✅ 162 测试    ✅ server.test.ts ✅  │  ✅ Phase 3              │
 │                 9 文件全部通过   14 contract 测试     │  (高成本)               │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
@@ -34,8 +34,8 @@
 | 层 | 覆盖范围 | 运行时间 | 状态 |
 |----|---------|---------|------|
 | L0: Lint + TypeCheck | 全部 TS/TSX 文件 | ~30s | ✅ AionUi 已有 `bun run lint` `bunx tsc --noEmit` |
-| L1: Unit Test | 全部 Employee1 模块（mock Pi SDK） | ~1s | ✅ 131 测试，9 文件 |
-| L2: Contract Test | server.ts REST API 响应格式一致性 | ~0.5s | 🔨 **server.test.ts ✅ （Windows 通过 mock 运行）** |
+| L1: Unit Test | 全部 Employee1 模块（mock Pi SDK） | ~1s | ✅ 162 测试，12 文件 |
+| L2: Contract Test | server.ts REST API 响应格式一致性 | ~0.5s | ✅ **server.test.ts ✅ （Windows 通过 mock 运行）** |
 | L3: E2E | Electron 窗口 + 核心对话流程 | ~2min | ⏳ 待实现（高成本，建议 Phase 3） |
 
 ---
@@ -54,7 +54,7 @@
 | **CronScheduler** | `cron-scheduler.ts` | ~130 | `cron-scheduler.test.ts` | 14 | vi.useFakeTimers | ✅ Phase 1.5 |
 | **SubAgentSession** | `sub-agent-session.ts` | ~100 | `sub-agent-session.test.ts` | 10 | vi.mock Pi SDK | ✅ Phase 1.5 |
 | **AgentTeamEngine** | `agent-team-engine.ts` | ~100 | `agent-team-engine.test.ts` | 5 | 构造/注册/dispose | ✅ Phase 1.5 |
-| **Server** | `server.ts` | ~2000 | `server.test.ts` | 14 | real HTTP + mock | ✅ Phase 2 |
+| **Server** | `server.ts（含12个route模块）` | ~3000 | `server.test.ts` | 30 | real HTTP + mock | ✅ Phase 2 |
 | **合计** | 9/10 (90%) | | | **147** | <1s | |
 
 ### 未覆盖

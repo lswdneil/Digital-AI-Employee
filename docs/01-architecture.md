@@ -1,7 +1,10 @@
 # 01 — System Architecture
 
-**Version**: 0.1.0  
+**Version**: 1.0.0  
+**Last Updated**: 2026-05-31  
 **Access**: PRD.md → Architecture
+
+> **R1 Refactoring Complete**: server.ts split into 12 route modules (3380→1171 lines)
 
 ---
 
@@ -33,12 +36,17 @@ layers (Agent Core, Orchestration, Evolution), all running in the Electron main 
    │                     │ contextBridge                 │
    │  ┌──────────────────▼──────────────────────────┐  │
    │  │ Electron Main Process                       │  │
-   │  │  ├─ Adapter IPC Bridge (aionui/registry)    │  │
-   │  │  ├─ WebSocket Server (remote access)        │  │
+   │  │  ├─ Employee #1 Server (12 route modules) │  │
+   │  │  │  agents/auth/conversations/assistants  │  │
+   │  │  │  providers/mcp/cron/remote-agents      │  │
+   │  │  │  system/services/stubs                 │  │
+   │  │  ├─ WebSocket Server (real-time events)    │  │
    │  │  ├─ Channel Plugins (Telegram/Lark/...)     │  │
    │  │  ├─ Static File Server (web-host)           │  │
    │  │  ├─ SQLite Database (better-sqlite3)        │  │
-   │  │  └─ Cron Scheduler                          │  │
+   │  │  ├─ Cron Scheduler                          │  │
+   │  │  ├─ OfficeCLI (Word/PPT/Excel engine)       │  │
+   │  │  └─ CLI Agent Detector (PATH scan)          │  │
    │  └──────────────┬──────────────────────────────┘  │
    └─────────────────│──────────────────────────────────┘
                      │ in-process function calls
