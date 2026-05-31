@@ -1,8 +1,8 @@
 # 1号员工 (Employee #1) — Product Requirements Document
 
-**Version**: 3.0.0  
+**Version**: 3.1.0  
 **Last Updated**: 2026-05-31  
-**Status**: Phase 0-3 Complete + v3.0 Agent Collaboration
+**Status**: Phase 0-4 Complete ✅
 
 ---
 
@@ -274,7 +274,7 @@ Agent 本身可被注册为 Tool，其他 Agent 可直接调用：
 | Feature | Priority | Status |
 |---------|----------|--------|
 | Crew engine (role/task definition) | P2 | ✅ `AgentTeamEngine` |
-| Strategy system (5 strategies) | P2 | ✅ 5 built-in strategies |
+| Strategy system (7 strategies) | P2 | ✅ 7 built-in strategies |
 | Flow engine (sequential/parallel/review) | P2 | ✅ |
 | Sub-agent pool (shared LLM) | P2 | ✅ `SubAgentSession` |
 | Context routing between sub-agents | P2 | ✅ `MessageBus` |
@@ -282,8 +282,8 @@ Agent 本身可被注册为 Tool，其他 Agent 可直接调用：
 | Cron scheduling integration | P2 | ✅ `CronScheduler` |
 | Task DAG persistence | P2 | ✅ `TaskSystem` (file-persisted) |
 | Autonomous idle cycle | P2 | ✅ `SubAgentSession.runAutonomous()` |
-| HierarchicalStrategy | P2 | ⏳ Not implemented |
-| DebateStrategy | P2 | ⏳ Not implemented |
+| HierarchicalStrategy | P2 | ✅ Implemented |
+| DebateStrategy | P2 | ✅ Implemented |
 
 ### Phase 3 — Self-Evolution — 100% ✅
 
@@ -298,18 +298,18 @@ Agent 本身可被注册为 Tool，其他 Agent 可直接调用：
 | MCP client for external tool discovery | P3 | ✅ server.ts `/api/mcp/*` |
 | Self-configuration via chat | P3 | ⏳ Future |
 
-### Phase 4 — Agent Collaboration (v3.0) — In Progress 🚧
+### Phase 4 — Agent Collaboration (v3.0) — 100% ✅
 
 | Feature | Priority | Complexity | Status |
 |---------|----------|-----------|--------|
-| Handoff tool (`handoff_to_agent`) | P1 | 中 | 🚧 **正在实现** |
-| Agent-as-Tool registry | P1 | 低 | 🚧 **正在实现** |
-| Cross-assistant context relay | P1 | 中 | ⏳ |
-| Agent capability discovery | P1 | 低 | 🚧 **正在实现** |
-| Input guardrails | P2 | 中 | ⏳ |
-| Output guardrails | P2 | 中 | ⏳ |
-| Tracing (call chain) | P2 | 中 | ⏳ |
-| Tracing UI (DevTools panel) | P3 | 高 | ⏳ |
+| Handoff tool (`handoff_to_agent`) | P1 | 中 | ✅ Custom Pi SDK tool |
+| Agent-as-Tool registry | P1 | 低 | ✅ 21 assistants auto-register |
+| Cross-assistant context relay | P1 | 中 | ✅ Recent conversation context included in handoff |
+| Agent capability discovery | P1 | 低 | ✅ `getHandoffTargets()` + system prompt |
+| Input guardrails | P2 | 中 | ✅ Sensitive info, prohibited topics, length limits |
+| Output guardrails | P2 | 中 | ✅ Response length validation |
+| Tracing (call chain) | P2 | 中 | ✅ Span tree with timing + tokens |
+| Tracing UI (DevTools panel) | P3 | 高 | ✅ `/devtools` — trace browser + guardrail toggles |
 
 ---
 
