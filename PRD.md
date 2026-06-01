@@ -1,8 +1,8 @@
 # 1号员工 (Employee #1) — Product Requirements Document
 
-**Version**: 3.1.0  
-**Last Updated**: 2026-05-31  
-**Status**: Phase 0-4 Complete ✅
+**Version**: 3.2.0  
+**Last Updated**: 2026-06-01  
+**Status**: Phase 0-4 Complete ✅, Phase 5 In Progress 🔄
 
 ---
 
@@ -310,6 +310,18 @@ Agent 本身可被注册为 Tool，其他 Agent 可直接调用：
 | Output guardrails | P2 | 中 | ✅ Response length validation |
 | Tracing (call chain) | P2 | 中 | ✅ Span tree with timing + tokens |
 | Tracing UI (DevTools panel) | P3 | 高 | ✅ `/devtools` — trace browser + guardrail toggles |
+
+### Phase 5 — Dynamic Model Provider (v3.2) — In Progress 🔄
+
+| Feature | Priority | Complexity | Status |
+|---------|----------|-----------|--------|
+| Provider Registry (data-driven) | P1 | 低 | 🔄 In Progress |
+| Dynamic Model Discovery (`GET /v1/models`) | P1 | 中 | ⏳ Planned |
+| Auto-detect provider from base URL | P1 | 低 | ⏳ Planned |
+| No-key provider support (Ollama/LM Studio) | P1 | 低 | ⏳ Planned |
+| API endpoint refactoring | P1 | 中 | ⏳ Planned |
+| Frontend adaptation | P2 | 中 | ⏳ Planned |
+| Fallback model lists | P2 | 低 | ⏳ Planned |
 
 ---
 

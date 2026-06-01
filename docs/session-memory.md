@@ -18,16 +18,24 @@
 
 ## 本次 Session 完成内容 (2026-06-01)
 
+### 基础架构更新
+
+| 更新 | 说明 |
+|------|------|
+| Pi SDK v0.76.0 → v0.78.0 | 子模块 src/pi + npm 包同步更新 |
+| **Phase 5: 动态模型供应商系统** | **见下方详细说明 👇** |
+
 ### Bugs 修复
 
-| Bug | Commit | 说明 |
+| Bug | Commit | 根因 |
 |-----|--------|------|
-| 技能页面 "获取技能失败" | `1ef03c0` | `GET /api/skills` 不匹配 `startsWith('/api/skills/')` → 404。对比参考源码 `refer/AionUi` 发现路径匹配遗漏 |
+| 技能页面 "获取技能失败" (真正根因) | `15976ff` | `server.ts` 第1065行 `skillReadMatch` 跨块引用 `const` 变量 → ReferenceError → 500。**之前3次修复均只触及 stubs.ts 而非根因** |
 | 扩展列表 GET 返回 null | `78fabc7` | catch-all 返回 `null` 而非 `[]`，前端遍历崩溃 |
 | `/api/teams` 404 | `78fabc7` | 完全未处理，新增 `handleTeamsRoute` |
 | 添加模型 "models undefined" | `1a72e22` + `5d5439f` + `2d23cb5` | 3 层防御：PUT handler normalize + GET normalize + renderer optional chaining |
 | WS_CLOSE_AUTH_FAILED 未定义 | `d9071c7` | Round 7 审查 P0 — 常量被引用但未声明，认证失败时进程崩溃 |
 | 关于页版本/链接/公司信息 | `81befdb` | v2.1.5→v3.1.0，禁用外部链接展示"开发中"，新增"联系我们"，企业信息 |
+| 添加模型 DeepSeek "Cannot read 'models'" | `b81f540` | `POST /api/providers/fetch-models` 返回裸数组 `data: [...]` 而非 `data: { models: [...] }` → httpBridge unwraps 后前端收到数组，`res.models` 为 undefined |
 | `models` 类型不匹配 | 多次提交 | 服务器 IProvider.models 可选但渲染器要求必填 |
 
 ### Round 7 代码审查跟进
@@ -48,6 +56,26 @@
 | DebateStrategy | 多 Agent 辩论 + Moderator 裁决 |
 | Tracing/Guardrails/DevTools | Phase 4 v3.0 Agent Collaboration |
 
+### Phase 5: 动态模型供应商系统 (v3.2)
+
+**动机:** 之前模型列表硬编码在 `routes/providers.ts`，DeepSeek 因为 platform='custom' 永远返回 GPT-4o，用户看不到真实可用模型。
+
+**核心改造:**
+
+| 组件 | 文件 | 说明 |
+|------|------|------|
+| Provider 注册表 | `routes/provider-registry.ts` (新增) | 数据驱动的 provider 定义 + fallback 列表 |
+| URL 检测 | `routes/detect-provider.ts` (新增) | 从 base_url 自动推断 provider（如 api.deepseek.com→deepseek） |
+| 模型发现引擎 | `routes/model-discovery.ts` (新增) | `GET {baseUrl}/models` 动态获取真实模型列表 |
+| 共享类型 | `routes/provider-types.ts` (新增) | DiscoveredModel 类型，含 provider 字段用于 logo 匹配 |
+
+**关键特性:**
+- 模型下拉菜单显示对应 provider 的 **logo** 🎨
+- 输入 base_url 自动检测并切换平台
+- 无 key provider 支持（Ollama/LM Studio）
+- 动态发现失败时自动降级到 curated fallback 列表
+- 5分钟内存缓存 |
+
 ---
 
 ## 当前代码库状态
@@ -55,6 +83,9 @@
 ### 子模块 (src/AionUi — feat/v3-collaboration-tracing)
 
 ```
+07ae9cb feat: dynamic model provider system with logo support
+b81f540 fix: add model 'Cannot read properties of undefined (reading 'models')'
+15976ff fix: skills page '获取技能失败' — ReferenceError on out-of-scope variable
 1ef03c0 fix: GET /api/skills 404 — missing trailing slash in path match
 78fabc7 fix: extension stubs return null for GET, missing teams route
 e9ae6cb fix: skills hub "获取技能失败" — return [] instead of null
