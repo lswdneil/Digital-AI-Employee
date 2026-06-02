@@ -1,8 +1,8 @@
 # 1号员工 (Employee #1) — Product Requirements Document
 
-**Version**: 3.2.0  
-**Last Updated**: 2026-06-01  
-**Status**: Phase 0-4 Complete ✅, Phase 5 In Progress 🔄
+**Version**: 3.3.0  
+**Last Updated**: 2026-06-02  
+**Status**: Phase 0-5 Complete ✅
 
 ---
 
@@ -311,17 +311,17 @@ Agent 本身可被注册为 Tool，其他 Agent 可直接调用：
 | Tracing (call chain) | P2 | 中 | ✅ Span tree with timing + tokens |
 | Tracing UI (DevTools panel) | P3 | 高 | ✅ `/devtools` — trace browser + guardrail toggles |
 
-### Phase 5 — Dynamic Model Provider (v3.2) — In Progress 🔄
+### Phase 5 — Dynamic Model Provider (v3.3) — 100% ✅
 
-| Feature | Priority | Complexity | Status |
-|---------|----------|-----------|--------|
-| Provider Registry (data-driven) | P1 | 低 | 🔄 In Progress |
-| Dynamic Model Discovery (`GET /v1/models`) | P1 | 中 | ⏳ Planned |
-| Auto-detect provider from base URL | P1 | 低 | ⏳ Planned |
-| No-key provider support (Ollama/LM Studio) | P1 | 低 | ⏳ Planned |
-| API endpoint refactoring | P1 | 中 | ⏳ Planned |
-| Frontend adaptation | P2 | 中 | ⏳ Planned |
-| Fallback model lists | P2 | 低 | ⏳ Planned |
+| Feature | Priority | Complexity | Status | Key File |
+|---------|----------|-----------|--------|----------|
+| Provider Registry (data-driven) | P1 | 低 | ✅ | `routes/provider-registry.ts` — 15+ provider definitions with base URLs, auth types, no-key flag |
+| Dynamic Model Discovery (`GET /v1/models`) | P1 | 中 | ✅ | `routes/model-discovery.ts` — OpenAI-compatible /v1/models fetcher with 5min cache |
+| Auto-detect provider from base URL | P1 | 低 | ✅ | `routes/detect-provider.ts` — URL pattern matching + port-based detection (11434=Ollama, 1234=LM Studio) |
+| No-key provider support (Ollama/LM Studio) | P1 | 低 | ✅ | `provider-registry.ts` `PROVIDERS_WITHOUT_API_KEYS` → `AddPlatformModal.tsx` hides API key field, shows "No Key" badge |
+| API endpoint refactoring | P1 | 中 | ✅ | `routes/providers.ts` — GET /list, POST /detect, POST /fetch-models all wired to registry |
+| Frontend adaptation | P2 | 中 | ✅ | `AddPlatformModal.tsx` + `useModeModeList.ts` — dynamic list from backend, no-key UI, fallback model display |
+| Fallback model lists | P2 | 低 | ✅ | `routes/default-models.ts` — 60+ curated models across 15 providers + local Ollama/LM Studio suggestions |
 
 ---
 
@@ -391,7 +391,10 @@ Inspired by OpenAI Agents SDK. New capabilities:
 | **UI Framework** | React 18 + UnoCSS |
 | **Build Tool** | electron-vite + Bun |
 | **Agent Core** | @earendil-works/pi-coding-agent (SDK) |
-| **LLM Providers** | Pi AI (13 providers) |
+| **LLM Providers** | Pi AI (13 providers, 15+ through dynamic discovery) |
+| **Provider Registry** | Data-driven (`routes/provider-registry.ts`) |
+| **Model Discovery** | Dynamic `/v1/models` fetch with fallback lists (`routes/model-discovery.ts`, `routes/default-models.ts`) |
+| **Provider Auto-Detect** | URL pattern + port matching (`routes/detect-provider.ts`) |
 | **Database** | SQLite (better-sqlite3) + JSONL |
 | **Orchestration** | Custom TS (5 strategies) |
 | **Office Engine** | OfficeCLI (.NET binary, bundled) |
@@ -412,8 +415,9 @@ Inspired by OpenAI Agents SDK. New capabilities:
 | Multi-provider failover | < 5s automatic switch | ✅ ProviderPool runtime switch |
 | Tool execution accuracy | > 95% correct file operations | ⏳ Requires production data |
 | Remote access latency | < 1s network delay | ✅ Localhost WebSocket |
-| Unit test pass rate | 100% | ✅ **1075/1075** |
+| Unit test pass rate | 100% | ✅ **1075/1075** + 30 employee1 server tests |
 | Code coverage | > 80% | ⏳ Needs coverage tooling |
+| Provider setup time | < 30s with auto-detect | ✅ URL auto-detect + dynamic model fetch + fallback lists → one-click add |
 
 ---
 

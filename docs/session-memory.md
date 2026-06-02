@@ -1,16 +1,17 @@
 # 1号员工 — Session Memory
 
-**日期**: 2026-06-02 (续)  
+**日期**: 2026-06-02  
 **项目路径**: `C:\Users\wd_al\workspace.neil\opc-employee-1-v3`  
-**子模块路径**: `src/AionUi` (分支 `feat/v3-collaboration-tracing`, 领先 origin 141 commits)  
+**子模块路径**: `src/AionUi` (分支 `feat/v3-collaboration-tracing`, 领先 origin 142 commits)  
 
 ---
 
 ## 最后状态
 
 - **所有核心功能已修复**：对话收发、对话历史、删除对话、健康检查 ✅
+- **Phase 0-5 全部完成** — Dynamic Model Provider (v3.3) ✅
 - **51/51 E2E 测试全部通过**（直接对话 + API 合约 + 全功能回归 + 白屏诊断）
-- **21 个助手已精简为 7 个**
+- **7 个内置助手**（从 21 精简）
 - **记忆方案已改造**（移除 .meta.json，仅用 JSONL，新增 `/api/sessions` 端点）
 - **能力扩展页面重构**：Skills / Built-in Tools / MCP Configuration 三标签统一UI
 
@@ -56,12 +57,26 @@
 
 ---
 
+## Phase 5 — Dynamic Model Provider (v3.3 ✅)
+
+| 组件 | 状态 | 文件 |
+|------|------|------|
+| Provider Registry | ✅ | `routes/provider-registry.ts` — 15+ 供应商定义、Base URL、no-key 标记 |
+| Model Discovery | ✅ | `routes/model-discovery.ts` — `/v1/models` 端点调用 + 5min 缓存 |
+| Auto-detect Provider | ✅ | `routes/detect-provider.ts` — URL 模式匹配 + 端口检测（11434=Ollama, 1234=LM Studio） |
+| No-key Provider | ✅ | `PROVIDERS_WITHOUT_API_KEYS` → 前端 Ollama/LM Studio 隐藏 API Key 输入 |
+| Fallback 模型列表 | ✅ | `routes/default-models.ts` — 60+ 模型覆盖 15 个供应商 + 本地模型 |
+| 前端输入框适配 | ✅ | `AddPlatformModal.tsx` — 动态拉取列表、URL 自动检测、no-key 标签 |
+| 前端模型发现 | ✅ | `useModeModeList.ts` — 支持 fallback 模型、无 key 发现 |
+
 ## 待办
 
 | 优先级 | 事项 |
 |--------|------|
 | P2 | 会话恢复 UI（`/api/sessions/:id/resume` + 前端列表） |
 | P2 | 统一端口检测（消除 13400 回退） |
+| P3 | 一键连接本地 Ollama（检测 11434 端口自动添加） |
+| P3 | 模型能力标注（编码/推理/多模态） |
 
 ---
 
