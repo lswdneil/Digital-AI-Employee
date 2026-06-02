@@ -34,7 +34,7 @@ It is the foundation upon which Employee #2, #3, and #100 will be built.
 |-----------|--------|-------------|
 | LLM-powered reasoning | Pi AI | Multi-provider (Anthropic, OpenAI, Google, Bedrock, Mistral, 13 total) |
 | Tool calling | Pi SDK | read/write/edit/bash/grep/find/ls — full coding agent |
-| Session management | Pi SDK | fork/resume/compact/messages — conversation persistence |
+| Session management | Pi SDK + 1号员工 | fork/resume/compact/messages — conversation persistence, session list UI (`SessionsManager.tsx`), POST /api/sessions/:id/resume |
 | Streaming responses | Pi EventStream | Real-time token-by-token output |
 | Performance statistics | 1号员工 | Token/latency/error tracking per prompt |
 
