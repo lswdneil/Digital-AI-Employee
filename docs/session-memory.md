@@ -2,7 +2,7 @@
 
 **日期**: 2026-06-02  
 **项目路径**: `C:\Users\wd_al\workspace.neil\opc-employee-1-v3`  
-**子模块路径**: `src/AionUi` (分支 `feat/v3-collaboration-tracing`, 领先 origin 142 commits)  
+**子模块路径**: `src/AionUi` (分支 `feat/v3-collaboration-tracing`, 领先 origin 194 commits)  
 
 ---
 
@@ -10,10 +10,13 @@
 
 - **所有核心功能已修复**：对话收发、对话历史、删除对话、健康检查 ✅
 - **Phase 0-5 全部完成** — Dynamic Model Provider (v3.3) ✅
-- **51/51 E2E 测试全部通过**（直接对话 + API 合约 + 全功能回归 + 白屏诊断）
+- **30 项代码审查缺陷已全部修复**（P0:2, P1:13, P2:11, P3:3）
+- **Provider 系统完全动态化** — 后端 35 个供应商，前端 0 硬编码
 - **7 个内置助手**（从 21 精简）
 - **记忆方案已改造**（移除 .meta.json，仅用 JSONL，新增 `/api/sessions` 端点）
 - **能力扩展页面重构**：Skills / Built-in Tools / MCP Configuration 三标签统一UI
+- **团队页面新增 MultiAgentOrchestrator 面板** — 编排 OpenCode/OpenClaw/Hermes 等 CLI agent
+- **首页问候语已更新** — SPEC.ai 品牌化，8 种语言
 
 ---
 
