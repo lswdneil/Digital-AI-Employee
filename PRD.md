@@ -1,8 +1,8 @@
 # 1号员工 (Employee #1) — Product Requirements Document
 
-**Version**: 3.3.0  
-**Last Updated**: 2026-06-02  
-**Status**: Phase 0-5 Complete ✅
+**Version**: 3.4.0  
+**Last Updated**: 2026-06-03  
+**Status**: Phase 0-5 Complete ✅, Multi-Agent Orchestration System ✅
 
 ---
 
@@ -382,6 +382,49 @@ Inspired by OpenAI Agents SDK. New capabilities:
 | Tracing | Call chain, latency breakdown, token usage |
 
 ---
+
+## 5b. Multi-Agent Orchestration System (v3.4 NEW)
+
+### Architecture
+
+```
+User → ClarifyStrategy (反问澄清)
+         → Orchestrator (拆解 + 指派)
+              → Git Worktree (每个 agent 独立目录/分支)
+              → ACP Dispatch (下发任务到 CLI agent)
+              → Auto-poll (轮询结果)
+              → QualityGuardian (质量审核)
+                   → Pass: Commit → Merge → 清理
+                   → Fail: 返回 feedback → agent 修复
+```
+
+### API Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/employee1/clarify` | POST | 反问澄清 — 迭代提问直到 CLARITY_ACHIEVED |
+| `/api/employee1/orchestrate` | POST | 编排 — 创建 ACP conv + git worktree + auto-dispatch |
+| `/api/employee1/orchestrate/commit` | POST | 提交 worktree 改动 |
+| `/api/employee1/orchestrate/merge` | POST | 合并 worktree 分支回 main |
+| `/api/employee1/quality-check` | POST | 质量审核 — 评分 + issues + feedback |
+
+### Key Components
+
+| Component | Lines | Description |
+|-----------|-------|-------------|
+| `routes/git-worktree.ts` | 210+ | Git Worktree 生命周期：创建/提交/合并/清理 |
+| `MultiAgentOrchestrator.tsx` | 450+ | 编排面板：Agent 选择、策略选择、任务输入、Git 路径 |
+| ClarifyStrategy | 170+ | 内嵌于 server.ts + 前端，反问澄清对话 |
+| QualityGuardian | 140+ | AI 审核 agent 输出，评审循环 |
+| Auto-poll | — | 每 5s 自动检查 agent 结果 |
+| Batch Ops | — | Commit All / Merge All |
+
+### Supported CLI Agents
+
+- OpenCode ✅ — 编码实现
+- OpenClaw ✅ — 脚手架搭建
+- Hermes ✅ — 架构审查
+- Claude, Codex, Nanobot, DeepSeek, Pi, Oh My Pi — 可检测可用
 
 ## 6. Technology Stack
 
