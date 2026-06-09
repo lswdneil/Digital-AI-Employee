@@ -1,0 +1,6 @@
+[submodule "src/AionUi"]
+	path = src/AionUi
+	url = https://github.com/iOfficeAI/AionUi.git
+[submodule "src/pi"]
+	path = src/pi
+	url = https://github.com/earendil-works/pi.git
