@@ -91,17 +91,17 @@ node_modules/.bin/vitest run tests/unit/employee1/server.test.ts
 
 ## 已知问题
 
-| 优先级 | 问题 | 位置 |
-|--------|------|------|
-| P2 | Session 计数漂移 `_savedSessionsCount` | `agent-service.ts` |
-| P2 | WebSocket 广播按 promptId 路由 | `server.ts` WS handler |
-| P2 | Tracing UI DevTools Electron panel | `renderer/assets/devtools.html` |
-| P2 | Pi SDK 落后 origin/main 46 commits | `src/pi` 子模块 |
+✅ **全部 4 个 P2 已知问题已在 2026-06-09 修复**
 
-### ✅ 已修复 (2026-06-09)
-- **`ERR_PACKAGE_PATH_NOT_EXPORTED`** — 给 128 个 npm 包 exports 添加 `default` 条件
-- **`better-sqlite3` NODE_MODULE_VERSION 不匹配** — `npm rebuild better-sqlite3` 重新编译
-- **8 个测试失败** — vi.hoisted 迁移 + stale assertion 修复 |
+| 原问题 | 修复方式 |
+|--------|----------|
+| Session 计数漂移 `_savedSessionsCount` | getState() 从静态缓存读取 + 后台自动刷新 |
+| WebSocket 广播按 promptId 路由 | 改为按 conversation_id 订阅路由，非订阅 client 不接收 |
+| Tracing UI DevTools Electron panel | 多路径解析 + viteStaticCopy 自动打包 |
+| Pi SDK 落后 origin/main 46 commits | 子模块更新至 origin/main，含 NVIDIA NIM / Ant Ling 等新 Provider |
+
+### 其他已修复 (2026-06-09)
+- `ERR_PACKAGE_PATH_NOT_EXPORTED` (tsx + Pi SDK) — 128 个 npm 包 exports 补 `default` |
 
 ---
 
