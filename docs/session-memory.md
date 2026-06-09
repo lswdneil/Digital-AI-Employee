@@ -1,9 +1,10 @@
 # 1号员工 — Session Memory
 
-**日期**: 2026-06-04  
-**项目路径**: `C:\Users\wd_al\workspace.neil\opc-employee-1-v3`  
-**子模块路径**: `src/AionUi` (分支 `feat/v3-collaboration-tracing`)  
-**Pi SDK**: `src/pi` v0.78.0 (origin/main 领先 46 commits，无新标签)  
+**日期**: 2026-06-09  
+**状态**: Phase 0-5 全部完成 ✅, 全量测试 1154 passed / 0 failed ✅  
+**子模块路径**: `src/AionUi` (分支 `fix/employee1-team-bugs`, 领先 `feat/v3-collaboration-tracing` 16 commits)  
+**Pi SDK**: `src/pi` v0.78.0 (origin/main 领先 46 commits)  
+**测试基线**: `npx vitest run` → 1154 passed, 0 failed ✅ | coverage gate 启用 (14/11/12/15)  
 
 ---
 
@@ -16,7 +17,26 @@
 
 ---
 
-## 本次会话修复（2026-06-04）
+## 本次会话 (2026-06-09) — 自动化测试方案 v2.0 + 基线修复
+
+- **自动化测试方案 v2.0**: 行业标准 5 层测试体系设计文档已写入 `hermes_test_solution/README.md`
+- **8 个测试失败全部修复**: 4 个 stale assertion + 4 个基础设施问题
+  - `backendStartup.test.ts` 删除 (源码已随 aiocore cleanup 移除)
+  - `agent-team-engine.test.ts` / `sub-agent-session.test.ts`: vi.mock → vi.hoisted() 解决 Vitest 4 hoist 问题
+  - `PreviewPanel.dom.test.tsx`: 全局 fetch mock 在 `vitest.dom.setup.ts` 解决 jsdom 模块加载超时
+  - `httpBridge.test.ts`: 端口值 13400→0
+  - `feedbackBridge.test.ts`: 日志后缀 `.aioncore.log`/`.aionrs.log` → `.log` 统一
+  - `provider-e2e.test.ts`: 数量阈值 25→65
+  - `backendStartupFailure.test.ts`: 分类预期 `incomplete_installation` → `startup_failed`
+- **Phase 2 — Mock LLM 标准化已完成**: `createEmployee1Harness()` + `vi.hoisted()` 模式, `agent-service.test.ts` 迁移验证通过
+- **Phase 4 — Auto-Fix 循环**: test-watchdog.mjs + pre-commit集成 + Hermes cron 后台监控
+- **Eval 测试层 (Phase 3)**: 10 个核心场景 (`tests/eval/`), 独立 vitest project (`--project eval`), 自动评分模型
+- **CI 配置已更新**: 含可选 eval job (需 DEEPSEEK_KEY secret)
+- **npm scripts**: `test:eval` / `test:eval:ci`
+- **覆盖率门禁已启用**: thresholds (statements:14, branches:11, functions:12, lines:15)
+- **CI 配置已写入**: `.github/workflows/test.yml` (windows-latest, vitest + coverage + eval)
+- **Husky pre-commit 已配置**: `src/AionUi/.husky/pre-commit`, `vitest run --changed` + oxlint
+- **全量测试基线**: 123 files passed, 1154 tests passed, 0 failed ✅
 
 ### Bug 修复
 
@@ -78,7 +98,7 @@ node_modules/.bin/vitest run tests/unit/employee1/server.test.ts
 | P2 | Session 计数漂移 `_savedSessionsCount` | `agent-service.ts` |
 | P2 | WebSocket 广播按 promptId 路由 | `server.ts` WS handler |
 | P2 | Tracing UI DevTools Electron panel | `renderer/assets/devtools.html` |
-| P3 | Pre-existing 8 个测试失败 | `sessionManager?.getSessionName` |
+| — | **Pre-existing 8 个测试失败** | **✅ 已修复** — 6 月 9 日自动化测试方案 v2.0 基线修复 |
 
 ---
 

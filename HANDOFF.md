@@ -1,8 +1,8 @@
 # 1号员工 (Employee #1) — Handoff Document
 
-**Generated**: 2026-06-02  
-**Status**: 全部核心功能修复，51/51 E2E 测试通过  
-**子模块**: `src/AionUi` → `feat/v3-collaboration-tracing`, 领先 origin 141 commits
+**Generated**: 2026-06-09  
+**Status**: Phase 0-5 全部完成 ✅, 全量测试 1154 passed / 0 failed ✅  
+**子模块**: `src/AionUi` → `fix/employee1-team-bugs`, 领先 `feat/v3-collaboration-tracing` 16 commits
 
 ---
 
@@ -14,21 +14,21 @@
 | Handoff（本文） | `HANDOFF.md` |
 | 项目上下文 | `CLAUDE.md` |
 | 产品需求 | `PRD.md` |
-| 代码审查报告 | `docs/code-review-2026-06-02.md` |
-| Bug 分析报告 | `docs/bug-analysis-conversation-no-response-2026-06-01.md` |
-| 调试方法论 | `docs/debug-methodology.md` |
+| 自动测试方案 v2.0 | `hermes_test_solution/README.md` |
+| LeAgent 参考 TODO | `docs/todo/leagent-reference-todo.md` |
 
 ---
 
 ## 当前状态
 
-- 对话可正常收发（DeepSeek ✅）
-- 对话历史列表正常（✅ 已修复）
-- 删除对话正常（✅ 已修复）
-- 健康检查正常（74ms ✅）
-- 21 个助手 → 7 个（✅ 已精简）
-- 记忆方案已改造（S1-S6 ✅）
-- 能力扩展三标签统一 UI（✅）
+- **多 Agent 编排系统** — ClarifyStrategy → Orchestrator → Git Worktree → ACP Dispatch → QualityGuardian → Commit/Merge ✅
+- **团队 CRUD API** — 12 端点 JSON 持久化 ✅
+- **8 个预存测试失败已全部修复** — 全量 1154/0/0 ✅
+- **自动化测试方案 v2.0** — 5 层测试体系 + Mock LLM 标准化 + Eval 层 + Auto-Fix 循环 ✅
+- **覆盖率门禁已启用** (14/11/12/15) ✅
+- **Husky pre-commit 已配置** (`vitest run --changed` + oxlint) ✅
+- **Eval 测试层** — 10 个核心场景 + 自动评分模型 ✅
+- **Pi SDK v0.78.0** — origin/main 在前 46 commits（含 NVIDIA NIM 等新 Provider）
 
 ---
 
@@ -36,17 +36,27 @@
 
 | 功能 | 文件 |
 |------|------|
-| Pi SDK 集成 + 事件翻译 | `agent-service.ts` |
-| 对话 CRUD | `routes/conversations.ts` |
-| Provider 管理 | `routes/providers.ts`、`provider-pool.ts` |
-| Session 管理 | `routes/sessions.ts` |
-| 服务入口 | `server.ts` |
-| 对话页面 | `renderer/pages/conversation/` |
-| ChatHistory 侧边栏 | `ChatHistory.tsx` |
-| 技能页面 | `SkillsHubSettings.tsx` |
-| 能力扩展页面 | `CapabilitiesSettings.tsx` |
-| MCP 配置 | `ToolsModalContent.tsx` |
-| 助手定义 | `server.ts`（seedBuiltinAssistants） |
+| Pi SDK 集成 + 事件翻译 | `packages/desktop/src/process/services/employee1/agent-service.ts` |
+| 团队 CRUD | `packages/desktop/src/process/services/employee1/routes/teams.ts` |
+| 多 Agent 编排端点 | `packages/desktop/src/process/services/employee1/server.ts` |
+| Provider 管理 | `packages/desktop/src/process/services/employee1/routes/providers.ts`、`provider-pool.ts` |
+| Session 管理 | `packages/desktop/src/process/services/employee1/routes/sessions.ts` |
+| 编排面板 | `packages/desktop/src/renderer/pages/conversation/MultiAgentOrchestrator.tsx` |
+| Eval 测试 | `packages/desktop/src/AionUi/tests/eval/` |
+| Test Harness | `packages/desktop/src/test-util/create-employee1-harness.ts` |
+
+---
+
+## 已知问题
+
+| 优先级 | 问题 | 位置 |
+|--------|------|------|
+| P2 | Pi SDK v0.78.0 用 tsx 启动报 `ERR_PACKAGE_PATH_NOT_EXPORTED` | Node v24 + tsx 兼容性 |
+| P2 | Bun 无法加载 `better-sqlite3` (native addon) | `employee1-webui` 启动 |
+| P2 | Session 计数漂移 `_savedSessionsCount` | `agent-service.ts` |
+| P2 | WebSocket 广播按 promptId 路由异常 | `server.ts` WS handler |
+| P2 | Tracing UI DevTools Electron panel | `renderer/assets/devtools.html` |
+| P2 | Pi SDK 落后 origin/main 46 commits | `src/pi` 子模块 |
 
 ---
 
