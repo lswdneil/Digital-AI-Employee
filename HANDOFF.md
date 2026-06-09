@@ -51,12 +51,15 @@
 
 | 优先级 | 问题 | 位置 |
 |--------|------|------|
-| P2 | Pi SDK v0.78.0 用 tsx 启动报 `ERR_PACKAGE_PATH_NOT_EXPORTED` | Node v24 + tsx 兼容性 |
-| P2 | Bun 无法加载 `better-sqlite3` (native addon) | `employee1-webui` 启动 |
 | P2 | Session 计数漂移 `_savedSessionsCount` | `agent-service.ts` |
 | P2 | WebSocket 广播按 promptId 路由异常 | `server.ts` WS handler |
 | P2 | Tracing UI DevTools Electron panel | `renderer/assets/devtools.html` |
 | P2 | Pi SDK 落后 origin/main 46 commits | `src/pi` 子模块 |
+
+### ✅ 已修复 (2026-06-09)
+- `ERR_PACKAGE_PATH_NOT_EXPORTED` (tsx) — 给 128 个 npm 包 exports 添加 `default` 条件
+- `better-sqlite3` NODE_MODULE_VERSION 不匹配 — `npm rebuild better-sqlite3` 重新编译
+- 8 个测试失败 — vi.hoisted 迁移 + stale assertion 修复
 
 ---
 
