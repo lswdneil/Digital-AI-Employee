@@ -2,9 +2,10 @@
 
 **日期**: 2026-06-09  
 **状态**: Phase 0-5 全部完成 ✅, 全量测试 1154 passed / 0 failed ✅  
-**子模块路径**: `src/AionUi` (分支 `fix/employee1-team-bugs`, 领先 `feat/v3-collaboration-tracing` 16 commits)  
-**Pi SDK**: `src/pi` v0.78.0 (origin/main 领先 46 commits)  
-**测试基线**: `npx vitest run` → 1154 passed, 0 failed ✅ | coverage gate 启用 (14/11/12/15)  
+**子模块路径**: `src/AionUi` (分支 `fix/employee1-team-bugs`, 领先 `feat/v3-collaboration-tracing` 20 commits)  
+**Pi SDK**: `src/pi` origin/main (origin 领先 46 commits, 含 NVIDIA NIM/Ant Ling/ZAI Coding Provider)  
+**测试基线**: `npx vitest run` → 1154 passed, 0 failed ✅ | coverage gate 启用 (14/11/12/15)
+**已知问题**: ✅ 全部已修复 — 无待处理 P2/P3 bug  
 
 ---
 
