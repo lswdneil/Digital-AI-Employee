@@ -1,16 +1,16 @@
 # 1号员工 — Session Memory
 
-**日期**: 2026-06-10  
-**状态**: Phase 0-5 全部完成 ✅, 全量测试 1154 passed / 0 failed ✅  
-**子模块路径**: `src/AionUi` (分支 `fix/employee1-wechat-bridge`, 领先 `fix/employee1-team-bugs` 1 commit)  
+**日期**: 2026-06-11  
+**状态**: Phase 0-5 全部完成 ✅ | 微信 Bridge 调试阶段 ⏳  
+**子模块路径**: `src/AionUi` (分支 `fix/employee1-wechat-bridge`)  
 **Pi SDK**: `src/pi` origin/main  
-**测试基线**: `npx vitest run` → 1154 passed, 0 failed ✅ | coverage gate 启用 (14/11/12/15)
+**测试基线**: `npx vitest run` → 1154 passed, 0 failed ✅
 
 ---
 
-## 微信 Bridge 完整实现 (2026-06-10)
+## 微信 Bridge 实现状态 (2026-06-10~11)
 
-DeepSeek-GUI 的微信接入功能已完整复刻到 1号员工。
+DeepSeek-GUI 的微信接入功能已完整复刻到 1号员工，但消息接收仍有问题。
 
 ### 核心功能
 
