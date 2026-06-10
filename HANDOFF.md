@@ -1,8 +1,8 @@
 # 1号员工 (Employee #1) — Handoff Document
 
-**Generated**: 2026-06-09  
+**Generated**: 2026-06-10  
 **Status**: Phase 0-5 全部完成 ✅, 全量测试 1154 passed / 0 failed ✅  
-**子模块**: `src/AionUi` → `fix/employee1-team-bugs`, 领先 `feat/v3-collaboration-tracing` 16 commits
+**子模块**: `src/AionUi` → `fix/employee1-team-bugs`, 领先 `feat/v3-collaboration-tracing` 25 commits
 
 ---
 
@@ -14,6 +14,7 @@
 | Handoff（本文） | `HANDOFF.md` |
 | 项目上下文 | `CLAUDE.md` |
 | 产品需求 | `PRD.md` |
+| 微信接入深度分析 | `docs/omp-wechat-access/README.md` |
 | 自动测试方案 v2.0 | `hermes_test_solution/README.md` |
 | LeAgent 参考 TODO | `docs/todo/leagent-reference-todo.md` |
 
@@ -21,14 +22,43 @@
 
 ## 当前状态
 
-- **多 Agent 编排系统** — ClarifyStrategy → Orchestrator → Git Worktree → ACP Dispatch → QualityGuardian → Commit/Merge ✅
-- **团队 CRUD API** — 12 端点 JSON 持久化 ✅
-- **8 个预存测试失败已全部修复** — 全量 1154/0/0 ✅
-- **自动化测试方案 v2.0** — 5 层测试体系 + Mock LLM 标准化 + Eval 层 + Auto-Fix 循环 ✅
+- **微信 Bridge 完整复刻 DeepSeek-GUI** — QR 登录 + 后台消息长轮询 + AI 回复 + 账号持久化
+- **通讯功能重构** — 侧边栏"通讯"入口，QR 码登录界面，连接后显示聊天界面
+- **5 个关键 Bug 已修复** — mock echo、disconnect 阻塞、monitor 重启等
+- **飞书/Lark QR 码登录** — Feishu OAuth Device Code 流程
 - **覆盖率门禁已启用** (14/11/12/15) ✅
-- **Husky pre-commit 已配置** (`vitest run --changed` + oxlint) ✅
-- **Eval 测试层** — 10 个核心场景 + 自动评分模型 ✅
-- **Pi SDK v0.78.0** — origin/main 在前 46 commits（含 NVIDIA NIM 等新 Provider）
+
+---
+
+## 微信 Bridge 架构
+
+```
+┌─ Renderer (React) ────────────────────────┐
+│  channels/index.tsx                        │
+│  QR code → Connected → Chat UI            │
+│  loadMessages() every 3s                  │
+└──────────┬── IPC (channel.*) ─────────────┘
+           │
+┌─ Electron Main Process ───────────────────┐
+│  Employee1 HTTP Server (port XXXX)        │
+│  ├─ /api/channel/qr/start/poll            │
+│  ├─ /api/channel/messages/weixin          │
+│  ├─ /api/channel/weixin/stop              │
+│  └─ calls weixin-bridge internally        │
+│                                           │
+│  WeChat Bridge (port 18790)               │
+│  ├─ web.login.start / wait — QR login     │
+│  ├─ channels.start / stop — monitor mgmt  │
+│  └─ monitorAccount — 后台持续长轮询       │
+│       ├─ notifyStart → while(!aborted)    │
+│       ├─ getUpdates (35s long-poll)       │
+│       ├─ appendChannelMessage → 存储      │
+│       ├─ setWeChatMessageHandler → AI     │
+│       └─ sendWeixinMessage → 回复微信     │
+└──────────┬── HTTPS ───────────────────────┘
+           │
+      WeChat API (ilinkai.weixin.qq.com)
+```
 
 ---
 
@@ -36,30 +66,53 @@
 
 | 功能 | 文件 |
 |------|------|
-| Pi SDK 集成 + 事件翻译 | `packages/desktop/src/process/services/employee1/agent-service.ts` |
-| 团队 CRUD | `packages/desktop/src/process/services/employee1/routes/teams.ts` |
-| 多 Agent 编排端点 | `packages/desktop/src/process/services/employee1/server.ts` |
-| Provider 管理 | `packages/desktop/src/process/services/employee1/routes/providers.ts`、`provider-pool.ts` |
-| Session 管理 | `packages/desktop/src/process/services/employee1/routes/sessions.ts` |
-| 编排面板 | `packages/desktop/src/renderer/pages/conversation/MultiAgentOrchestrator.tsx` |
-| Eval 测试 | `packages/desktop/src/AionUi/tests/eval/` |
-| Test Harness | `packages/desktop/src/test-util/create-employee1-harness.ts` |
+| 微信 Bridge 完整实现 | `channels/weixin-bridge.ts` (509 行) |
+| 通道 API 路由 | `routes/channels.ts` |
+| 通讯页面 (QR + 聊天) | `renderer/pages/channels/index.tsx` |
+| 侧边栏"通讯"入口 | `Sider/ChannelSiderSection.tsx` |
+| IPC 桥接定义 | `common/adapter/ipcBridge.ts` |
+| Bridge 启动入口 | `server.ts` (ensureWeixinBridge) |
+| 飞书/Lark 插件 | `channels/lark.ts` |
+| 企业微信插件 | `channels/wecom.ts` |
+| 1号员工服务端 | `server.ts` (startEmployee1Server) |
 
 ---
 
-## 已知问题
+## 微信 Bridge 差异对照 (vs DeepSeek-GUI)
 
-✅ **全部已知问题已在 2026-06-09 修复**
+✅ 全部 14 项差异已修复：
 
-| 原问题 | 修复方式 |
-|--------|----------|
-| Session 计数漂移 | getState() 从静态缓存读取 + 后台自动刷新 |
-| WebSocket 广播路由 | 按 conversation_id 订阅路由 |
-| DevTools 404 | 多路径解析 + 自动打包 |
-| Pi SDK 落后 | 子模块更新至 origin/main |
-| ERR_PACKAGE_PATH_NOT_EXPORTED (tsx) | 128 个 npm 包 exports 补 default |
-| better-sqlite3 版本不匹配 | npm rebuild |
-| 8 个测试失败 | vi.hoisted 迁移 + stale assertion 修复 |
+| # | 功能 | 状态 |
+|---|------|------|
+| 1 | 消息转发到 AI | ✅ `setWeChatMessageHandler` |
+| 2 | 回复微信 | ✅ `sendWeixinMessage` |
+| 3 | Context Token | ✅ 持久化 + 恢复 |
+| 4 | `binded_redirect` | ✅ |
+| 5 | `scaned_but_redirect` | ✅ |
+| 6 | `need_verifycode` | ✅ |
+| 7 | `verify_code_blocked` | ✅ |
+| 8 | `userId` 保存 | ✅ |
+| 9 | 端口扫描 18790-18809 | ✅ `isPortAvailable` |
+| 10 | 启动前健康检查 | ✅ `checkBridgeHealth` |
+| 11 | `local_token_list` | ✅ |
+| 12 | `accounts.list` RPC | ✅ |
+| 13 | AI 回复存储 | ✅ |
+| 14 | `prepareBridgeState` | ✅ |
+
+---
+
+## 运行方式
+
+```bash
+cd C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\AionUi
+
+# 桌面应用
+npm run rebuild:electron   # 编译 native addon 为 Electron
+npm run dev                # 启动
+
+# WebUI 浏览器模式
+npm run employee1-webui
+```
 
 ---
 
