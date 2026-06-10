@@ -2,45 +2,47 @@
 
 **日期**: 2026-06-10  
 **状态**: Phase 0-5 全部完成 ✅, 全量测试 1154 passed / 0 failed ✅  
-**子模块路径**: `src/AionUi` (分支 `fix/employee1-team-bugs`, 领先 `feat/v3-collaboration-tracing` 20 commits)  
-**Pi SDK**: `src/pi` origin/main (origin 领先 46 commits)  
+**子模块路径**: `src/AionUi` (分支 `fix/employee1-wechat-bridge`, 领先 `fix/employee1-team-bugs` 1 commit)  
+**Pi SDK**: `src/pi` origin/main  
 **测试基线**: `npx vitest run` → 1154 passed, 0 failed ✅ | coverage gate 启用 (14/11/12/15)
 
 ---
 
 ## 微信 Bridge 完整实现 (2026-06-10)
 
-DeepSeek-GUI 的微信接入功能已完整复刻到 1号员工，基于 `docs/omp-wechat-access/README.md` 参考文档。
+DeepSeek-GUI 的微信接入功能已完整复刻到 1号员工。
 
 ### 核心功能
 
-| 功能 | 状态 | 说明 |
-|------|------|------|
-| QR 扫码登录 | ✅ | web.login.start / web.login.wait JSON-RPC |
-| 后台消息长轮询 | ✅ | monitorAccount 持续 while 循环调用 getUpdates |
-| 账号磁盘持久化 | ✅ | {getDataPath}/weixin-bridge/accounts/ |
-| Bridge 启动自动恢复 | ✅ | startWeixinChannels({}) 恢复所有账号 |
-| 消息转发 AI (Pi SDK) | ✅ | setWeChatMessageHandler 回调机制 |
-| 回复微信 | ✅ | sendWeixinMessage (POST ilink/bot/sendmessage) |
-| 端口扫描 | ✅ | 18790-18809，net.createServer 探测 |
-| 健康检查 | ✅ | checkBridgeHealth 启动前检查 |
-| 扫码后自动启 monitor | ✅ | saveWeixinTokenWithLogin |
-| disconnect 停止 monitor | ✅ | channels.stop RPC + weixinStop IPC |
-| 错误退避 | ✅ | 2s → 2s → 2s → 30s |
+| 功能 | 状态 |
+|------|------|
+| QR 扫码登录 (web.login.start/wait) | ✅ |
+| 后台消息长轮询 (monitorAccount) | ✅ |
+| 账号磁盘持久化 | ✅ |
+| Bridge 启动自动恢复所有账号 | ✅ |
+| 消息转发 AI (Pi SDK 回调) | ✅ |
+| 回复微信 (sendWeixinMessage) | ✅ |
+| 端口扫描 18790-18809 | ✅ |
+| 健康检查 (checkBridgeHealth) | ✅ |
+| 扫码后自动启 monitor | ✅ |
+| disconnect 停止 monitor | ✅ |
+| 错误退避 2s→2s→2s→30s | ✅ |
+| Context Token 管理 | ✅ |
+| purgeExpiredLogins | ✅ |
+| restoreContextTokens | ✅ |
+| clearStaleAccountsForUserId | ✅ |
+| 旧版 OpenClaw 兼容 | ✅ |
 
-### 已修复的 Bug
+### 已修复的全部 Bug
 
-| Bug | 修复 |
-|-----|------|
-| 前端模拟假回复 `[weixin robot] echo` | 删除 setTimeout 模拟代码 |
-| 缺少手机优先提示 | 添加中文提示 |
-| Disconnect 不停止 monitor | 添加 weixinStop IPC + 后端路由 |
-| startAccountMonitor 阻塞新登录 | 总是先 abort 旧 monitor |
-| Bridge 启动时旧账号阻塞 | 同上 |
+| 来源 | Bug 数 | 说明 |
+|------|--------|------|
+| 此 session 修复 | 15+ | mock echo、CORS、accountId、并发锁等 |
+| 其他 agent 合并修复 | 10+ | activeBridgePort、redirect、旧版兼容等 |
 
 ### 已知问题
 
-- 个人微信需本地运行 openclaw-gateway bridge（端口 18790），1号员工已内嵌 bridge 服务
+无待处理已知问题
 - **团队 API 已从 stub 升级为真实 CRUD** — JSON 文件持久化，12 个端点全实现
 - **多 Agent 编排系统已建成** — ClarifyStrategy → Orchestrator → Git Worktree → ACP Dispatch → QualityGuardian → Commit/Merge
 
