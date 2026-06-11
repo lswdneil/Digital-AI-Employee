@@ -1,7 +1,7 @@
 # 1号员工 — Session Memory
 
 **日期**: 2026-06-11  
-**状态**: Phase 0-5 全部完成 ✅ | 微信 Bridge 验证通过 ✅  
+**状态**: Phase 0-5 全部完成 ✅ | 微信 Bridge 完整实现 ✅ | Multi-Agent SDK 集成 ✅  
 **子模块路径**: `src/AionUi` (分支 `fix/employee1-wechat-bridge`)  
 **Pi SDK**: `src/pi` origin/main  
 **测试基线**: `npx vitest run` → 1154 passed, 0 failed ✅
@@ -142,9 +142,106 @@ node_modules/.bin/vitest run tests/unit/employee1/server.test.ts
 ### 其他已修复 (2026-06-09)
 - `ERR_PACKAGE_PATH_NOT_EXPORTED` (tsx + Pi SDK) — 128 个 npm 包 exports 补 `default` |
 
+## 本次会话 (2026-06-09 ~ 2026-06-11) — 微信Bridge完整化 + Multi-Agent + 侧栏重构
+
+### 微信 Bridge — 完整闭环 (15+ 提交)
+
+| 功能 | 状态 |
+|------|------|
+| 消息经 Pi SDK Agent 处理并回复 | ✅ |
+| 扫码成功自动跳转频道页 + 引导提示 | ✅ |
+| 命名统一 wechat (英文标识) / 微信 (中文UI) | ✅ |
+| WeChatMessageHandler → WechatMessageHandler | ✅ |
+| 消息存储 platform 统一用 weixin | ✅ |
+| 手机在线/离线状态指示器 | ✅ |
+| 消息 Markdown 渲染 (MarkdownView) | ✅ |
+| 用户消息橙色气泡 (匹配主对话) | ✅ |
+| 输入框复用 SendBox 组件 | ✅ |
+| 切页面返回需重新扫码 → 三层修复 | ✅ |
+| 消息 module 级缓存 (_messageCache) | ✅ |
+| 聊天翻页自动回弹 → useAutoScroll | ✅ |
+
+### Multi-Agent SDK 集成
+
+| 功能 | 文件 | 状态 |
+|------|------|------|
+| Pi-Multi-Agent 适配层 | PiMultiAgentAdapter.ts | ✅ |
+| POST /api/multi-agent/execute API | routes/multi-agent.ts | ✅ |
+| Multi-Agent 编排页面 | MultiAgentPage.tsx | ✅ |
+| 文档输出路径选择 | MultiAgentPage.tsx | ✅ |
+| 侧栏 Multi-Agent 入口 | MultiAgentSiderSection.tsx | ✅ |
+
+### 侧栏 UI 重构
+
+| 功能 | 状态 |
+|------|------|
+| 邮箱侧栏区 (EmailSiderSection) | ✅ |
+| Multi-Agent 侧栏区 (MultiAgentSiderSection) | ✅ |
+| 邮箱 + 号按钮 (匹配团队样式) | ✅ |
+| 侧栏排序: 团队→通讯→对话→邮箱→Multi-Agent | ✅ |
+
+### 手机连接设置页
+
+| 功能 | 状态 |
+|------|------|
+| PhoneSettings.tsx (设置→应用→手机连接) | ✅ |
+| 启用/禁用开关 (PreferenceRow + Switch) | ✅ |
+| 手机连接默认工作目录 | ✅ |
+| 连接状态卡片 (在线/离线/消息数) | ✅ |
+| 已连接Agent配置 (模型选择) | ✅ |
+| 扫码连接 / 断开连接 | ✅ |
+
+### Bug 修复清单
+
+| Bug | 根因 | 修复 |
+|-----|------|------|
+| 切页面返回需重新扫码 | 动态 require() 抛异常→无 diag | 静态 import + resilient diag + 前端 fallback |
+| 切页面后消息刷新 | useState 组件卸载丢失 | module-level _messageCache |
+| 手机离线显示 | diag.running 状态不准 | 消息存在时接管状态判断 |
+| 消息UI与主对话不一致 | 独立渲染 (圆角/颜色/边框) | 匹配 MessageText 样式 |
+| 聊天翻页自动回弹 | scrollIntoView 无条件执行 | useAutoScroll (isNearBottom<150px) |
+| 输入框大小不一致 | 无包裹 padding | px-20px 包裹匹配 AcpChat |
+| 输入框无呼吸灯 | 自定义 textarea | 复用 SendBox 组件 |
+| 空黑框气泡 | MarkdownView 用 content 而非 children | 改为 children 传参 |
+| 用户消息无背景色 | --color-primary-6 不生效 | rgb(var(--arcoblue-5)) |
+| 选择 Agent 但回复来自 Pi SDK | 后端忽略 conv.type | 根据类型路由到对应 CLI agent |
+| 白屏:SettingsPageWrapper | builtinMap 无 phone 条目 | 添加 phone 导航项 |
+| 白屏:process.cwd() | 渲染进程无 cwd | try-catch + 可选链 |
+
+### 新增/修改文件统计 (本会话)
+
+| 文件 | 说明 |
+|------|------|
+| PiMultiAgentAdapter.ts | **新增** π SDK 适配层 |
+| routes/multi-agent.ts | **新增** Multi-Agent API 路由 |
+| MultiAgentPage.tsx | **新增** 编排页面 |
+| EmailSiderSection.tsx | **新增** 邮箱侧栏区 |
+| MultiAgentSiderSection.tsx | **新增** Multi-Agent 侧栏区 |
+| PhoneSettings.tsx | **新增** 手机连接设置页 (多次重写) |
+| channels/index.tsx | 多次修改 (消息渲染/输入框/缓存/滚动) |
+| channels/weixin-bridge.ts | 修复 X-WECHAT-UIN/startAccountMonitor |
+| routes/channels.ts | 静态 import getMonitorStatus |
+| server.ts | 添加 dev 账户 / Multi-Agent 路由 |
+| conversations.ts | Agent 类型路由 → CLI agent 子进程 |
+| SettingsSider.tsx | phone 导航项 + 邮箱/Multi-Agent 图标 |
+| SettingsPageWrapper.tsx | phone 导航项 |
+| Router.tsx | 邮箱/Multi-Agent/Phone 路由 |
+| 定位/i18n 文件 | Employee #1 → SPEC 1# 数字员工 |
+
+### 命名变更
+
+| 旧 | 新 |
+|----|----|
+| Employee #1 (侧栏标题) | SPEC 1# 数字员工 |
+| Employee #1 (欢迎语) | SPEC 1# |
+| 1号员工 (PhoneSettings) | SPEC 1# |
+| employee1.svg | app.png (高清logo) |
+
 ---
 
 ## 恢复记忆的指令
+
+
 
 新对话中输入：
 
