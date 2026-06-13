@@ -5,3 +5,7 @@
 .DS_Store
 nul
 logo/node_modules/
+
+# Embedded repos (read-only references)
+refer/*
+logo/node_modules/
