@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>1号员工 — 团队编排 UI 流程设计</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f6f8; color: #1d2129; padding: 40px; }
+  .container { max-width: 960px; margin: 0 auto; }
+  h1 { font-size: 24px; margin-bottom: 8px; color: #165dff; }
+  .subtitle { font-size: 14px; color: #86909c; margin-bottom: 32px; }
+  
+  .step { background: #fff; border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-left: 4px solid #165dff; }
+  .step.step-active { border-left-color: #165dff; }
+  .step.step-done { border-left-color: #00b42a; }
+  .step.step-error { border-left-color: #f53f3f; }
+  
+  .step-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .step-num { width: 28px; height: 28px; border-radius: 50%; background: #165dff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; flex-shrink: 0; }
+  .step-done .step-num { background: #00b42a; }
+  .step-error .step-num { background: #f53f3f; }
+  .step-title { font-size: 16px; font-weight: 600; }
+  .step-status { font-size: 12px; padding: 2px 8px; border-radius: 4px; }
+  .status-pending { background: #e8f3ff; color: #165dff; }
+  .status-active { background: #e8ffea; color: #00b42a; }
+  .status-error { background: #fff0f0; color: #f53f3f; }
+  
+  .mockup { border: 2px solid #e5e6eb; border-radius: 8px; padding: 20px; background: #fafafa; position: relative; margin: 12px 0; }
+  .mockup::before { content: 'UI 示意'; position: absolute; top: -10px; right: 12px; background: #e5e6eb; padding: 0 8px; font-size: 11px; color: #86909c; border-radius: 3px; }
+  .mockup-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+  .modal { background: #fff; border-radius: 12px; width: 560px; max-height: 80vh; overflow-y: auto; box-shadow: 0 8px 40px rgba(0,0,0,0.15); }
+  .modal-header { padding: 20px 24px 0; display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h3 { font-size: 16px; }
+  .modal-body { padding: 16px 24px 24px; }
+  .modal-footer { padding: 0 24px 20px; display: flex; justify-content: flex-end; gap: 8px; }
+  
+  .field { margin-bottom: 16px; }
+  .field-label { font-size: 13px; color: #4e5969; margin-bottom: 6px; font-weight: 500; }
+  .field-input { width: 100%; padding: 8px 12px; border: 1px solid #e5e6eb; border-radius: 6px; font-size: 14px; outline: none; transition: border-color 0.2s; }
+  .field-input:focus { border-color: #165dff; }
+  .field-textarea { min-height: 80px; resize: vertical; font-family: inherit; }
+  
+  .tag-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { padding: 4px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; border: 1px solid #e5e6eb; transition: all 0.2s; }
+  .tag:hover { border-color: #165dff; }
+  .tag-active { background: #165dff; color: #fff; border-color: #165dff; }
+  
+  .btn { padding: 8px 20px; border-radius: 6px; font-size: 14px; cursor: pointer; border: none; transition: all 0.2s; font-weight: 500; }
+  .btn-primary { background: #165dff; color: #fff; }
+  .btn-primary:hover { background: #0e42d2; }
+  .btn-primary:disabled { background: #94b9ff; cursor: not-allowed; }
+  .btn-secondary { background: #f2f3f5; color: #1d2129; }
+  .btn-secondary:hover { background: #e5e6eb; }
+  .btn-danger { background: #f53f3f; color: #fff; }
+  .btn-danger:hover { background: #d92b2b; }
+  .btn-sm { padding: 4px 12px; font-size: 12px; }
+  
+  .chat-bubble { padding: 10px 14px; border-radius: 8px; margin-bottom: 8px; max-width: 80%; }
+  .chat-user { background: #165dff; color: #fff; margin-left: auto; }
+  .chat-assistant { background: #f2f3f5; color: #1d2129; }
+  
+  .progress-bar { height: 6px; background: #e5e6eb; border-radius: 3px; overflow: hidden; margin: 8px 0; }
+  .progress-fill { height: 100%; background: #165dff; border-radius: 3px; transition: width 0.5s; }
+  
+  .task-card { padding: 12px; border: 1px solid #e5e6eb; border-radius: 8px; margin-bottom: 8px; }
+  .task-header { display: flex; align-items: center; justify-content: space-between; }
+  .task-name { font-weight: 500; font-size: 13px; }
+  .task-status { font-size: 11px; padding: 2px 8px; border-radius: 10px; }
+  .status-dispatched { background: #e8f3ff; color: #165dff; }
+  .status-running { background: #e8ffea; color: #00b42a; }
+  .status-done { background: #f0f0f0; color: #86909c; }
+  .status-failed { background: #fff0f0; color: #f53f3f; }
+
+  .flow-arrow { text-align: center; color: #c9cdd4; font-size: 24px; margin: -8px 0 8px; }
+  .code { font-family: 'SF Mono', 'Cascadia Code', monospace; font-size: 12px; background: #f7f8fa; padding: 12px; border-radius: 6px; white-space: pre-wrap; }
+  
+  .note { background: #fff7e6; border: 1px solid #ffd999; border-radius: 6px; padding: 10px 14px; font-size: 13px; color: #7c4d00; margin: 8px 0; }
+  .note-good { background: #e8ffea; border-color: #9ee6a3; color: #004d00; }
+  
+  .flex { display: flex; gap: 8px; align-items: center; }
+  .flex-between { display: flex; justify-content: space-between; align-items: center; }
+  .gap-4 { gap: 4px; }
+  .mt-8 { margin-top: 8px; }
+  .mb-8 { margin-bottom: 8px; }
+  .text-sm { font-size: 13px; }
+  .text-muted { color: #86909c; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>🤖 1号员工 — 团队编排 UI 流程</h1>
+<p class="subtitle">完整操控逻辑 · 每步均含 UI 示意 + 后端调用 + 状态反馈</p>
+
+<!-- ============= STEP 1: 打开团队页面 ============= -->
+<div class="step step-done">
+  <div class="step-header">
+    <div class="step-num">1</div>
+    <div class="step-title">打开团队页面</div>
+    <span class="step-status status-active">当前步骤</span>
+  </div>
+  <div class="mockup">
+    <div class="mockup-title">📋 团队列表页</div>
+    <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+      <div class="tag tag-active">🤖 我的团队</div>
+      <div class="tag">+ 新建团队</div>
+    </div>
+    <div class="task-card" style="border-left: 3px solid #165dff;">
+      <div class="flex-between">
+        <div>
+          <div class="task-name">开发团队  <span style="font-size:11px;color:#86909c;">Leader: OpenCode</span></div>
+          <div style="font-size:12px;color:#86909c;margin-top:4px;">3 个成员 · 2 个任务进行中</div>
+        </div>
+        <button class="btn btn-primary btn-sm">编排</button>
+      </div>
+    </div>
+  </div>
+  <div class="note">✅ 用户点击「编排」按钮进入步骤 2</div>
+</div>
+
+<!-- ============= STEP 2: 编排面板 ============= -->
+<div class="step step-done">
+  <div class="step-header">
+    <div class="step-num">2</div>
+    <div class="step-title">编排面板 — 输入任务描述</div>
+    <span class="step-status status-pending">下一步</span>
+  </div>
+  <div class="mockup">
+    <div class="mockup-title">🧩 多 Agent 编排</div>
+    
+    <div class="field">
+      <div class="field-label">🎯 描述你的目标</div>
+      <textarea class="field-input field-textarea" placeholder="例如：构建一个 Express REST API，添加用户认证，编写测试..." rows="3">构建用户登录系统</textarea>
+    </div>
+
+    <div class="field">
+      <div class="field-label">🤖 选择 Agent</div>
+      <div class="tag-group">
+        <span class="tag tag-active">✅ OpenCode</span>
+        <span class="tag">OpenClaw</span>
+        <span class="tag tag-active">✅ Hermes</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">📊 编排策略</div>
+      <div class="tag-group">
+        <span class="tag tag-active" style="background:#165dff;color:#fff;">❓ 反问澄清</span>
+        <span class="tag">➡️ 串行</span>
+        <span class="tag">⚡ 并行</span>
+        <span class="tag">🔍 审核</span>
+        <span class="tag">🎭 辩论</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">📁 Git 仓库路径（可选）</div>
+      <div class="flex">
+        <input class="field-input" placeholder="留空则不创建工作目录" style="flex:1;">
+        <button class="btn btn-secondary btn-sm">浏览...</button>
+      </div>
+    </div>
+
+    <div class="flex-between mt-8">
+      <span class="text-sm text-muted">选择「反问澄清」策略后，点击按钮会先澄清需求</span>
+      <button class="btn btn-primary">🚀 开始编排</button>
+    </div>
+  </div>
+  <div class="note">ℹ️ 用户选择了「反问澄清」策略并点击「开始编排」</div>
+</div>
+
+<!-- ============= STEP 3: 需求澄清弹窗 ============= -->
+<div class="step step-active">
+  <div class="step-header">
+    <div class="step-num">3</div>
+    <div class="step-title">需求澄清弹窗</div>
+    <span class="step-status status-active">⚠️ 当前 UI 问题</span>
+  </div>
+
+  <div class="note" style="background:#fff0f0;border-color:#f53f3f;">
+    ❌ <strong>当前 Bug：</strong>点击「开始编排」→ 弹出<i>半透明</i>框 → 后端先调 clarify 再 orchestrate
+    → 澄清和编排流程混淆，UI 无反馈<br>
+    <strong>正确设计：</strong>两步分离。先单独弹「需求澄清」对话框，澄清完成后用户确认，再点击「开始编排」
+  </div>
+
+  <div class="mockup">
+    <div class="mockup-title">💬 ✅ 正确的澄清对话框设计</div>
+    <div class="modal-overlay" style="position:relative;background:transparent;display:block;">
+      <div class="modal" style="width:100%;">
+        <div class="modal-header">
+          <h3>💬 需求澄清</h3>
+          <span class="tag tag-active" style="background:#165dff;color:#fff;">第 1 轮</span>
+        </div>
+        <div class="modal-body">
+          <div class="chat-bubble chat-user" style="max-width:100%;">构建用户登录系统</div>
+          <div class="chat-bubble chat-assistant" style="max-width:100%;">
+            <span style="color:#86909c;font-size:12px;">🤔 AI 正在思考...</span>
+          </div>
+          <div class="progress-bar" style="width:60%;"><div class="progress-fill" style="width:45%;"></div></div>
+
+          <div style="margin-top:12px;">
+            <div class="chat-bubble chat-assistant" style="max-width:100%;">
+              <strong>需要澄清的问题：</strong><br>
+              你希望用户使用什么方式进行登录？邮箱+密码、手机号验证码、还是第三方 OAuth（如 GitHub/Google）？
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:12px;">
+            <div class="field-label">你的回答</div>
+            <div class="flex">
+              <input class="field-input" placeholder="输入你的回答..." style="flex:1;" value="邮箱+密码，外加 GitHub OAuth">
+              <button class="btn btn-primary">发送</button>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <div class="chat-bubble chat-user" style="max-width:100%;">邮箱+密码，外加 GitHub OAuth</div>
+            <div class="chat-bubble chat-assistant" style="max-width:100%;">
+              ✅ <strong>需求已澄清，可以开始编排了！</strong>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary">取消</button>
+          <button class="btn btn-primary">✅ 确认，开始编排</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============= STEP 4: 后端调用流程 ============= -->
+<div class="step">
+  <div class="step-header">
+    <div class="step-num"><span style="font-size:16px;">⚙</span></div>
+    <div class="step-title">后端调用流程（每次交互）</div>
+  </div>
+
+  <div class="note note-good">✅ 已修复的 Bug 标注在对应步骤上</div>
+
+  <div class="code" style="margin-top:12px;">
+
+═══ 第 1 步：需求澄清（POST /api/employee1/clarify）═══
+
+  前端 → httpRequest('POST', '/api/employee1/clarify', { task, context })
+        ↓
+  后端 → 1. await agentService.abort()        ← ✅ 修复：等待 abort 完成
+          2. await agentService.prompt(...)     ← ✅ 修复：abort 后才调 prompt
+          3. 提取回复 → CLARITY_ACHIEVED?
+          4. 返回 { success, data: { clarity_achieved, question } }
+        ↓
+  前端 → result.clarity_achieved? 关闭弹窗 : 显示问题
+
+═══ 第 2 步：点击「确认，开始编排」（POST /api/employee1/orchestrate）═══
+
+  前端 → httpRequest('POST', '/api/employee1/orchestrate', {
+           task, agents, strategy, repo_root
+         })
+        ↓
+  后端 → 1. 为每个 agent 创建对话 convId
+          2. 可选：创建 git worktree
+          3. conversations.set(convId, conv)
+          4. saveConversations()               ← ✅ 修复：ctx → saveConversations
+          5. 返回 { success, data: { results: [...] } }
+        ↓
+  前端 → 为每个 result 显示 TaskState 卡片
+
+═══ 第 3 步：轮询结果（GET /api/conversations/:id/messages）═══
+
+  前端 → 每 5s 调用 httpRequest('GET', .../messages)
+        ↓
+        → 检测 assistant 消息 → 标记 task 完成
+
+═══ 第 4 步：提交 & 合并（POST .../commit + POST .../merge）═══
+
+  前端 → 用户点击「提交全部」→ httpRequest('POST', .../commit)
+        → 用户点击「合并」→ httpRequest('POST', .../merge)
+
+  </div>
+</div>
+
+<!-- ============= STEP 5: 任务执行面板 ============= -->
+<div class="step">
+  <div class="step-header">
+    <div class="step-num">4</div>
+    <div class="step-title">任务执行监控面板</div>
+    <span class="step-status status-pending">编排后</span>
+  </div>
+  <div class="mockup">
+    <div class="mockup-title">📊 任务执行状态</div>
+    
+    <div class="progress-bar"><div class="progress-fill" style="width:60%;"></div></div>
+    <div class="flex-between text-sm text-muted"><span>2/3 已完成</span><span>⏱ 00:32</span></div>
+
+    <div style="margin-top:12px;">
+      <div class="task-card">
+        <div class="task-header">
+          <span class="task-name">🟢 OpenCode — 用户认证模块</span>
+          <span class="task-status status-done">✅ 已完成</span>
+        </div>
+        <div class="flex mt-8" style="justify-content:flex-end;">
+          <button class="btn btn-secondary btn-sm">审核</button>
+          <button class="btn btn-primary btn-sm">提交</button>
+        </div>
+      </div>
+      <div class="task-card">
+        <div class="task-header">
+          <span class="task-name">🟡 Hermes — 架构审查</span>
+          <span class="task-status status-running">⏳ 进行中</span>
+        </div>
+      </div>
+      <div class="task-card">
+        <div class="task-header">
+          <span class="task-name">🔵 OpenClaw — 项目脚手架</span>
+          <span class="task-status status-done">✅ 已完成</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex-between mt-8" style="border-top:1px solid #e5e6eb;padding-top:12px;">
+      <div class="flex gap-4">
+        <button class="btn btn-secondary btn-sm">🔄 全部提交</button>
+        <button class="btn btn-primary btn-sm">🔀 全部合并</button>
+      </div>
+      <button class="btn btn-danger btn-sm" disabled>⏹ 停止</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============= STEP 6: 质量审核 ============= -->
+<div class="step">
+  <div class="step-header">
+    <div class="step-num">5</div>
+    <div class="step-title">质量审核弹窗</div>
+  </div>
+  <div class="mockup">
+    <div class="modal-overlay" style="position:relative;background:transparent;display:block;">
+      <div class="modal" style="width:100%;">
+        <div class="modal-header"><h3>🔍 质量检查 — OpenCode</h3></div>
+        <div class="modal-body">
+          <div style="display:flex;gap:16px;align-items:center;margin-bottom:16px;">
+            <span style="font-size:32px;font-weight:700;color:#00b42a;">85</span>
+            <div>
+              <div style="font-weight:600;">评分</div>
+              <div class="progress-bar" style="width:200px;"><div class="progress-fill" style="width:85%;background:#00b42a;"></div></div>
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label">发现的问题</div>
+            <div style="font-size:13px;color:#4e5969;">• 缺少错误处理（try-catch）</div>
+            <div style="font-size:13px;color:#4e5969;">• SQL 注入风险 — 使用参数化查询</div>
+          </div>
+          <div class="field">
+            <div class="field-label">反馈意见</div>
+            <div style="font-size:13px;color:#4e5969;">整体代码质量良好，但需要在数据库查询处添加参数化查询以防止 SQL 注入。</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary">重新审查</button>
+          <button class="btn btn-primary">确认通过</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============= 完整数据流 ============= -->
+<div class="step">
+  <div class="step-header">
+    <div class="step-num"><span style="font-size:16px;">🔁</span></div>
+    <div class="step-title">完整交互数据流</div>
+  </div>
+  <div class="code">
+
+用户操作                  前端调用                    后端处理
+────────────────────────────────────────────────────────────────
+1. 点击「编排」
+                          → 显示编排面板
+2. 输入任务 + 选择 Agent
+   + 选择策略
+3. 点击「开始编排」
+   (策略=反问澄清)
+                          → httpRequest('POST', clarify)
+                                                    → await abort()
+                                                    → await prompt()
+                                                    → 解析回复
+                          ← { clarity_achieved, question }
+4. 显示澄清弹窗
+   用户回答问题
+                          → httpRequest('POST', clarify)
+                                                    → await abort()
+                                                    → await prompt()
+                          ← { clarity_achieved: true }
+5. 弹窗显示「需求已澄清」
+   用户点击「确认，开始编排」
+                          → httpRequest('POST', orchestrate)
+                                                    → 为每个 agent 创建对话
+                                                    → saveConversations()
+                          ← { results: [...] }
+6. 显示任务面板
+   每 5s 轮询
+                          → httpRequest('GET', .../messages)
+                          ← { items: [...] }
+7. 任务完成 → 提交
+                          → httpRequest('POST', commit)
+                          ← { success }
+8. 提交后 → 合并
+                          → httpRequest('POST', merge)
+                          ← { success }
+
+  </div>
+</div>
+
+<!-- ============= 已修复 BUG 清单 ============= -->
+<div class="step" style="border-left-color:#00b42a;">
+  <div class="step-header">
+    <div class="step-num" style="background:#00b42a;">✓</div>
+    <div class="step-title">已修复 Bug 清单</div>
+  </div>
+  <div style="font-size:14px;line-height:2;">
+    ✅ <code>getSessionName?.()</code> — 可选链防止崩溃<br>
+    ✅ <code>page=0 → slice(-50,0)</code> — 分页 <code>Math.max(1,page)</code><br>
+    ✅ 消息格式 <code>{role,content} → {type,position,status}</code><br>
+    ✅ Clone 浅拷贝 → 深拷贝 <code>messages</code><br>
+    ✅ <code>JSON.writeFileSync</code> → 原子写入 <code>.tmp + rename</code><br>
+    ✅ <code>fetch('/api/...')</code> → <code>httpRequest</code><br>
+    ✅ <code>SpeechToTextService</code> 添加 <code>getBaseUrl()</code><br>
+    ✅ <code>reply.trim</code> 处理 content 数组<br>
+    ✅ <code>agentService.abort()</code> 添加 <code>await</code><br>
+    ✅ <code>ctx.saveConversations()</code> → <code>saveConversations()</code><br>
+    ✅ 策略标签/描述 i18n 国际化<br>
+    ✅ 目录选择器「浏览...」按钮
+  </div>
+</div>
+
+</div>
+</body>
+</html>

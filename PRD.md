@@ -1,8 +1,8 @@
 # 1号员工 (Employee #1) — Product Requirements Document
 
-**Version**: 3.4.1  
-**Last Updated**: 2026-06-09  
-**Status**: Phase 0-5 Complete ✅, Multi-Agent Orchestration System ✅ | 全量测试 1154 passed / 0 failed ✅
+**Version**: 3.5.0  
+**Last Updated**: 2026-06-12  
+**Status**: Phase 0-5 Complete ✅, Multi-Agent Orchestration System ✅, First-Run Setup Wizard ✅ (Planned) | 全量测试 1154 passed / 0 failed ✅
 
 ---
 
@@ -16,7 +16,7 @@
 1号员工 is a **self-contained, autonomous AI agent system** that combines:
 
 - **A disposable, full-featured coding agent** (Pi Agent Harness) as its core brain
-- **A desktop GUI platform** (SPEC.AI, formerly AionUi) as its body and senses
+- **A desktop GUI platform** (SPEC.AI, formerly specai) as its body and senses
 - **Multi-agent orchestration** (5 strategies) as its ability to organize work
 - **Self-evolution** — the ability to learn, adapt, and improve itself
 - **Office document generation** (OfficeCLI integration) as its productivity engine
@@ -353,7 +353,7 @@ Agent 本身可被注册为 Tool，其他 Agent 可直接调用：
 | File system endpoints | 14 `/api/fs/*` real implementations (was all 404) |
 | Shell endpoints | 5 `/api/shell/*` real implementations (was all 404) |
 | MCP CRUD by ID | GET/PUT/DELETE `/api/mcp/servers/:id` |
-| Branding | UI text rebranded AionUi → SPEC.AI |
+| Branding | UI text rebranded specai → SPEC.AI |
 | Pi brand logo | Employee #1 logo uses Pi teal brand color |
 
 ### 📊 Stats
@@ -366,7 +366,7 @@ Agent 本身可被注册为 Tool，其他 Agent 可直接调用：
 | Test pass rate | 1072/1075 | 1075/1075 |
 | Office skills | 0 | 11 |
 | CLI agents detected | 0 | 4 |
-| UI brand references | AionUi (100+) | SPEC.AI |
+| UI brand references | specai (100+) | SPEC.AI |
 
 ### ✨ v3.0 — Agent Collaboration (2026-05-31)
 
@@ -426,7 +426,82 @@ User → ClarifyStrategy (反问澄清)
 - Hermes ✅ — 架构审查
 - Claude, Codex, Nanobot, DeepSeek, Pi, Oh My Pi — 可检测可用
 
-## 6. Technology Stack
+## 6. First-Run Experience (NEW in v3.5)
+
+### 6.1 Problem
+
+New users who install 1号员工 for the first time are dropped directly into the `/guid` page (main chat interface) after login, with no guidance on configuring AI Provider, selecting a default assistant, or understanding core capabilities. This results in high initial confusion, app abandonment, and support burden.
+
+### 6.2 Solution: First-Run Setup Wizard
+
+A **multi-step guided onboarding flow** that automatically launches after first login and guides the user through essential configuration. The wizard is:
+
+- **Mandatory on first run** — covers all core setup steps before reaching the main UI
+- **Resumable** — progress is saved per-step, survives refresh/navigation
+- **Re-openable** — accessible later from Settings → System → Setup Wizard
+- **Step-based** — 4 steps: Welcome → AI Provider → Preferences → Tour
+
+### 6.3 User Flow
+
+```
+App Launch → Auth → Check onboardingCompleted
+  ├── false → Redirect to /setup
+  │              ├── Step 1: Welcome (brand intro, feature overview)
+  │              ├── Step 2: AI Provider (Base URL, API Key, test connection, model selection)
+  │              ├── Step 3: Preferences (language, theme, default assistant)
+  │              ├── Step 4: Tour (feature highlights, quick tips)
+  │              └── Save & Complete → Navigate to /guid
+  └── true  → Navigate to /guid
+```
+
+### 6.4 Steps Detail
+
+| Step | Title | Fields | Validation |
+|------|-------|--------|------------|
+| 1 | Welcome | Brand logo, feature intro cards (3), "Get Started" button | None (informational) |
+| 2 | AI Provider | Base URL, API Key (password + show/hide), Test Connection button, Model selector | Base URL not empty, API Key not empty, connection test passes |
+| 3 | Preferences | Language (8 options grid), Theme (3 options: system/light/dark), Default Assistant (dropdown) | At least one option selected per field |
+| 4 | Tour | 4 feature highlight cards (Chat/Team/Cron/Settings), tip banner, "Start Using" button | None (informational) |
+
+### 6.5 Key Design Decisions
+
+| Decision | Rationale |
+|----------|-----------|
+| **Dedicated route** (`/setup`) vs modal overlay | Cleaner URL state, survives refresh, no z-index/overlay conflicts |
+| **Step-based** vs single form | Lower cognitive load per step, natural progress tracking, easier to extend |
+| **Desktop auto-auth** triggers wizard immediately | No login page friction on desktop; wizard is the first thing users see |
+| **WebUI login** → wizard after auth | Consistent experience across all deployment modes |
+| **Resume support** via `onboardingStep` | Prevents frustration from mid-setup navigation/refresh |
+| **Provider auto-detect** on Base URL input | Reduces manual config for popular providers (OpenAI, Ollama, LM Studio, etc.) |
+
+### 6.6 Technical Implementation
+
+| File | Change |
+|------|--------|
+| `src/renderer/pages/setup/SetupWizard.tsx` | NEW — Wizard page container + step orchestration |
+| `src/renderer/pages/setup/WelcomeStep.tsx` | NEW — Step 1: welcome + brand intro |
+| `src/renderer/pages/setup/ProviderStep.tsx` | NEW — Step 2: AI provider configuration |
+| `src/renderer/pages/setup/PreferencesStep.tsx` | NEW — Step 3: language/theme/assistant |
+| `src/renderer/pages/setup/TourStep.tsx` | NEW — Step 4: feature tour |
+| `src/renderer/pages/setup/hooks/useSetupWizard.ts` | NEW — Step state management + persist |
+| `Router.tsx` | MODIFY — Add `/setup` route + onboarding guard |
+| `configKeys.ts` | MODIFY — Add `onboardingCompleted`, `onboardingStep` keys |
+| i18n locales (8 files) | MODIFY — Add setup wizard translation strings |
+
+Full technical details: [`docs/first-run-setup-wizard.md`](docs/first-run-setup-wizard.md)
+
+### 6.7 Success Metrics
+
+| Metric | Target |
+|--------|--------|
+| First-run completion rate | > 90% |
+| Time to complete | < 90 seconds average |
+| Provider setup success | > 95% connection test pass rate |
+| Support ticket reduction | > 30% fewer "how to configure" tickets |
+
+---
+
+## 7. Technology Stack
 
 | Layer | Technology |
 |-------|-----------|
@@ -447,7 +522,7 @@ User → ClarifyStrategy (反问澄清)
 
 ---
 
-## 7. Success Metrics
+## 8. Success Metrics
 
 | Metric | Target | Current |
 |--------|--------|---------|
@@ -465,7 +540,7 @@ User → ClarifyStrategy (反问澄清)
 
 ---
 
-## 8. Related Documents
+## 9. Related Documents
 
 | Document | Path | Description |
 |----------|------|-------------|
@@ -477,7 +552,7 @@ User → ClarifyStrategy (反问澄清)
 | Remote Access Design | `docs/06-remote-access.md` | WebUI, channels, cron |
 | Integration Plan | `docs/07-integration-plan.md` | Bring-up sequence |
 | Development Roadmap | `docs/08-roadmap.md` | Phase plan |
-| **AionUi Comparison** | **`docs/10-aionui-comparison.md`** | **v1.0.0 — comprehensive diff** |
+| **specai Comparison** | **`docs/10-aionui-comparison.md`** | **v1.0.0 — comprehensive diff** |
 | **Testing Strategy** | **`docs/11-testing-strategy.md`** | **1075 tests, CI workflow** |
 | **Self-Improvement Strategy** | **`docs/12-self-improvement-strategy.md`** | **SkillOpt-based evolution** |
 | **E2E Orchestration Demo** | **`docs/e2e-orchestration-demo.md`** | **3-agent crew in action** |

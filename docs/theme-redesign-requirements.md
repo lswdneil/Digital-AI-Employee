@@ -172,7 +172,7 @@ Employee #1（1号员工）桌面应用内置 **9 套 CSS 主题**，每套主�
 
 ### 放入路径
 
-所有文件放入 `src/AionUi/packages/desktop/src/renderer/assets/themes/`。
+所有文件放入 `src/specai/packages/desktop/src/renderer/assets/themes/`。
 
 ### 代码集成
 

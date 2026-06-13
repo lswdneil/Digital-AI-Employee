@@ -279,13 +279,13 @@ but adds an additional SQLite layer for richer queries:
 ├── sessions/              # Pi JSONL session files
 │   ├── abc123.jsonl
 │   └── def456.jsonl
-├── employee1.db           # SQLite (AionUi database)
+├── employee1.db           # SQLite (specai database)
 │   ├── messages           # Full-text searchable message cache
 │   ├── config             # Employee #1 settings
 │   ├── skills             # Installed skills metadata
 │   ├── memory             # Consolidated memory entries
 │   └── experience         # Success/failure patterns
-├── config.json            # Main configuration (AionUi format)
+├── config.json            # Main configuration (specai format)
 ├── skills/                # Skill markdown/TS files
 └── logs/                  # Performance and error logs
 ```

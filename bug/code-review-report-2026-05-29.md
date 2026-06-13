@@ -1,7 +1,7 @@
 # OPC Employee #1 v3 — 全局代码审查报告
 
 > **报告日期**: 2026-05-29 16:13 (UTC+8)
-> **审查范围**: `src/AionUi/packages/desktop/src/`（Employee #1 集成层 + 核心服务）
+> **审查范围**: `src/specai/packages/desktop/src/`（Employee #1 集成层 + 核心服务）
 > **审查者**: pi agent (automated static analysis)
 > **仓库根目录**: `C:\Users\wd_al\workspace.neil\opc-employee-1-v3`
 
@@ -11,7 +11,7 @@
 
 | 项目 | 版本 / Commit |
 |------|-------------|
-| **AionUi** | `v2.1.5` — commit `0a97925` (2026-05-29) |
+| **specai** | `v2.1.5` — commit `0a97925` (2026-05-29) |
 | **Pi SDK (ai)** | `0.76.0` (`@earendil-works/pi-ai`) |
 | **Pi SDK (coding-agent)** | `0.76.0` (`@earendil-works/pi-coding-agent`) |
 | **Pi (submodule)** | `b85bf65` |
@@ -50,7 +50,7 @@ acpx-prompt-task-system.txt
 
 ### Bug 1: `agent-service.ts` — `loadSession()` 恢复逻辑导致 Subscriber 泄漏
 
-**文件**: `src/AionUi/packages/desktop/src/process/services/employee1/agent-service.ts`  
+**文件**: `src/specai/packages/desktop/src/process/services/employee1/agent-service.ts`  
 **行号**: ~225–267 (loadSession 方法)  
 **引入 Commit**: TBD (employee1 integration 初始代码)
 
@@ -88,7 +88,7 @@ this.subscriberCleanup = oldCleanup;
 
 ### Bug 2: `agent-service.ts` — `saveSession()` 自旋锁竞态（可能死锁）
 
-**文件**: `src/AionUi/packages/desktop/src/process/services/employee1/agent-service.ts`  
+**文件**: `src/specai/packages/desktop/src/process/services/employee1/agent-service.ts`  
 **行号**: 169–192
 
 **问题描述**:
@@ -147,7 +147,7 @@ async saveSession(): Promise<void> {
 
 ### Bug 3: `team-strategy.ts` — `collectResult()` 在多 agent 场景下读取错乱
 
-**文件**: `src/AionUi/packages/desktop/src/process/services/employee1/orchestration/team-strategy.ts`  
+**文件**: `src/specai/packages/desktop/src/process/services/employee1/orchestration/team-strategy.ts`  
 **行号**: 218–222（collectResult 函数）、120–155（ReviewStrategy.execute）
 
 **问题描述**:
@@ -180,7 +180,7 @@ const reviewSummary = await collectResult(bus, reviewer.name);
 
 ### Bug 4: `server.ts` — `POST /api/conversations/:id/messages` 过早响应，无法报告错误
 
-**文件**: `src/AionUi/packages/desktop/src/process/services/employee1/server.ts`  
+**文件**: `src/specai/packages/desktop/src/process/services/employee1/server.ts`  
 **行号**: 约 640–680
 
 **问题描述**:
@@ -213,7 +213,7 @@ HTTP 响应在 `agentService.prompt()` 完成前发送。如果 prompt 失败（
 
 ### Bug 5: `agent-service.ts` — prompt 异常后 `saveSession()` 未执行
 
-**文件**: `src/AionUi/packages/desktop/src/process/services/employee1/agent-service.ts`  
+**文件**: `src/specai/packages/desktop/src/process/services/employee1/agent-service.ts`  
 **行号**: 108–128
 
 **问题描述**:
@@ -264,7 +264,7 @@ try {
 
 ### Bug 6: `telegram.ts` — `lastUpdateId` 更新逻辑导致消息丢失
 
-**文件**: `src/AionUi/packages/desktop/src/process/services/employee1/channels/telegram.ts`  
+**文件**: `src/specai/packages/desktop/src/process/services/employee1/channels/telegram.ts`  
 **行号**: 92–100
 
 **问题描述**:
@@ -304,7 +304,7 @@ this.lastUpdateId = maxUpdateId;  // 全部处理成功后才推进
 
 ### Bug 7: `message-bus.ts` — `evictionTimer` 内存泄漏
 
-**文件**: `src/AionUi/packages/desktop/src/process/services/employee1/orchestration/message-bus.ts`  
+**文件**: `src/specai/packages/desktop/src/process/services/employee1/orchestration/message-bus.ts`  
 **行号**: 约 100–110
 
 **问题描述**:
@@ -350,7 +350,7 @@ class Protocol {
 
 ### Bug 8: `auth.service.ts` — `logout()` 未撤销 refresh token
 
-**文件**: `src/AionUi/packages/desktop/src/process/services/employee1/auth/auth.service.ts`  
+**文件**: `src/specai/packages/desktop/src/process/services/employee1/auth/auth.service.ts`  
 **行号**: 约 210
 
 **问题描述**:
@@ -375,7 +375,7 @@ logout(userId: string): void {
 
 ### Risk 1: `server.ts` — CRUD API 端点缺乏请求体大小限制
 
-**文件**: `src/AionUi/packages/desktop/src/process/services/employee1/server.ts`  
+**文件**: `src/specai/packages/desktop/src/process/services/employee1/server.ts`  
 **影响端点**: 所有 POST/PUT/PATCH 使用 `let body = ''; req.on('data', ...)` 的方式
 
 大部分端点直接拼接请求体到字符串，没有大小限制。只有 `/api/auth/login` 等少数端点使用了 `collectBody()`（从 `utils.ts` 导入的带 5MB 限制的函数）。
@@ -398,7 +398,7 @@ collectBody(req, res, (body) => { ... }, { maxSize: 5 * 1024 * 1024 });
 
 ### Risk 2: `agent-team-engine.ts` — 多 Agent 共享 `SubAgentSession` 导致上下文污染
 
-**文件**: `src/AionUi/packages/desktop/src/process/services/employee1/orchestration/agent-team-engine.ts`  
+**文件**: `src/specai/packages/desktop/src/process/services/employee1/orchestration/agent-team-engine.ts`  
 **行号**: 48–79
 
 ```typescript
@@ -435,7 +435,7 @@ try {
 
 ### Risk 3: `provider-pool.ts` — `safeGetModel()` 类型转换在运行时可能抛出异常
 
-**文件**: `src/AionUi/packages/desktop/src/process/services/employee1/provider-pool.ts`  
+**文件**: `src/specai/packages/desktop/src/process/services/employee1/provider-pool.ts`  
 **行号**: 21–28
 
 ```typescript
@@ -477,7 +477,7 @@ export function safeGetModel(provider: string, modelId: string): Model<string> |
 
 ### Risk 4: `sub-agent-session.ts` — `execute()` 使用 `getLastAssistantText()` 可能返回旧结果
 
-**文件**: `src/AionUi/packages/desktop/src/process/services/employee1/orchestration/sub-agent-session.ts`  
+**文件**: `src/specai/packages/desktop/src/process/services/employee1/orchestration/sub-agent-session.ts`  
 **行号**: 90–102
 
 ```typescript
@@ -515,7 +515,7 @@ const unsub = session.subscribe((event) => {
 
 ### Risk 5: `sub-agent-session.ts` — `stop()` 和 `execute()` 之间的时序竞态
 
-**文件**: `src/AionUi/packages/desktop/src/process/services/employee1/orchestration/sub-agent-session.ts`  
+**文件**: `src/specai/packages/desktop/src/process/services/employee1/orchestration/sub-agent-session.ts`  
 **行号**: 76–78、145–149
 
 ```typescript

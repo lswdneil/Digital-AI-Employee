@@ -5,14 +5,14 @@
 **1号员工** 是一个内嵌 AI 编码助手的桌面应用。它使用 Pi SDK 作为智能引擎，
 独立运行，不依赖任何外部后端服务（已完全替换 aioncore）。
 
-基于 Electron 桌面 GUI 框架，但已深度定制——不再是 AionUi，而是 **1号员工**。
+基于 Electron 桌面 GUI 框架，但已深度定制——不再是 specai，而是 **1号员工**。
 
 ## Source Code Location
 
 ```
 C:\Users\wd_al\workspace.neil\opc-employee-1-v3\
 ├── src/
-│   ├── AionUi/          ← Electron 桌面应用根目录 (分支 fix/employee1-team-bugs)
+│   ├── specai/          ← Electron 桌面应用根目录 (分支 fix/employee1-team-bugs)
 │   │   └── packages/desktop/src/
 │   │       ├── common/           # Types, adapter, config (both process & renderer)
 │   │       ├── process/          # Electron main process
@@ -78,7 +78,7 @@ Renderer (React+UnoCSS) ← IPC Bridge → Main Process
 ## Build & Run
 
 ```bash
-cd C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\AionUi
+cd C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\specai
 bun install              # Install deps (including Pi SDK)
 npm run build            # electron-vite build
 npm run dev              # electron-vite dev
@@ -105,7 +105,7 @@ Pi SDK is published as: `@earendil-works/pi-coding-agent`, `@earendil-works/pi-a
 ## IMPORTANT RULES
 
 1. Do NOT modify `refer/` — it's a read-only reference copy
-2. All work goes in `src/AionUi/` and `src/pi/`
-3. Never remove or disable existing AionUi functionality — just add employee1 alongside
+2. All work goes in `src/specai/` and `src/pi/`
+3. Never remove or disable existing specai functionality — just add employee1 alongside
 4. Keep aionrs optional (don't delete its code, just allow bypassing it)
 5. TypeScript strict mode, no `any` types

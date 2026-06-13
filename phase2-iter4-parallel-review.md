@@ -72,6 +72,6 @@ packages/desktop/src/process/services/employee1/orchestration/team-strategy.ts  
 
 ### Verification
 ```
-cd src/AionUi && bunx tsc --noEmit
+cd src/specai && bunx tsc --noEmit
 ```
 Must pass with zero errors.

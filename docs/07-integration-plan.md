@@ -7,13 +7,13 @@
 
 ## Phase 0: Foundation (Week 1-2)
 
-**Goal**: Pi SDK embedded in AionUi, basic chat working end-to-end.
+**Goal**: Pi SDK embedded in specai, basic chat working end-to-end.
 
 ### Steps
 
 | # | Task | Files to Modify | Verification |
 |---|------|----------------|-------------|
-| 0.1 | Add Pi SDK as dependency | `AionUi/package.json` | `bun add @earendil-works/pi-coding-agent @earendil-works/pi-ai` |
+| 0.1 | Add Pi SDK as dependency | `specai/package.json` | `bun add @earendil-works/pi-coding-agent @earendil-works/pi-ai` |
 | 0.2 | Create Employee1AgentService | `packages/desktop/src/process/services/employee1/agent-service.ts` | Service initializes without error |
 | 0.3 | Add `'employee1'` to DetectedAgentKind | `src/common/types/agent/detectedAgent.ts` | TypeScript compiles |
 | 0.4 | Create IPC bridge for agent | `src/process/bridge/employee1Bridge.ts` | Bridge registers IPC handlers |
@@ -26,7 +26,7 @@
 
 - Pi v0.76.0 published to npm as `@earendil-works/pi-coding-agent`
 - Check dependency overlap: both use `esbuild`, `react`, `vite`
-- AionUi uses `electron-vite`, Pi uses `tsgo` — no runtime conflict
+- specai uses `electron-vite`, Pi uses `tsgo` — no runtime conflict
 
 ---
 
@@ -39,10 +39,10 @@
 | # | Task | Details |
 |---|------|---------|
 | 1.1 | Multi-provider LLM pool | Implement `Employee1ProviderPool` with key rotation |
-| 1.2 | Session persistence | Wire Pi `SessionManager` to AionUi SQLite DB |
-| 1.3 | Streaming UI | Existing AionUi message components + agent event stream |
+| 1.2 | Session persistence | Wire Pi `SessionManager` to specai SQLite DB |
+| 1.3 | Streaming UI | Existing specai message components + agent event stream |
 | 1.4 | WebUI remote access | Add agent API endpoints to `web-host` |
-| 1.5 | System tray + background | AionUi tray already exists, just wire to agent |
+| 1.5 | System tray + background | specai tray already exists, just wire to agent |
 | 1.6 | Configuration UI | Add "Employee #1 Settings" page to settings panel |
 | 1.7 | Error handling | Provider failover, session recovery, crash resilience |
 
@@ -78,7 +78,7 @@
 | 3.1 | Telegram channel plugin | Adopt nanobot channel patterns |
 | 3.2 | WebSocket channel | Stream agent events to custom clients |
 | 3.3 | WebUI polish | Mobile-responsive layout |
-| 3.4 | Authentication | Password-based WebUI login (AionUi already has this) |
+| 3.4 | Authentication | Password-based WebUI login (specai already has this) |
 | 3.5 | Cron integration | Employee #1 can create/manage cron jobs |
 
 ---

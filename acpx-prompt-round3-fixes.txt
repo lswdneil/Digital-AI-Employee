@@ -1,0 +1,149 @@
+Fix 12 items from Round 3 code review in server.ts and agent-service.ts.
+All code under: packages/desktop/src/process/services/employee1/
+
+## Fix 1: Auto-init restore ProviderPool auto-detect (🔴 Bug 7, P0)
+
+**File**: `server.ts` — both auto-init paths (~line 1018, ~line 2804)
+
+Current: `await agentService.initialize({});` — loses all provider config.
+
+Fix: Add a `providerPool` option to the initialize call so ProviderPool auto-detect works again. Add the pool init before calling initialize:
+
+At both HTTP handler and WS handler auto-init locations:
+```typescript
+// Before the agentService.initialize({}) call, add:
+const { ProviderPool } = await import('./provider-pool');
+const pool = new ProviderPool({ autoDetect: true });
+await pool.initialize();
+const autoModel = pool.getCurrentModel();
+await agentService.initialize({ providerPool: { autoDetect: true } });
+```
+
+## Fix 2: Prevent FS path traversal (🔴 Q8, P0)
+
+**File**: `server.ts` — all `/api/fs/*` handlers
+
+Add a path saftey check after `path.resolve()`:
+```typescript
+function isPathSafe(targetPath: string): boolean {
+  const allowedRoots = [getDataPath(), process.cwd()];
+  const resolved = path.resolve(targetPath);
+  return allowedRoots.some(root => resolved.startsWith(path.resolve(root)));
+}
+```
+
+Add this check to every FS handler (~lines 1862, 1892, 1914, 1936, 1958, 1976, 2007, 2031, 2058, 2060, 2082, 2100):
+
+```typescript
+if (!isPathSafe(targetPath)) {
+  res.writeHead(403, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify({ success: false, error: 'Forbidden: path outside allowed directories' }));
+  return;
+}
+```
+
+## Fix 3: Add auth to POST /api/remote-agents (🔴 Bug 8, P1)
+
+**File**: `server.ts` ~line 1225
+
+```typescript
+const user = requireAuth(req, res);
+if (!user) return;
+```
+
+## Fix 4: Add auth to POST /api/assistants/import (🔴 Bug 8, P1)
+
+**File**: `server.ts` ~line 1271
+
+Same pattern.
+
+## Fix 5: Add auth to GET /api/assistants (🔴 Bug 8, P1)
+
+**File**: `server.ts` ~line 1264
+
+Same pattern.
+
+## Fix 6: Add auth to POST /api/conversations (🟡 Risk 5, P1)
+
+**File**: `server.ts` — find where `req.method === 'POST' && pathname === '/api/conversations'`
+
+Same pattern — add requireAuth.
+
+## Fix 7: WS event pop→shift (🔴 Bug 9, P2)
+
+**File**: `server.ts` ~line 443
+
+Change `pop()` to `shift()`:
+```typescript
+const promptId = wsStates.get(ws)?.activePromptIds.shift() ?? null;
+```
+
+## Fix 8: logout rejects invalid tokens (🔴 Bug 10, P2)
+
+**File**: `server.ts` ~line 1571
+
+Wrap with requireAuth:
+```typescript
+const user = requireAuth(req, res);
+if (!user) return;
+```
+
+## Fix 9: WS auto-init catch log error instead of ignore (🟡 Risk 4, P2)
+
+**File**: `server.ts` ~line 2806
+
+Change:
+```typescript
+} catch (ignored) {}
+```
+To:
+```typescript
+} catch (err) {
+  console.error('[Employee1Server] Auto-init failed:', err);
+}
+```
+
+## Fix 10: loadSession catch block — setupEventForwarding instead of oldCleanup (🔴 Bug 11, P3)
+
+**File**: `agent-service.ts` ~line 350-355
+
+In the catch block of loadSession, change:
+```typescript
+this.subscriberCleanup = oldCleanup;
+```
+To:
+```typescript
+if (oldSession) this.setupEventForwarding();
+```
+
+## Fix 11: close() order — close WS first, then eventCleanup (🟡 Risk 8, P3)
+
+**File**: `server.ts` — find close handler
+
+Swap order:
+```typescript
+// 1. Close WebSockets first
+for (const ws of wssClients) { ws.close(); }
+// 2. Then cancel event subscription
+eventCleanup?.();
+```
+
+## Fix 12: POST /api/providers — ignore client-provided id (🔵 Q9, P3)
+
+**File**: `server.ts` ~line 682 and assistants ~line 1332
+
+Replace:
+```typescript
+id: data.id || generateId(),
+```
+With:
+```typescript
+id: generateId(),  // always server-generated
+```
+
+## Rules
+
+- Make MINIMAL, SURGICAL changes
+- Touch ONLY the lines described
+- Match existing style
+- No speculative improvements

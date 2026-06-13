@@ -1,15 +1,15 @@
-# 10 — 1号员工 vs AionUi 全面对比分析（已更新）
+# 10 — 1号员工 vs specai 全面对比分析（已更新）
 
 **版本**: 1.0.0  
 **最后更新**: 2026-05-30  
-**参考项目**: [iOfficeAI/AionUi](https://github.com/iOfficeAI/AionUi) (v2.1.5)  
+**参考项目**: [iOfficeAI/specai](https://github.com/iOfficeAI/specai) (v2.1.5)  
 **当前项目**: `C:\Users\wd_al\workspace.neil\opc-employee-1-v3` (1号员工)
 
 ---
 
 ## 1. 架构哲学差异
 
-| 维度 | AionUi（参考） | OPC Employee #1（当前项目） |
+| 维度 | specai（参考） | OPC Employee #1（当前项目） |
 |------|---------------|--------------------------|
 | **智能体核心** | `aionrs` — 外部二进制进程，通过 HTTP REST + WebSocket 通信 | Pi SDK — **进程内嵌入**的 AgentSession，零 IPC 开销 |
 | **后端定位** | aioncore 是 **必选项**，应用围绕它构建 | aioncore 已完全移除，**1号员工 = 唯一后端** |
@@ -25,7 +25,7 @@
 
 ### 2.1 完全相同的文件（~631 个，约占 97%）
 
-AionUi 参考项目中 `packages/desktop/src/` 下除以下列出的文件外，**所有文件在 Employee1 项目中完全相同**。这包括：
+specai 参考项目中 `packages/desktop/src/` 下除以下列出的文件外，**所有文件在 Employee1 项目中完全相同**。这包括：
 
 - `common/adapter/` — 全部 11 个文件
 - `common/api/` — 全部 10 个文件
@@ -336,7 +336,7 @@ AionUi 参考项目中 `packages/desktop/src/` 下除以下列出的文件外，
 
 ## 6. 代码对比统计
 
-| 指标 | AionUi 参考 | Employee #1 v3 | 差异 |
+| 指标 | specai 参考 | Employee #1 v3 | 差异 |
 |------|------------|----------------|------|
 | desktop/src 源文件数 | ~638 | ~651 | +13 新增 |
 | 完全相同文件数 | — | ~631 | 97% 继承率 |

@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Employee #1 — 暖棕终端 · 细化版</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box}
+
+:root {
+  --canvas:      #2b2622;
+  --surface-1:   #383330;
+  --surface-2:   #3f3a36;
+  --surface-3:   #48433f;
+  --surface-4:   #524d48;
+  --surface-hover:#403b37;
+  --deep:        #221e1b;
+  --deeper:      #1a1715;
+
+  --primary:     #f7f5f0;
+  --ink:         #e0d8c8;
+  --body:        #c9c0ad;
+  --muted:       #aea69c;
+  --dim:         #8a8278;
+  --faint:       #5a5248;
+
+  --border:      #3f3a36;
+  --border-soft: #3a3531;
+  --border-strong:#4a4540;
+
+  --green:       #7ab89a;
+  --green-dim:   rgba(122,184,154,0.08);
+  --orange:      #c9956a;
+  --red:         #c97a6a;
+  --red-dim:     rgba(201,122,106,0.08);
+  --blue:        #7a9ab8;
+
+  --radius-sm:   3px;
+  --radius-md:   5px;
+  --radius-lg:   7px;
+  --font:        'Inter','Microsoft YaHei',system-ui,sans-serif;
+  --mono:        'JetBrains Mono','Consolas',monospace;
+}
+
+body{font-family:var(--font);background:#1a1715;color:var(--body);padding:24px 32px}
+h1{font-size:26px;font-weight:700;color:var(--primary);letter-spacing:-0.4px;display:flex;align-items:center;gap:10px}
+h1 span{font-size:11px;font-weight:400;color:var(--dim);background:rgba(255,255,255,0.04);padding:2px 10px;border-radius:20px}
+.sub{color:var(--dim);font-size:13px;margin:4px 0 24px}
+
+.section-title{font-size:15px;font-weight:600;color:var(--primary);margin:32px 0 14px;display:flex;align-items:center;gap:10px}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.section-sub{font-size:11px;color:var(--dim);margin:-10px 0 16px}
+
+/* SHELL */
+.shell{position:relative;border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--border);margin-bottom:32px;background:var(--canvas)}
+.shell-bar{display:flex;align-items:center;padding:7px 14px;background:var(--deeper);border-bottom:1px solid var(--border);gap:8px}
+.shell-bar .dot{width:9px;height:9px;border-radius:50%;border:1px solid rgba(0,0,0,0.2)}
+.shell-bar .dot.r{background:#ff5f57}
+.shell-bar .dot.y{background:#ffbd2e}
+.shell-bar .dot.g{background:#28c840}
+.shell-bar .title{font-size:10px;color:var(--dim);margin:0 auto;font-weight:500;letter-spacing:0.2px}
+.shell-body{display:flex;height:500px}
+
+/* Sidebar */
+.sidebar{width:50px;display:flex;flex-direction:column;align-items:center;padding:10px 0;background:var(--deeper);border-right:1px solid var(--border);flex-shrink:0}
+.sidebar .logo{width:28px;height:28px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:var(--primary);color:var(--deeper);margin-bottom:10px}
+.sidebar .nv{width:32px;height:32px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;margin-bottom:1px;cursor:pointer;font-size:13px;transition:all .08s;color:var(--faint)}
+.sidebar .nv:hover{background:var(--surface-hover);color:var(--ink)}
+.sidebar .nv.active{background:rgba(247,245,240,0.08);color:var(--primary)}
+.sidebar .nv .bd{position:absolute;width:5px;height:5px;border-radius:50%;background:var(--primary);top:3px;right:3px}
+.sidebar .spacer{flex:1}
+.sidebar .div{width:22px;height:1px;background:var(--border);margin:4px 0}
+
+/* Main */
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{height:38px;display:flex;align-items:center;padding:0 12px;background:var(--deep);border-bottom:1px solid var(--border);flex-shrink:0;gap:6px}
+.topbar .bread{font-size:10.5px;display:flex;align-items:center;gap:4px;color:var(--dim)}
+.topbar .bread strong{color:var(--ink);font-weight:500}
+.topbar .actions{margin-left:auto;display:flex;gap:6px;align-items:center}
+.topbar .sb{font-size:9px;font-weight:500;text-transform:uppercase;letter-spacing:0.4px;padding:2px 7px;border-radius:var(--radius-sm);display:flex;align-items:center;gap:4px}
+.topbar .sb.on{background:var(--green-dim);color:var(--green)}
+
+/* Chat */
+.chat{flex:1;padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:9px}
+.chat::-webkit-scrollbar{width:4px}
+.chat::-webkit-scrollbar-track{background:transparent}
+.chat::-webkit-scrollbar-thumb{background:var(--faint);border-radius:2px}
+
+.msg{display:flex;gap:7px;max-width:88%}
+.msg.as{align-self:flex-start}
+.msg.us{align-self:flex-end;flex-direction:row-reverse}
+.msg-av{width:24px;height:24px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;flex-shrink:0}
+.msg.as .msg-av{background:var(--surface-1);color:var(--primary);border:1px solid var(--border-strong)}
+.msg.us .msg-av{background:rgba(247,245,240,0.06);color:var(--primary);border:1px solid var(--border-strong)}
+.msg-bb{padding:6px 9px;border-radius:var(--radius-sm);font-size:11px;line-height:1.5;max-width:380px}
+.msg.as .msg-bb{background:var(--surface-1);border:1px solid var(--border);color:var(--body)}
+.msg.us .msg-bb{background:rgba(247,245,240,0.04);border:1px solid var(--border-strong);color:var(--ink)}
+.msg-bb .sn{font-size:8.5px;font-weight:600;color:var(--primary);margin-bottom:2px;letter-spacing:0.3px;text-transform:uppercase}
+.msg-bb p{margin-bottom:3px;color:inherit}
+.msg-bb .cb{margin:4px 0;padding:5px 7px;border-radius:var(--radius-sm);font:10px/1.4 var(--mono);background:var(--deeper);border:1px solid var(--border);color:var(--body);overflow-x:auto}
+.msg-bb .tgs{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.msg-bb .tg{font-size:8px;padding:1px 5px;border-radius:var(--radius-sm);font-weight:500}
+.msg-bb .tg.act{border:1px solid rgba(247,245,240,0.15);color:var(--primary)}
+.msg-bb .tg.nt{border:1px solid var(--border);color:var(--dim)}
+.msg-bb .tg.ok{background:var(--green-dim);color:var(--green);border:none}
+
+/* Tool call */
+.tc{margin:3px 0;padding:5px 7px;border-radius:var(--radius-sm);background:var(--deeper);border:1px solid var(--border);font-size:9.5px;display:flex;align-items:center;gap:6px}
+.tc .ti{width:16px;height:16px;border-radius:2px;background:var(--surface-1);display:flex;align-items:center;justify-content:center;font-size:9px}
+.tc .tn{font-weight:500;color:var(--ink)}
+.tc .ts{margin-left:auto;font-size:8.5px;color:var(--dim)}
+.tc .ts.done{color:var(--green)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+.tc .ts.wait{animation:pulse 1.5s infinite}
+
+/* Input */
+.ibar{display:flex;align-items:center;gap:5px;padding:7px 10px;margin:0 10px 10px;border-radius:var(--radius-md);background:var(--surface-1);border:1px solid var(--border);flex-shrink:0}
+.ibar:focus-within{border-color:var(--border-strong)}
+.ibar input{flex:1;height:26px;border:none;background:transparent;color:var(--primary);font-size:11px;outline:none;font-family:var(--font)}
+.ibar input::placeholder{color:var(--faint)}
+.ibar .ibtn{width:24px;height:24px;border-radius:var(--radius-sm);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:10px;transition:all .08s;background:transparent;color:var(--dim);flex-shrink:0}
+.ibar .ibtn:hover{background:var(--surface-hover);color:var(--ink)}
+.ibar .ibtn.sd{background:var(--primary);color:var(--deeper);font-weight:700;font-size:12px}
+.ibar .ibtn.sd:hover{background:#e8e0d0}
+.ibar .dv{width:1px;height:16px;background:var(--border);margin:0 2px}
+
+/* Right panel */
+.rpanel{width:210px;flex-shrink:0;background:var(--deep);border-left:1px solid var(--border);display:flex;flex-direction:column;padding:10px}
+.rpanel .rs{font-size:8.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:var(--faint);margin:8px 0 5px;padding:0 8px}
+.rpanel .rs:first-child{margin-top:0}
+.rpanel .ri{display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:var(--radius-sm);cursor:pointer;font-size:10.5px;color:var(--dim);margin-bottom:1px;transition:all .06s}
+.rpanel .ri:hover{background:var(--surface-hover);color:var(--body)}
+.rpanel .ri.active{background:rgba(247,245,240,0.04);color:var(--ink)}
+.rpanel .ri .rd{width:4px;height:4px;border-radius:50%;flex-shrink:0}
+.rpanel .ri .rt{font-size:8px;margin-left:auto;color:var(--faint)}
+.rpanel .ri .ri2{width:12px;text-align:center;font-size:10px;opacity:0.5}
+.rpanel .ub{height:3px;border-radius:2px;background:var(--surface-1);margin:2px 8px 4px;overflow:hidden}
+.rpanel .ubf{height:100%;border-radius:2px;background:var(--primary);transition:width .3s}
+
+/* ═══ SETTINGS ═══ */
+.ss{background:var(--canvas);border-radius:var(--radius-lg);border:1px solid var(--border);overflow:hidden;margin-bottom:32px}
+.ss .tp{display:flex;height:420px}
+.ss-sd{width:190px;flex-shrink:0;background:var(--deeper);border-right:1px solid var(--border);padding:8px;display:flex;flex-direction:column;gap:1px}
+.ss-sd .si{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:var(--radius-sm);font-size:11px;color:var(--dim);cursor:pointer;transition:all .06s}
+.ss-sd .si:hover{background:var(--surface-hover);color:var(--body)}
+.ss-sd .si.active{background:rgba(247,245,240,0.04);color:var(--ink)}
+.ss-sd .si .si2{width:14px;font-size:11px;opacity:0.5}
+.ss-sd .sdv{height:1px;background:var(--border);margin:4px 0}
+.ss-sd .sgl{font-size:8.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:var(--faint);padding:5px 10px 2px}
+.ss-c{flex:1;padding:14px 18px;overflow-y:auto}
+.ss-c h3{font-size:15px;font-weight:600;color:var(--primary);margin-bottom:2px}
+.ss-c .scd{font-size:10.5px;color:var(--dim);margin-bottom:12px}
+.scs{margin-bottom:14px}
+.scs h4{font-size:10px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:5px}
+.scr{display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border)}
+.scr:last-child{border-bottom:none}
+.scr label{font-size:11.5px;color:var(--body)}
+.scr .scv{font-size:10.5px;color:var(--dim);display:flex;align-items:center;gap:6px}
+.sci{border:1px solid var(--border);background:var(--surface-1);color:var(--primary);padding:4px 7px;border-radius:var(--radius-sm);font-size:10.5px;outline:none;font-family:var(--font);width:150px}
+.sci:focus{border-color:var(--border-strong)}
+.sct{width:30px;height:16px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);cursor:pointer;position:relative;transition:all .12s}
+.sct.on{background:rgba(247,245,240,0.08);border-color:var(--border-strong)}
+.sct::after{content:'';position:absolute;width:12px;height:12px;border-radius:50%;background:var(--dim);top:1px;left:1px;transition:all .12s}
+.sct.on::after{background:var(--primary);transform:translateX(14px)}
+.scb{font-size:9px;font-weight:600;padding:3px 10px;border-radius:var(--radius-sm);border:none;cursor:pointer;transition:all .08s;font-family:var(--font)}
+.scb.pri{background:var(--primary);color:var(--deeper)}
+.scb.pri:hover{background:#e8e0d0}
+.scb.gh{background:transparent;border:1px solid var(--border);color:var(--dim)}
+.scb.gh:hover{border-color:var(--dim);color:var(--body)}
+.scba{font-size:8.5px;padding:1px 5px;border-radius:var(--radius-sm);background:var(--surface-1);color:var(--dim)}
+
+/* ═══ LOGIN ═══ */
+.lg{background:var(--canvas);border-radius:var(--radius-lg);border:1px solid var(--border);overflow:hidden;margin-bottom:32px;height:380px;display:flex}
+.lg-l{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px;position:relative;overflow:hidden}
+.lg-l::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 40% 50%, rgba(247,245,240,0.04) 0%, transparent 60%)}
+.lg-l .ll{font-size:32px;margin-bottom:10px;position:relative}
+.lg-l h2{font-size:20px;font-weight:700;color:var(--primary);position:relative;letter-spacing:-0.2px}
+.lg-l .ls{font-size:11px;color:var(--dim);margin-top:3px;position:relative}
+.lg-l .lf{width:320px;margin-top:20px;display:flex;flex-direction:column;gap:8px;position:relative}
+.lg-l .lf input{padding:7px 10px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-1);color:var(--primary);font-size:11px;outline:none;font-family:var(--font)}
+.lg-l .lf input:focus{border-color:var(--border-strong)}
+.lg-l .lf button{padding:7px;border-radius:var(--radius-sm);border:none;background:var(--primary);color:var(--deeper);font-size:11px;font-weight:600;cursor:pointer;transition:all .08s}
+.lg-l .lf button:hover{background:#e8e0d0}
+.lg-l .lf .ll2{display:flex;justify-content:space-between;font-size:9px;color:var(--dim)}
+.lg-l .lf .ll2 a{color:var(--ink);text-decoration:none}
+.lg-r{width:240px;background:var(--deep);border-left:1px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:8px}
+.lg-r .qr{width:130px;height:130px;border:2px dashed var(--border);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--faint);text-align:center;line-height:1.4}
+.lg-r .qrl{font-size:9px;color:var(--dim)}
+
+/* ═══ CRON ═══ */
+.cron{background:var(--canvas);border-radius:var(--radius-lg);border:1px solid var(--border);overflow:hidden;margin-bottom:32px}
+.cron .ct{display:flex;flex-direction:column;height:360px}
+.cb2{display:flex;align-items:center;padding:7px 12px;background:var(--surface-1);border-bottom:1px solid var(--border);gap:8px}
+.cb2 .cbs{flex:1;border:none;background:var(--surface-2);padding:4px 8px;border-radius:var(--radius-sm);font-size:10px;color:var(--primary);outline:none;font-family:var(--font);border:1px solid transparent}
+.cb2 .cbs:focus{border-color:var(--border-strong)}
+.cb2 .cbs::placeholder{color:var(--faint)}
+.cb2 .cbbtn{font-size:9px;font-weight:600;padding:3px 10px;border-radius:var(--radius-sm);border:none;cursor:pointer;background:var(--primary);color:var(--deeper)}
+.ctab{flex:1;overflow-y:auto}
+.crw{display:grid;grid-template-columns:1fr 70px 90px 100px 50px;padding:6px 12px;font-size:10px;border-bottom:1px solid var(--border);align-items:center;transition:background .06s}
+.crw:hover{background:var(--surface-hover)}
+.crw.h{font-size:8.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:var(--faint);border-bottom:1px solid var(--border-strong)}
+.crw .crn{color:var(--body);font-weight:500}
+.crw .crs{display:flex;align-items:center;gap:4px}
+.crw .crs .cd{width:4px;height:4px;border-radius:50%}
+.crw .crh{color:var(--dim)}
+.crw .crl{color:var(--dim)}
+.crw .cra{display:flex;gap:3px}
+.crw .cra button{width:18px;height:18px;border-radius:2px;border:none;background:transparent;cursor:pointer;font-size:9px;color:var(--faint);transition:all .06s}
+.crw .cra button:hover{background:var(--surface-1);color:var(--body)}
+
+/* ═══ HISTORY ═══ */
+.hs{background:var(--canvas);border-radius:var(--radius-lg);border:1px solid var(--border);overflow:hidden;margin-bottom:32px;display:flex;height:300px}
+.hl{width:230px;flex-shrink:0;background:var(--deeper);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.hl .hhl{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-bottom:1px solid var(--border)}
+.hl .hhl .hht{font-size:10.5px;font-weight:600;color:var(--body)}
+.hl .hhl .hhn{width:22px;height:22px;border-radius:var(--radius-sm);background:var(--primary);color:var(--deeper);border:none;cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center}
+.hl .hhs{padding:5px 7px;border-bottom:1px solid var(--border)}
+.hl .hhs input{width:100%;border:none;background:var(--surface-1);padding:3px 7px;border-radius:var(--radius-sm);font-size:10px;color:var(--primary);outline:none;font-family:var(--font)}
+.hl .hhs input::placeholder{color:var(--faint)}
+.hg{flex:1;overflow-y:auto;padding:3px 0}
+.hgl{font-size:8.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:var(--faint);padding:5px 10px 2px}
+.hi2{display:flex;align-items:center;padding:5px 10px;cursor:pointer;font-size:10.5px;gap:5px;transition:background .06s}
+.hi2:hover{background:var(--surface-hover)}
+.hi2.active{background:rgba(247,245,240,0.04);border-left:2px solid var(--primary);padding-left:8px}
+.hi2 .hii{font-size:9px;opacity:0.4;width:13px;text-align:center}
+.hi2 .hit{flex:1;min-width:0}
+.hi2 .hit .hin{color:var(--body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hi2 .hit .hip{font-size:9px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
+.hi2 .hit2{font-size:8px;color:var(--faint);flex-shrink:0}
+.hp2{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;padding:18px}
+.hp2 .hpi{font-size:28px;opacity:0.1}
+.hp2 .hpt{font-size:10px;color:var(--faint)}
+
+/* ═══ AGENT STATUS ═══ */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:32px}
+.grid2 .ss{margin-bottom:0}
+.grid2 .ss .tp{height:auto;min-height:190px}
+.actlog{padding:4px 0}
+.actlog .al{display:flex;align-items:center;gap:6px;padding:5px 14px;font-size:10.5px;color:var(--dim);border-bottom:1px solid var(--border)}
+.actlog .al:last-child{border-bottom:none}
+.actlog .al .alv{width:14px;text-align:center;font-size:10px}
+
+/* ═══ DESIGN SYSTEM ═══ */
+.ds{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:32px}
+.dsd{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius-md);padding:12px}
+.dsd h4{font-size:9px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:6px}
+.swr{display:flex;gap:4px;flex-wrap:wrap}
+.swr .sw{width:22px;height:22px;border-radius:3px;border:1px solid rgba(0,0,0,0.15);cursor:pointer;position:relative}
+.swr .sw:hover::after{content:attr(data-h);position:absolute;bottom:calc(100% + 3px);left:50%;transform:translateX(-50%);background:#000;color:#eee;font-size:7.5px;padding:2px 5px;border-radius:3px;white-space:nowrap;z-index:10}
+.typo{display:flex;flex-direction:column;gap:2px}
+.typo .t1{font-size:18px;font-weight:700;color:var(--primary);letter-spacing:-0.2px}
+.typo .t2{font-size:12px;font-weight:500;color:var(--ink)}
+.typo .t3{font-size:10.5px;color:var(--dim)}
+.typo .t4{font-size:8.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.4px;color:var(--faint)}
+
+/* ═══ COMPONENTS ═══ */
+.cg{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:32px}
+.cgc{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius-md);padding:12px}
+.cgc h4{font-size:9px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:7px}
+.btd{font-size:9px;font-weight:600;padding:4px 12px;border-radius:var(--radius-sm);border:none;cursor:pointer;transition:all .06s;font-family:var(--font)}
+.btd.p{background:var(--primary);color:var(--deeper)}
+.btd.s{background:transparent;border:1px solid var(--border);color:var(--body)}
+.btd.d{background:var(--red-dim);color:var(--red)}
+.bgd{font-size:8px;font-weight:600;padding:2px 7px;border-radius:var(--radius-sm);letter-spacing:0.3px}
+.bgd.p{background:rgba(247,245,240,0.06);color:var(--primary)}
+.bgd.g{background:var(--green-dim);color:var(--green)}
+.bgd.g2{background:var(--surface-1);color:var(--dim)}
+.pld{font-size:9px;padding:3px 10px;border-radius:20px;border:1px solid var(--border);color:var(--dim);cursor:pointer}
+.pld:hover{border-color:var(--dim);color:var(--body)}
+.tgd{width:28px;height:15px;border-radius:7px;background:var(--surface-2);border:1px solid var(--border);cursor:pointer;position:relative;transition:all .12s}
+.tgd.on{background:rgba(247,245,240,0.08);border-color:var(--border-strong)}
+.tgd::after{content:'';width:11px;height:11px;border-radius:50%;background:var(--dim);position:absolute;top:1px;left:1px;transition:all .12s}
+.tgd.on::after{background:var(--primary);transform:translateX(13px)}
+.ipd{border:1px solid var(--border);background:var(--surface-1);color:var(--primary);padding:4px 7px;border-radius:var(--radius-sm);font-size:10px;outline:none;font-family:var(--font);width:100%}
+.ipd:focus{border-color:var(--border-strong)}
+.fn{font-size:9px;color:var(--dim);text-align:center;padding:18px 0;border-top:1px solid var(--border);margin-top:36px}
+</style>
+</head>
+<body>
+
+<h1>⬡ 暖棕终端 <span>Warp Terminal · 深度细化</span></h1>
+<p class="sub">暖暗棕单色 · 零彩色强调 · 3px 极克制圆角 · 8 个视图</p>
+
+<!-- ═══ DESIGN SYSTEM ═══ -->
+<div class="section-title">设计系统 · Design System</div>
+<div class="ds">
+  <div class="dsd">
+    <h4>画布 &amp; 表面</h4>
+    <div class="swr">
+      <div class="sw" style="background:#2b2622" data-h="#2b2622 Canvas"></div>
+      <div class="sw" style="background:#383330" data-h="#383330 Surface 1"></div>
+      <div class="sw" style="background:#3f3a36" data-h="#3f3a36 Surface 2"></div>
+      <div class="sw" style="background:#48433f" data-h="#48433f Surface 3"></div>
+      <div class="sw" style="background:#221e1b" data-h="#221e1b Deep"></div>
+      <div class="sw" style="background:#1a1715" data-h="#1a1715 Deeper"></div>
+    </div>
+  </div>
+  <div class="dsd">
+    <h4>文字层级</h4>
+    <div class="typo">
+      <div class="t1">标题 Headline</div>
+      <div class="t2">正文 Body · 终端输出</div>
+      <div class="t3">辅助文本 Muted</div>
+      <div class="t4">标签 Label · Uppercase</div>
+    </div>
+  </div>
+  <div class="dsd">
+    <h4>强调色</h4>
+    <div class="swr">
+      <div class="sw" style="background:#f7f5f0" data-h="#f7f5f0 Primary"></div>
+      <div class="sw" style="background:#e8e0d0" data-h="#e8e0d0 Primary Hover"></div>
+      <div class="sw" style="background:#c9956a" data-h="#c9956a Warm"></div>
+      <div class="sw" style="background:#7ab89a" data-h="#7ab89a Green"></div>
+      <div class="sw" style="background:#c97a6a" data-h="#c97a6a Red"></div>
+    </div>
+  </div>
+  <div class="dsd">
+    <h4>边框 / 圆角</h4>
+    <div class="swr">
+      <div class="sw" style="background:#3f3a36" data-h="#3f3a36 Border"></div>
+      <div class="sw" style="background:#4a4540" data-h="#4a4540 Border Strong"></div>
+      <div class="sw" style="background:#5a5248" data-h="#5a5248 Faint"></div>
+    </div>
+    <div style="font-size:9px;color:var(--dim);margin-top:6px">圆角: 3px 按钮 / 5px 卡片 / 7px 容器</div>
+  </div>
+</div>
+
+<!-- ═══ 1. MAIN CHAT ═══ -->
+<div class="section-title">01 · 主对话 <span style="font-weight:400;color:var(--dim)">Main Chat — 暖棕色终端体验</span></div>
+<div class="shell">
+  <div class="shell-bar">
+    <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+    <div class="title">⬡ Employee #1 — 终端模式</div>
+  </div>
+  <div class="shell-body">
+    <div class="sidebar">
+      <div class="logo">⬡</div>
+      <div class="nv active" style="position:relative">💬</div>
+      <div class="nv">🔍</div>
+      <div class="nv">📋</div>
+      <div class="nv">⏰</div>
+      <div class="nv">📁</div>
+      <div class="spacer"></div>
+      <div class="div"></div>
+      <div class="nv" style="position:relative">👤</div>
+    </div>
+    <div class="main">
+      <div class="topbar">
+        <div class="bread"><strong>终端</strong><span>·</span>opc-employee-1-v3</div>
+        <div class="actions">
+          <span class="sb on">● 已连接</span>
+          <span style="font-size:9px;color:var(--faint);display:flex;align-items:center;gap:3px">⚡ deepseek-v4</span>
+        </div>
+      </div>
+      <div class="chat">
+        <div class="msg as">
+          <div class="msg-av">⬡</div>
+          <div class="msg-bb">
+            <div class="sn">Employee #1</div>
+            <p>终端就绪。检测到已加载环境：</p>
+            <div class="cb">✓  opc-employee-1-v3   (85 源文件)<br>✓  farmrobot           (嵌入式固件)<br>✓  MCP: CodeGraph · Brave · Playwright<br>✓  LLM: deepseek-v4-flash</div>
+            <div class="tgs">
+              <span class="tg act">分析项目</span>
+              <span class="tg nt">代码审查</span>
+              <span class="tg nt">查看状态</span>
+            </div>
+          </div>
+        </div>
+        <div class="msg us">
+          <div class="msg-av">N</div>
+          <div class="msg-bb"><p>分析 farmrobot 固件架构</p></div>
+        </div>
+        <div class="msg as">
+          <div class="msg-av">⬡</div>
+          <div class="msg-bb">
+            <div class="sn">Employee #1</div>
+            <p>正在读取项目结构...</p>
+            <div class="tc">
+              <div class="ti">⚡</div>
+              <span class="tn">read_file</span>
+              <span style="font-size:9px;color:var(--faint)">CLAUDE.md</span>
+              <span class="ts done">✓</span>
+            </div>
+            <div class="tc">
+              <div class="ti">🔧</div>
+              <span class="tn">codegraph_status</span>
+              <span style="font-size:9px;color:var(--faint)">indexing...</span>
+              <span class="ts wait">●</span>
+            </div>
+            <div class="cb">farmrobot/  (CANopen_F407_4Axis)<br>  MCU:   STM32F407ZGT6<br>  协议:  CANopen CiA 402<br>  伺服:  ISL60-C × 4<br>  代码:  68 .c 文件 · 163KB</div>
+            <div class="tgs"><span class="tg ok">● 分析完成</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="ibar">
+        <input placeholder="输入指令或消息..." readonly>
+        <div class="dv"></div>
+        <div class="ibtn">📎</div>
+        <div class="ibtn">🎤</div>
+        <div class="ibtn">/</div>
+        <div class="ibtn sd">➤</div>
+      </div>
+    </div>
+    <div class="rpanel">
+      <div class="rs">活跃终端</div>
+      <div class="ri active"><div class="rd" style="background:var(--primary)"></div><span>项目分析</span><span class="rt">进行中</span></div>
+      <div class="ri"><div class="rd" style="background:var(--body)"></div><span>CAN 调试</span><span class="rt">完成</span></div>
+      <div class="ri"><div class="rd" style="background:var(--faint)"></div><span>编译任务</span><span class="rt">暂停</span></div>
+      <div class="rs">已连接</div>
+      <div class="ri"><span class="ri2">▣</span> STM32F407 · 主控</div>
+      <div class="ri"><span class="ri2">▣</span> ISL60-C ×4 · 伺服</div>
+      <div class="ri"><span class="ri2">▣</span> CAN Bus · 500kbps</div>
+      <div class="rs">资源</div>
+      <div class="ri" style="flex-direction:column;align-items:stretch;padding:4px 8px">
+        <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--dim);margin-bottom:2px"><span>上下文</span><span>34%</span></div>
+        <div class="ub"><div class="ubf" style="width:34%"></div></div>
+      </div>
+      <div class="ri" style="flex-direction:column;align-items:stretch;padding:4px 8px">
+        <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--dim);margin-bottom:2px"><span>Tokens</span><span>1,247 / 8,192</span></div>
+        <div class="ub"><div class="ubf" style="width:15%"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 2. HISTORY ═══ -->
+<div class="section-title">02 · 会话历史 <span style="font-weight:400;color:var(--dim)">Conversation History</span></div>
+<div class="hs">
+  <div class="hl">
+    <div class="hhl"><span class="hht">终端历史</span><button class="hhn">+</button></div>
+    <div class="hhs"><input placeholder="搜索会话..." readonly></div>
+    <div class="hg">
+      <div class="hgl">今天</div>
+      <div class="hi2 active">
+        <span class="hii">⚡</span>
+        <div class="hit"><div class="hin">项目架构分析</div><div class="hip">farmrobot 固件完整分析</div></div>
+        <span class="hit2">12:30</span>
+      </div>
+      <div class="hi2">
+        <span class="hii">🔧</span>
+        <div class="hit"><div class="hin">CAN 总线调试</div><div class="hip">PDO 映射重配置测试</div></div>
+        <span class="hit2">11:15</span>
+      </div>
+      <div class="hi2">
+        <span class="hii">📊</span>
+        <div class="hit"><div class="hin">性能分析报告</div><div class="hip">伺服响应延迟监控</div></div>
+        <span class="hit2">09:42</span>
+      </div>
+      <div class="hgl">昨天</div>
+      <div class="hi2">
+        <span class="hii">📝</span>
+        <div class="hit"><div class="hin">PR #42 审查</div><div class="hip">42 files changed</div></div>
+        <span class="hit2">16:50</span>
+      </div>
+      <div class="hi2">
+        <span class="hii">📦</span>
+        <div class="hit"><div class="hin">oh-my-pi 编译</div><div class="hip">mupdf top-level await fix</div></div>
+        <span class="hit2">14:20</span>
+      </div>
+      <div class="hgl">更早</div>
+      <div class="hi2">
+        <span class="hii">📐</span>
+        <div class="hit"><div class="hin">ISL60-C 规格书</div><div class="hip">EDS 对象字典映射</div></div>
+        <span class="hit2">6/3</span>
+      </div>
+    </div>
+  </div>
+  <div class="hp2">
+    <div class="hpi">⌨️</div>
+    <div class="hpt">选择一个终端会话查看</div>
+  </div>
+</div>
+
+<!-- ═══ 3. SETTINGS ═══ -->
+<div class="section-title">03 · 设置页面 <span style="font-weight:400;color:var(--dim)">Settings</span></div>
+<div class="ss">
+  <div class="tp">
+    <div class="ss-sd">
+      <div class="sgl">偏好</div>
+      <div class="si active"><span class="si2">🎨</span> 主题</div>
+      <div class="si"><span class="si2">💬</span> 消息</div>
+      <div class="si"><span class="si2">⌨️</span> 快捷键</div>
+      <div class="si"><span class="si2">🌐</span> 语言</div>
+      <div class="sdv"></div>
+      <div class="sgl">系统</div>
+      <div class="si"><span class="si2">🔌</span> 模型</div>
+      <div class="si"><span class="si2">🧩</span> 扩展</div>
+      <div class="si"><span class="si2">🔄</span> MCP 服务</div>
+      <div class="sdv"></div>
+      <div class="sgl">账户</div>
+      <div class="si"><span class="si2">👤</span> 账户</div>
+      <div class="si"><span class="si2">ℹ️</span> 关于</div>
+    </div>
+    <div class="ss-c">
+      <h3>主题</h3>
+      <p class="scd">自定义界面外观</p>
+      <div class="scs">
+        <h4>外观模式</h4>
+        <div class="scr"><label>主题模式</label><div class="scv"><span class="scba">暗色</span><span style="font-size:9px;color:var(--faint)">暖棕终端</span></div></div>
+        <div class="scr"><label>强调色</label><div class="scv"><span style="width:12px;height:12px;border-radius:2px;background:var(--primary);display:inline-block"></span><span>暖米白 · #f7f5f0</span></div></div>
+        <div class="scr"><label>跟随系统</label><div class="scv"><div class="sct"></div></div></div>
+      </div>
+      <div class="scs">
+        <h4>界面密度</h4>
+        <div class="scr"><label>侧边栏展开</label><div class="scv"><div class="sct on"></div></div></div>
+        <div class="scr"><label>右侧面板</label><div class="scv"><div class="sct on"></div></div></div>
+        <div class="scr"><label>字体大小</label><div class="scv"><select class="sci" style="width:90px"><option>12px</option><option>13px</option><option>14px</option></select></div></div>
+      </div>
+      <div class="scs">
+        <h4>主题预览</h4>
+        <div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap">
+          <div style="width:64px;height:44px;border-radius:var(--radius-sm);background:var(--canvas);border:2px solid var(--primary);cursor:pointer;position:relative;overflow:hidden">
+            <span style="position:absolute;bottom:2px;left:4px;font-size:6px;color:var(--primary);font-weight:600">暖棕</span>
+          </div>
+          <div style="width:64px;height:44px;border-radius:var(--radius-sm);background:#08090a;border:2px solid var(--border);cursor:pointer;position:relative;overflow:hidden">
+            <span style="position:absolute;bottom:2px;left:4px;font-size:6px;color:var(--dim)">霁蓝</span>
+          </div>
+          <div style="width:64px;height:44px;border-radius:var(--radius-sm);background:#050505;border:2px solid var(--border);cursor:pointer;position:relative;overflow:hidden">
+            <span style="position:absolute;bottom:2px;left:4px;font-size:6px;color:var(--dim)">工业</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 4. MODEL CONFIG ═══ -->
+<div class="section-title">04 · 模型配置 <span style="font-weight:400;color:var(--dim)">Model Settings</span></div>
+<div class="ss">
+  <div class="tp">
+    <div class="ss-sd" style="width:190px">
+      <div class="sgl">偏好</div>
+      <div class="si"><span class="si2">🎨</span> 主题</div>
+      <div class="si"><span class="si2">💬</span> 消息</div>
+      <div class="si"><span class="si2">⌨️</span> 快捷键</div>
+      <div class="sdv"></div>
+      <div class="sgl">系统</div>
+      <div class="si active"><span class="si2">🔌</span> 模型</div>
+      <div class="si"><span class="si2">🧩</span> 扩展</div>
+      <div class="si"><span class="si2">🔄</span> MCP 服务</div>
+    </div>
+    <div class="ss-c">
+      <h3>模型配置</h3>
+      <p class="scd">LLM 提供商和模型管理</p>
+      <div class="scs">
+        <h4>当前模型</h4>
+        <div class="scr"><label>默认 LLM</label><div class="scv"><select class="sci" style="width:170px"><option>deepseek-v4-flash</option><option>claude-sonnet-4</option></select></div></div>
+        <div class="scr"><label>Fallback</label><div class="scv"><select class="sci" style="width:170px"><option>无（仅主模型）</option></select></div></div>
+      </div>
+      <div class="scs">
+        <h4>提供商</h4>
+        <div class="scr"><label style="display:flex;align-items:center;gap:5px"><span style="width:4px;height:4px;border-radius:50%;background:var(--green);display:inline-block"></span>DeepSeek</label><div class="scv"><span style="font-size:9px;color:var(--faint)">dsk-******abc</span><button class="scb gh" style="font-size:8px;padding:2px 7px">更换</button></div></div>
+        <div class="scr"><label style="display:flex;align-items:center;gap:5px"><span style="width:4px;height:4px;border-radius:50%;background:var(--faint);display:inline-block"></span>Anthropic</label><div class="scv"><button class="scb pri" style="font-size:8px;padding:2px 8px">+ 添加</button></div></div>
+      </div>
+      <div class="scs">
+        <h4>高级设置</h4>
+        <div class="scr"><label>上下文长度</label><div class="scv"><input class="sci" style="width:70px" value="8192"> tokens</div></div>
+        <div class="scr"><label>温度</label><div class="scv"><input class="sci" style="width:50px" value="0.7"></div></div>
+        <div class="scr"><label>最大输出</label><div class="scv"><input class="sci" style="width:70px" value="4096"> tokens</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 5. CRON ═══ -->
+<div class="section-title">05 · 定时任务 <span style="font-weight:400;color:var(--dim)">Scheduled Tasks</span></div>
+<div class="cron">
+  <div class="ct">
+    <div class="cb2">
+      <input class="cbs" placeholder="搜索任务..." readonly>
+      <button class="cbbtn">+ 新建</button>
+    </div>
+    <div class="ctab">
+      <div class="crw h"><span>任务名称</span><span>状态</span><span>计划</span><span>上次运行</span><span>操作</span></div>
+      <div class="crw"><span class="crn">每日项目报告</span><span class="crs"><span class="cd" style="background:var(--green)"></span> 活跃</span><span class="crh">0 9 * * *</span><span class="crl">06:00 今天</span><span class="cra"><button>⏸</button><button>✕</button></span></div>
+      <div class="crw"><span class="crn">代码审查通知</span><span class="crs"><span class="cd" style="background:var(--primary)"></span> 进行中</span><span class="crh">every 2h</span><span class="crl">05:00 今天</span><span class="cra"><button>⏸</button><button>✕</button></span></div>
+      <div class="crw"><span class="crn">GitHub Issue 同步</span><span class="crs"><span class="cd" style="background:var(--green)"></span> 活跃</span><span class="crh">0 */4 * * *</span><span class="crl">04:00 今天</span><span class="cra"><button>⏸</button><button>✕</button></span></div>
+      <div class="crw"><span class="crn">固件健康检查</span><span class="crs"><span class="cd" style="background:var(--red)"></span> 失败</span><span class="crh">*/30 * * * *</span><span class="crl">03:30 今天</span><span class="cra"><button>▶</button><button>✕</button></span></div>
+      <div class="crw"><span class="crn">CAN 监控日志</span><span class="crs"><span class="cd" style="background:var(--faint)"></span> 暂停</span><span class="crh">0 */6 * * *</span><span class="crl">6/2 22:00</span><span class="cra"><button>▶</button><button>✕</button></span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 6. LOGIN ═══ -->
+<div class="section-title">06 · 登录页面 <span style="font-weight:400;color:var(--dim)">Login</span></div>
+<div class="lg">
+  <div class="lg-l">
+    <div class="ll">⬡</div>
+    <h2>Employee #1</h2>
+    <p class="ls">终端式 AI 编程助手 · 登录继续</p>
+    <div class="lf">
+      <input placeholder="邮箱地址" readonly>
+      <input placeholder="密码" type="password" readonly>
+      <div class="ll2">
+        <label style="display:flex;align-items:center;gap:4px;cursor:pointer">
+          <div class="sct on" style="width:20px;height:11px;transform:scale(0.85)"></div>记住登录
+        </label>
+        <a href="#">忘记密码？</a>
+      </div>
+      <button>登 录</button>
+      <div style="text-align:center;font-size:9px;color:var(--dim);margin-top:4px">没有账户？<a href="#" style="color:var(--ink);text-decoration:none">注册</a></div>
+    </div>
+  </div>
+  <div class="lg-r">
+    <div class="qr">扫描二维码<br>微信 / 企业微信</div>
+    <div class="qrl">扫码登录</div>
+    <div style="font-size:8px;color:var(--faint)">支持微信/企业微信</div>
+  </div>
+</div>
+
+<!-- ═══ 7. AGENT STATUS ═══ -->
+<div class="section-title">07 · Agent 状态 <span style="font-weight:400;color:var(--dim)">Agent Status &amp; Activity</span></div>
+<div class="grid2">
+  <div class="ss" style="margin-bottom:0">
+    <div class="tp" style="height:auto;min-height:190px">
+      <div class="ss-sd" style="width:150px">
+        <div class="sgl">模式</div>
+        <div class="si active"><span class="si2">⚡</span> 编码</div>
+        <div class="si"><span class="si2">🔍</span> 分析</div>
+        <div class="si"><span class="si2">📝</span> 审查</div>
+        <div class="si"><span class="si2">🤖</span> 自治</div>
+      </div>
+      <div class="ss-c">
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <div style="background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius-md);padding:10px;flex:1;min-width:130px">
+            <div style="font-size:8px;color:var(--faint);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:3px">当前模式</div>
+            <div style="font-size:15px;font-weight:700;color:var(--primary)">编码助手</div>
+            <div style="font-size:9px;color:var(--dim);margin-top:2px">代码补全 · 调试 · 重构</div>
+          </div>
+          <div style="background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius-md);padding:10px;flex:1;min-width:90px">
+            <div style="font-size:8px;color:var(--faint);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:3px">上下文</div>
+            <div style="font-size:18px;font-weight:700;color:var(--primary)">47%</div>
+            <div style="font-size:9px;color:var(--dim)">3,847 / 8,192</div>
+            <div class="ub" style="margin-top:3px"><div class="ubf" style="width:47%"></div></div>
+          </div>
+        </div>
+        <div style="margin-top:8px;display:flex;gap:6px">
+          <button class="scb pri" style="font-size:9px;padding:3px 14px">切换模式</button>
+          <button class="scb gh">重置上下文</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="ss" style="margin-bottom:0">
+    <div class="tp" style="height:auto;min-height:190px;flex-direction:column">
+      <div style="padding:10px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:11px;font-weight:600;color:var(--body)">最近操作</span>
+        <span style="font-size:9px;color:var(--dim)">全部 ▾</span>
+      </div>
+      <div class="actlog">
+        <div class="al"><span class="alv" style="color:var(--green)">✓</span> 编译成功: farmrobot v1.2<span class="rt" style="margin-left:auto;font-size:8px;color:var(--faint)">5m</span></div>
+        <div class="al"><span class="alv" style="color:var(--primary)">⟳</span> CAN 总线扫描: 4/4 节点<span class="rt" style="margin-left:auto;font-size:8px;color:var(--faint)">12m</span></div>
+        <div class="al"><span class="alv" style="color:var(--green)">✓</span> Agent Skills 分析完成<span class="rt" style="margin-left:auto;font-size:8px;color:var(--faint)">34m</span></div>
+        <div class="al"><span class="alv" style="color:var(--red)">✗</span> oh-my-pi compile: mupdf<span class="rt" style="margin-left:auto;font-size:8px;color:var(--faint)">1h</span></div>
+        <div class="al"><span class="alv" style="color:var(--green)">✓</span> PR #42 审查完成<span class="rt" style="margin-left:auto;font-size:8px;color:var(--faint)">2h</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 8. COMPONENTS ═══ -->
+<div class="section-title">08 · 组件体系 <span style="font-weight:400;color:var(--dim)">Components</span></div>
+<div class="cg">
+  <div class="cgc">
+    <h4>按钮 Buttons</h4>
+    <div style="display:flex;flex-wrap:wrap;gap:5px">
+      <button class="btd p">主按钮</button>
+      <button class="btd s">次要</button>
+      <button class="btd d">危险</button>
+    </div>
+  </div>
+  <div class="cgc">
+    <h4>徽标 Badges</h4>
+    <div style="display:flex;flex-wrap:wrap;gap:5px">
+      <span class="bgd p">运行中</span>
+      <span class="bgd g">已完成</span>
+      <span class="bgd g2">暂停</span>
+      <span style="background:var(--red-dim);color:var(--red);font-size:8px;font-weight:600;padding:2px 7px;border-radius:var(--radius-sm)">失败</span>
+    </div>
+  </div>
+  <div class="cgc">
+    <h4>标签 Pills</h4>
+    <div style="display:flex;flex-wrap:wrap;gap:5px">
+      <span class="pld">feature</span>
+      <span class="pld" style="border-color:var(--primary);color:var(--primary)">bug</span>
+      <span class="pld">enhancement</span>
+    </div>
+  </div>
+  <div class="cgc">
+    <h4>开关 Toggle</h4>
+    <div style="display:flex;gap:10px;align-items:center">
+      <div class="tgd"></div>
+      <div class="tgd on"></div>
+      <span style="font-size:10px;color:var(--dim)">关 / 开</span>
+    </div>
+  </div>
+  <div class="cgc">
+    <h4>输入框 Input</h4>
+    <input class="ipd" placeholder="占位文本..." readonly>
+  </div>
+  <div class="cgc">
+    <h4>选择框 Select</h4>
+    <select class="ipd"><option>选项 1</option><option>选项 2</option></select>
+  </div>
+  <div class="cgc">
+    <h4>进度条 Progress</h4>
+    <div style="display:flex;flex-direction:column;gap:3px;width:100%">
+      <div class="ub" style="margin:0"><div class="ubf" style="width:75%"></div></div>
+      <div class="ub" style="margin:0"><div class="ubf" style="width:34%"></div></div>
+      <div class="ub" style="margin:0"><div class="ubf" style="width:100%;background:var(--green)"></div></div>
+    </div>
+  </div>
+  <div class="cgc">
+    <h4>代码块 Code</h4>
+    <div style="background:var(--deeper);border:1px solid var(--border);border-radius:var(--radius-sm);padding:5px 7px;font:9px/1.5 var(--mono);color:var(--body);width:100%">
+      <span style="color:var(--primary)">fn</span> deploy() {<br>
+      &nbsp;&nbsp;can.<span style="color:var(--green)">open</span>(500000);<br>
+      }
+    </div>
+  </div>
+</div>
+
+<div class="fn">
+  Warm Terminal · Employee #1 UI Design · 2026-06<br>
+  色值: 点击色块复制 · 文件: bug/Hermes_agent_improve/ui-redesign-warm-terminal.html
+</div>
+
+<script>
+document.querySelectorAll('.swr .sw').forEach(s => {
+  s.addEventListener('click', () => {
+    const c = s.getAttribute('data-h') || s.style.background;
+    navigator.clipboard?.writeText(c.match(/#[0-9a-fA-F]{6,8}/)?.[0] || c).catch(()=>{});
+  });
+});
+</script>
+
+</body>
+</html>

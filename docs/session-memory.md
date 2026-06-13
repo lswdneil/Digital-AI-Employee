@@ -1,14 +1,14 @@
 # 1号员工 — Session Memory
 
-**日期**: 2026-06-11  
+**日期**: 2026-06-12  
 **状态**: Phase 0-5 全部完成 ✅ | 微信 Bridge 完整实现 ✅ | Multi-Agent SDK 集成 ✅  
-**子模块路径**: `src/AionUi` (分支 `fix/employee1-wechat-bridge`)  
+**子模块路径**: `src/specai` (分支 `fix/employee1-wechat-bridge`)  
 **Pi SDK**: `src/pi` origin/main  
 **测试基线**: `npx vitest run` → 1154 passed, 0 failed ✅
 
 ---
 
-## 微信 Bridge 实现状态 (2026-06-11)
+## 微信 Bridge 实现状态 (2026-06-12)
 
 DeepSeek-GUI 的微信接入功能已完整复刻到 1号员工，**微信消息收发已验证通过** ✅
 
@@ -74,7 +74,7 @@ DeepSeek-GUI 的微信接入功能已完整复刻到 1号员工，**微信消息
 - **npm scripts**: `test:eval` / `test:eval:ci`
 - **覆盖率门禁已启用**: thresholds (statements:14, branches:11, functions:12, lines:15)
 - **CI 配置已写入**: `.github/workflows/test.yml` (windows-latest, vitest + coverage + eval)
-- **Husky pre-commit 已配置**: `src/AionUi/.husky/pre-commit`, `vitest run --changed` + oxlint
+- **Husky pre-commit 已配置**: `src/specai/.husky/pre-commit`, `vitest run --changed` + oxlint
 - **全量测试基线**: 123 files passed, 1154 tests passed, 0 failed ✅
 
 ### Bug 修复
@@ -142,7 +142,7 @@ node_modules/.bin/vitest run tests/unit/employee1/server.test.ts
 ### 其他已修复 (2026-06-09)
 - `ERR_PACKAGE_PATH_NOT_EXPORTED` (tsx + Pi SDK) — 128 个 npm 包 exports 补 `default` |
 
-## 本次会话 (2026-06-09 ~ 2026-06-11) — 微信Bridge完整化 + Multi-Agent + 侧栏重构
+## 本次会话 (2026-06-09 ~ 2026-06-12) — 微信Bridge完整化 + Multi-Agent + 侧栏重构
 
 ### 微信 Bridge — 完整闭环 (15+ 提交)
 
@@ -246,3 +246,15 @@ node_modules/.bin/vitest run tests/unit/employee1/server.test.ts
 新对话中输入：
 
 > **进入项目 `C:\Users\wd_al\workspace.neil\opc-employee-1-v3`，读取 `docs/session-memory.md`，恢复上下文**
+
+---
+
+## 本次会话 (2026-06-12) — 品牌替换：specai → specai
+
+完成全项目品牌替换，git submodule 路径 src/specai → src/specai
+npm 包名 @aionui/* → @specai/*，构建输出名 specai → specai
+源码品牌字符串/CSS class/storage keys/env vars/log prefixes 全部替换
+.aionui/ 目录 → .specai/，aionui-web → specai-web
+资源文件重命名，外层仓库 CLI/CI/文档引用同步更新
+refer/ 下 4 个旧子模块引用从 git index 清除
+---

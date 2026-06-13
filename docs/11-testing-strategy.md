@@ -33,7 +33,7 @@
 
 | 层 | 覆盖范围 | 运行时间 | 状态 |
 |----|---------|---------|------|
-| L0: Lint + TypeCheck | 全部 TS/TSX 文件 | ~30s | ✅ AionUi 已有 `bun run lint` `bunx tsc --noEmit` |
+| L0: Lint + TypeCheck | 全部 TS/TSX 文件 | ~30s | ✅ specai 已有 `bun run lint` `bunx tsc --noEmit` |
 | L1: Unit Test | 全部 Employee1 模块（mock Pi SDK） | ~1s | ✅ 162 测试，12 文件 |
 | L2: Contract Test | server.ts REST API 响应格式一致性 | ~0.5s | ✅ **server.test.ts ✅ （Windows 通过 mock 运行）** |
 | L3: E2E | Electron 窗口 + 核心对话流程 | ~2min | ⏳ 待实现（高成本，建议 Phase 3） |
@@ -136,7 +136,7 @@ Phase 1 测试使用了 **内联副本**（把被测试逻辑复制进测试文�
 `acpx` 的 sessions 是 **cwd 作用域**的——从哪个目录创建 session，就只能从哪个目录使用。需要在项目目录下创建和运行 acpx 命令：
 
 ```bash
-cd "C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\AionUi"
+cd "C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\specai"
 acpx opencode sessions new --name oc-e1-t1
 acpx opencode -s oc-e1-t1 -f prompt.txt
 ```
@@ -158,18 +158,18 @@ name: Employee #1 CI
 on:
   push:
     paths:
-      - 'src/AionUi/packages/desktop/src/process/services/employee1/**'
-      - 'src/AionUi/tests/unit/employee1/**'
+      - 'src/specai/packages/desktop/src/process/services/employee1/**'
+      - 'src/specai/tests/unit/employee1/**'
   pull_request:
     paths:
-      - 'src/AionUi/packages/desktop/src/process/services/employee1/**'
+      - 'src/specai/packages/desktop/src/process/services/employee1/**'
 
 jobs:
   unit:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: src/AionUi
+        working-directory: src/specai
     steps:
       - uses: actions/checkout@v4
         with:

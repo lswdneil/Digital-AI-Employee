@@ -1,0 +1,76 @@
+Fix 2 syntax errors in `packages/desktop/src/process/services/database/migrations.ts` that break `npm run dev` (electron-vite/esbuild build).
+
+## Problem
+
+The file has 27 migration objects (`const migration_v1` through `const migration_v27`), each of type `IMigration`. Two of them are missing their closing `};`:
+
+### Fix 1: migration_v14 — missing object close (line ~703-710)
+
+Current:
+```
+    console.log('[Migration v14] Rolled back: Removed dingtalk and channel_chat_id');
+  },
+
+
+/**
+ * All migrations in order
+ */
+/**
+ * Migration v14 -> v15: ...
+```
+
+**Fix:** Add `},` after the `  },` line (close down:) to close v14's object. Then remove the orphaned `/** All migrations in order */` comment block (3 lines). Result:
+
+```
+    console.log('[Migration v14] Rolled back: Removed dingtalk and channel_chat_id');
+  },
+},
+
+/**
+ * Migration v14 -> v15: ...
+```
+
+### Fix 2: migration_v26 — missing object close (line ~1215-1218)
+
+Current:
+```
+    db.exec('DROP TABLE IF EXISTS acp_session');
+    console.log('[Migration v26] Rolled back: Removed acp_session table');
+  },
+
+const migration_v27: IMigration = {
+```
+
+**Fix:** Add `};` after the `  },` line. Result:
+
+```
+    db.exec('DROP TABLE IF EXISTS acp_session');
+    console.log('[Migration v26] Rolled back: Removed acp_session table');
+  },
+};
+
+const migration_v27: IMigration = {
+```
+
+### Fix 3: remove orphaned `};` after v27 (line ~1243-1245)
+
+After Fix 1 and 2, check for an orphaned `};` line that was the old implicit close for v14. It should be removed:
+
+```
+  },
+};
+
+- };
+```
+
+## Verification
+
+After both fixes:
+- `npx tsc --noEmit --project tsconfig.json` should show NO errors in `migrations.ts`
+- `npm run dev` should pass the main process esbuild transform for `migrations.ts`
+
+## Rules
+- Touch ONLY the lines described above
+- Do NOT change any other migration definitions, SQL, or logic
+- Preserve all blank lines for readability
+- Match existing style (spaces not tabs, CRLF line endings)

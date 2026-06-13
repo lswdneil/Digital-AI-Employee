@@ -1,0 +1,114 @@
+name: Test Gate
+
+on:
+  push:
+    branches: [master, develop, feature/*]
+  pull_request:
+    branches: [master, develop]
+
+env:
+  CI: true
+  NODE_OPTIONS: --no-warnings
+
+jobs:
+  lint:
+    name: Lint Check
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: src/specai
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: src/specai/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Run oxlint
+        run: npx oxlint
+        continue-on-error: true
+
+  unit-tests:
+    name: Unit & Integration Tests
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: src/specai
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: src/specai/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Run vitest
+        run: |
+          if ("${{ github.event_name }}" -eq "pull_request") {
+            npx vitest run --reporter=verbose
+          } else {
+            npx vitest run --changed --reporter=verbose
+          }
+
+      - name: Coverage report
+        run: npx vitest run --coverage
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report
+          path: src/specai/coverage/
+          retention-days: 14
+
+  eval-tests:
+    name: Agent Capability Eval
+    runs-on: windows-latest
+    timeout-minutes: 30
+    needs: [unit-tests]
+    if: ${{ vars.RUN_EVAL_TESTS == 'true' || github.event_name == 'workflow_dispatch' }}
+    defaults:
+      run:
+        working-directory: src/specai
+    env:
+      DEEPSEEK_KEY: ${{ secrets.DEEPSEEK_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: src/specai/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Run Eval tests
+        run: npx vitest run --project eval --reporter=verbose
+        continue-on-error: true
+
+      - name: Upload eval report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-report
+          path: src/specai/eval-results.json
+          retention-days: 7

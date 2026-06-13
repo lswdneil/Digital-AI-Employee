@@ -2,7 +2,7 @@
 
 ## 背景
 
-AionUi 原生的 Settings UI 和 WebUI 已经存在，它们通过 HTTP 连接 backend（Employee #1 server）。目前 Employee #1 server 有 14 个 stub 路由，Settings 页面能打开但 CRUD 操作会 404。
+specai 原生的 Settings UI 和 WebUI 已经存在，它们通过 HTTP 连接 backend（Employee #1 server）。目前 Employee #1 server 有 14 个 stub 路由，Settings 页面能打开但 CRUD 操作会 404。
 
 ## 需要实现的 API 路由
 

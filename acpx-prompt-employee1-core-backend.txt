@@ -1,0 +1,191 @@
+# ARCHITECTURE CHANGE: Employee #1 as Sole Backend (Replace aioncore)
+
+## Summary
+
+Remove all aioncore dependencies. Employee #1 (Pi SDK agent) is the sole backend for
+both Desktop (Electron) and WebUI modes. No fallback, no try-catch for aioncore.
+
+---
+
+## File 1: server.ts — Add static file serving for WebUI mode
+
+**File**: `packages/desktop/src/process/services/employee1/server.ts`
+
+### Change 1a: Extend startEmployee1Server options
+
+Add optional `options.staticDir` parameter to serve built frontend files.
+
+```typescript
+export interface Employee1ServerOptions {
+  staticDir?: string;  // Path to built frontend (out/renderer)
+}
+
+export async function startEmployee1Server(
+  agentService: Employee1AgentService,
+  userStore?: UserStore,
+  options?: Employee1ServerOptions
+): Promise<{ port: number; close: () => Promise<void> }> {
+```
+
+### Change 1b: Add static file handler
+
+In the HTTP createServer callback, BEFORE the main if-return chain, add:
+
+```typescript
+// Serve frontend static files when in WebUI/standalone mode
+if (options?.staticDir) {
+  const staticPath = path.join(options.staticDir, pathname === '/' ? 'index.html' : pathname.slice(1));
+  // Security: prevent directory traversal
+  const resolved = path.resolve(staticPath);
+  if (resolved.startsWith(path.resolve(options.staticDir))) {
+    try {
+      const content = fs.readFileSync(resolved);
+      const ext = path.extname(resolved).toLowerCase();
+      const mime = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json', '.woff2': 'font/woff2' };
+      res.writeHead(200, { 'Content-Type': mime[ext as keyof typeof mime] || 'application/octet-stream' });
+      res.end(content);
+      return;
+    } catch {
+      // fall through to API handler
+    }
+  }
+}
+```
+
+Important: Place this BEFORE the main if-return chain so static files are served
+before API routes are checked.
+
+---
+
+## File 2: scripts/employee1-webui.ts — NEW file (WebUI entry point)
+
+**File**: `scripts/employee1-webui.ts` (NEW)
+
+Create a standalone web entry point that starts Employee #1 server and serves
+the frontend. Modeled after `scripts/webui.ts` but WITHOUT aioncore or web-host.
+
+```typescript
+#!/usr/bin/env bun
+/**
+ * Employee #1 WebUI — standalone web server with Pi SDK backend.
+ * No aioncore dependency. Employee #1 is the sole backend.
+ */
+
+import { startEmployee1Server } from '../packages/desktop/src/process/services/employee1/server';
+import { Employee1AgentService } from '../packages/desktop/src/process/services/employee1/agent-service';
+import { UserStore } from '../packages/desktop/src/process/services/employee1/auth';
+import * as path from 'path';
+import * as fs from 'fs';
+import * as os from 'os';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const repoRoot = path.resolve(path.dirname(__filename), '..');
+
+async function main() {
+  // Determine static directory (built frontend)
+  const staticDir = path.join(repoRoot, 'out', 'renderer');
+  if (!fs.existsSync(path.join(staticDir, 'index.html'))) {
+    console.error('Frontend not built. Run "bun run package" first.');
+    console.error('Or use --no-build for dev mode (Vite dev server on port 5173).');
+    process.exit(1);
+  }
+
+  // Initialize Employee #1 services
+  const agentService = new Employee1AgentService();
+  const userStore = new UserStore();
+
+  // Start Employee #1 server with static file serving
+  const server = await startEmployee1Server(agentService, userStore, { staticDir });
+
+  const webPort = 25809; // same as webui default
+  console.log('Employee #1 WebUI started');
+  console.log(`  Local  : http://localhost:${webPort}`);
+  console.log('  Backend: Employee #1 (Pi SDK)');
+  console.log('');
+  console.log('Press Ctrl+C to stop.');
+
+  // Handle shutdown
+  const shutdown = async () => {
+    await server.close();
+    process.exit(0);
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+}
+
+main().catch(err => {
+  console.error('Failed to start Employee #1 WebUI:', err);
+  process.exit(1);
+});
+```
+
+Add to package.json scripts:
+```json
+"employee1-webui": "bun run scripts/employee1-webui.ts"
+```
+
+---
+
+## File 3: packages/desktop/src/index.ts — Remove aioncore startup for Desktop
+
+### Change 3a: Remove aioncore startup attempt
+
+Replace the `startBackendOrExit` block with direct Employee #1 server start.
+The section around lines ~550-620 that calls `startBackendOrExit` should be
+replaced with:
+
+```typescript
+// Directly start Employee #1 — no aioncore dependency
+try {
+  const { getAgentService } = await import('./process/bridge/employee1Bridge');
+  const e1AgentService = getAgentService();
+  const userStore = new UserStore();
+  const server = await startEmployee1Server(e1AgentService, userStore);
+  (globalThis as typeof globalThis & { __backendPort?: number }).__backendPort = server.port;
+  console.log('[specai] Employee #1 server started on port', server.port);
+  markBackendReady(server.port, 'employee1');
+} catch (e1Error) {
+  console.error('[specai] Failed to start Employee #1 server:', e1Error);
+  (globalThis as typeof globalThis & { __backendPort?: number }).__backendPort = 0;
+}
+```
+
+Remove the entire `startBackendOrExit` call, `backendStartup.ok` check,
+`console.warn('[specai] aioncore not available...')` message (line ~598),
+and the `onHealthTimeout` / `onPendingExit` / `onReady` callbacks for aioncore.
+
+### Change 3b: Import startEmployee1Server
+
+Ensure the import is at the top of the file:
+```typescript
+import { startEmployee1Server } from './process/services/employee1/server';
+```
+
+---
+
+## File 4: package.json — Add employee1-webui script
+
+**File**: `package.json`
+
+Add:
+```json
+"employee1-webui": "bun run scripts/employee1-webui.ts",
+```
+
+---
+
+## Implementation Order
+
+1. server.ts — Add `staticDir` option and static file handler
+2. scripts/employee1-webui.ts — Create new WebUI entry point
+3. packages/desktop/src/index.ts — Remove aioncore startup
+4. package.json — Add script
+
+## Rules
+
+- Touch ONLY the lines described
+- Do NOT remove existing webui.ts (keep it for reference)
+- Employee #1 should NEVER reference aioncore or fallback logic
+- Preserve all existing Employee #1 functionality
+- LSP must pass with zero new errors

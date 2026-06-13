@@ -33,7 +33,7 @@
 ## 测试脚本
 
 ```bash
-cd src/AionUi
+cd src/specai
 npx tsx tests/employee1-acp-verification.ts
 ```
 

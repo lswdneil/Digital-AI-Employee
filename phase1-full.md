@@ -1,6 +1,6 @@
 ## Phase 1: Multi-LLM Provider Pool + Session Persistence for Employee #1
 
-Implement two core features in the Employee #1 service. All paths relative to project root: C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\AionUi
+Implement two core features in the Employee #1 service. All paths relative to project root: C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\specai
 
 ### Coding Rules (from CLAUDE.md)
 1. Think before coding - state assumptions, surface tradeoffs

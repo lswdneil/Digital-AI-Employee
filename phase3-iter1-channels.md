@@ -407,6 +407,6 @@ MODIFY: `packages/desktop/src/process/bridge/employee1Bridge.ts`
 
 ### Verification
 ```
-cd src/AionUi && bunx tsc --noEmit
+cd src/specai && bunx tsc --noEmit
 ```
 Must pass with zero errors.

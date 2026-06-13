@@ -101,13 +101,13 @@ layers (Agent Core, Orchestration, Evolution), all running in the Electron main 
 
 | Component | Responsibility | Source | Key Files |
 |-----------|---------------|--------|-----------|
-| Electron Renderer | User interface rendering | AionUi | `packages/desktop/src/renderer/` |
-| Main Process | Process lifecycle, IPC, DB | AionUi | `packages/desktop/src/index.ts` |
-| Adapter Bridge | Bidirectional IPC (renderer↔main) | AionUi | `packages/desktop/src/common/adapter/` |
-| WebSocket Server | Remote access from browser | AionUi | `packages/web-host/src/` |
-| Channel Plugins | Telegram/Lark/DingTalk etc. | AionUi | `packages/desktop/src/renderer/services/channel` (note: nanobot channels as reference) |
-| Database | SQLite for sessions, config, memory | AionUi | `packages/desktop/src/process/services/database/` |
-| Cron | Scheduled task execution | AionUi | `packages/desktop/src/renderer/pages/cron/` |
+| Electron Renderer | User interface rendering | specai | `packages/desktop/src/renderer/` |
+| Main Process | Process lifecycle, IPC, DB | specai | `packages/desktop/src/index.ts` |
+| Adapter Bridge | Bidirectional IPC (renderer↔main) | specai | `packages/desktop/src/common/adapter/` |
+| WebSocket Server | Remote access from browser | specai | `packages/web-host/src/` |
+| Channel Plugins | Telegram/Lark/DingTalk etc. | specai | `packages/desktop/src/renderer/services/channel` (note: nanobot channels as reference) |
+| Database | SQLite for sessions, config, memory | specai | `packages/desktop/src/process/services/database/` |
+| Cron | Scheduled task execution | specai | `packages/desktop/src/renderer/pages/cron/` |
 
 ### Agent Core Layer
 
@@ -239,14 +239,14 @@ when needed for specialized tasks.
 
 | Area | Choice | Alternative | Rationale |
 |------|--------|-------------|-----------|
-| Desktop Shell | Electron 33 | Tauri | AionUi already uses Electron, migration cost too high |
+| Desktop Shell | Electron 33 | Tauri | specai already uses Electron, migration cost too high |
 | Agent SDK | @earendil-works/pi-coding-agent | Custom build | Published on npm, battle-tested, open source |
 | LLM Interface | @earendil-works/pi-ai | litellm | Same publisher as agent SDK, unified interface |
-| UI | React 18 + UnoCSS | Vue/Svelte | AionUi existing stack |
+| UI | React 18 + UnoCSS | Vue/Svelte | specai existing stack |
 | Database | better-sqlite3 (SQLite) | PostgreSQL | Zero-config, embedded, file-based |
 | Build | Bun + electron-vite | npm/pnpm | Speed, monorepo native |
-| State Mgmt | React hooks + SWR | Redux/Zustand | AionUi existing stack |
-| i18n | Custom (AionUi) | react-i18next | Existing infrastructure |
+| State Mgmt | React hooks + SWR | Redux/Zustand | specai existing stack |
+| i18n | Custom (specai) | react-i18next | Existing infrastructure |
 | CI/CD | GitHub Actions | — | Standard, free for OSS |
 
 ## 6. Error Handling Strategy

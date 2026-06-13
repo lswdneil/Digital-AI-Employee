@@ -1,0 +1,35 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+# ======================================================
+# OPC Employee #1 — Pre-commit Verification
+# ======================================================
+
+echo "🔍 Running pre-commit checks..."
+
+# 1. 运行本次变更文件的测试（秒级）
+echo "▶ Running vitest (changed files only)..."
+cd src/AionUi
+npx vitest run --changed --reporter=verbose
+if [ $? -ne 0 ]; then
+  echo "❌ Tests failed. Fix before committing."
+  exit 1
+fi
+
+# 2. 代码风格检查
+echo "▶ Running oxlint..."
+npx oxlint
+if [ $? -ne 0 ]; then
+  echo "❌ Lint errors found. Fix before committing."
+  exit 1
+fi
+
+# 3. 格式检查
+echo "▶ Running format check..."
+npx oxfmt --check
+if [ $? -ne 0 ]; then
+  echo "❌ Format errors found. Run 'npm run format' to fix."
+  exit 1
+fi
+
+echo "✅ All pre-commit checks passed."

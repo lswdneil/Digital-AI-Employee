@@ -80,7 +80,7 @@ executeTask("Refactor auth...")
 
 ### Linux CI（推荐）
 ```bash
-cd src/AionUi
+cd src/specai
 bun vitest run tests/unit/employee1/e2e-orchestration.test.ts
 ```
 需要设置 `OPENAI_API_KEY` 环境变量（GitHub Secrets 中已配置）

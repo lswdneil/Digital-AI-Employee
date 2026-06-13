@@ -1,15 +1,15 @@
-# 03 — Platform Layer Design (AionUi Integration)
+# 03 — Platform Layer Design (specai Integration)
 
 **Version**: 0.1.0  
 **Preceding**: Agent Core → Orchestration  
-**Reference Project**: `refer/AionUi/` (iOfficeAI/AionUi)
+**Reference Project**: `refer/specai/` (iOfficeAI/specai)
 
 ---
 
 ## 1. Design Principle
 
-> AionUi is the body, senses, and social interface for Employee #1.
-> We keep AionUi's proven architecture (Electron, IPC bridge, WebUI, channels)
+> specai is the body, senses, and social interface for Employee #1.
+> We keep specai's proven architecture (Electron, IPC bridge, WebUI, channels)
 > but **replace its `aionrs` agent with the Pi SDK** as the native agent core.
 
 ## 2. What We Keep vs. Replace
@@ -127,7 +127,7 @@ Agent events are forwarded through the existing adapter bridge:
 ```typescript
 // In Employee1AgentService.setupEventForwarding()
 this.session!.subscribe((event) => {
-  // Use existing AionUi adapter broadcast
+  // Use existing specai adapter broadcast
   bridge.emit('e1:event', event)
 })
 ```
@@ -144,7 +144,7 @@ ipcBridge.on('e1:event', (event: AgentEvent) => {
 
 ## 5. WebUI Integration
 
-The existing AionUi web-host (`packages/web-host/src/index.ts`) provides:
+The existing specai web-host (`packages/web-host/src/index.ts`) provides:
 
 - Static file serving (UI assets)
 - WebSocket server (real-time updates)
@@ -167,7 +167,7 @@ server.post('/api/e1/prompt', async (req, res) => {
 
 ## 6. Channel Integration
 
-AionUi's channel plugins work by connecting through the backend API.
+specai's channel plugins work by connecting through the backend API.
 Employee #1 exposes agent capabilities directly to the channel manager:
 
 ```typescript
@@ -182,7 +182,7 @@ No backend API layer needed — channels call the agent service directly in-proc
 
 ## 7. Modified Source Files Summary
 
-| File in AionUi | Modification |
+| File in specai | Modification |
 |----------------|-------------|
 | `src/common/types/agent/detectedAgent.ts` | Add `'employee1'` to kind union |
 | `src/common/types/agent/agentModes.ts` | Add `employee1` mode config |

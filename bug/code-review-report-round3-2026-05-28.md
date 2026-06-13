@@ -6,7 +6,7 @@
 | **报告日期** | 2026-05-28 |
 | **审核轮次** | 第 3 轮 |
 | **审核分支** | `master` |
-| **项目版本** | AionUi v2.1.5 / Pi SDK v0.76.0 |
+| **项目版本** | specai v2.1.5 / Pi SDK v0.76.0 |
 | **审核范围** | 全部已实现代码（含新增 channels/ 和 orchestration/） |
 | **审核人** | AI Code Review Agent |
 

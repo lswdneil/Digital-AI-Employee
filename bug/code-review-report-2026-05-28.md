@@ -6,7 +6,7 @@
 | **报告日期** | 2026-05-28 |
 | **审核分支** | `master` |
 | **审核 Commit** | `a5210d7` (2026-05-26 02:52 +0800, by Sisyphus) |
-| **项目版本** | AionUi v2.1.5 / Pi SDK v0.76.0 |
+| **项目版本** | specai v2.1.5 / Pi SDK v0.76.0 |
 | **审核范围** | 已实现的 Phase 0~Phase 1 代码 |
 | **审核人** | AI Code Review Agent |
 
@@ -424,9 +424,9 @@ const settingsStore: Record<string, any> = {};
 ```
 
 - 应用重启后所有对话丢失
-- AionUi 已有完整的 SQLite 数据库层（`database/` 目录 + `better-sqlite3`）
+- specai 已有完整的 SQLite 数据库层（`database/` 目录 + `better-sqlite3`）
 - 应当复用 `IConversationRepository` 等现有接口
-- 或者，`server.ts` 的职责应定位为"临时开发/调试工具"，在正式产品中由 AionUi 的 `web-host` 包取代
+- 或者，`server.ts` 的职责应定位为"临时开发/调试工具"，在正式产品中由 specai 的 `web-host` 包取代
 
 **建议**：要么移除 `server.ts` 的内存存储并用 SQLite 替代，要么明确标记为开发调试工具。
 
@@ -533,7 +533,7 @@ PRD 和设计文档明确要求"Multi-provider LLM pool with key rotation"，但
 
 ## 11. 附录：受影响的文件清单
 
-| 文件路径（相对于 `src/AionUi/packages/desktop/src/`） | 涉 BUG 编号 | 行数 |
+| 文件路径（相对于 `src/specai/packages/desktop/src/`） | 涉 BUG 编号 | 行数 |
 |---------|-----------|------|
 | `index.ts` | BUG-01 | 575 |
 | `process/bridge/employee1Bridge.ts` | BUG-01, BUG-06 | 54 |

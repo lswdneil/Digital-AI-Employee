@@ -1350,7 +1350,7 @@ test.describe('Employee #1 Full Lifecycle', () => {
 
   test('应用正常启动并显示窗口', async () => {
     const title = await window.title();
-    expect(title).toContain('AionUi');
+    expect(title).toContain('specai');
   });
 
   test('Employee #1 被列为可用代理', async () => {
@@ -1407,20 +1407,20 @@ name: Employee #1 Tests
 on:
   push:
     paths:
-      - 'src/AionUi/packages/desktop/src/process/services/employee1/**'
+      - 'src/specai/packages/desktop/src/process/services/employee1/**'
       - 'src/pi/**'
-      - 'src/AionUi/package.json'
+      - 'src/specai/package.json'
       - 'tests/employee1/**'
   pull_request:
     paths:
-      - 'src/AionUi/packages/desktop/src/process/services/employee1/**'
+      - 'src/specai/packages/desktop/src/process/services/employee1/**'
 
 jobs:
   unit-and-integration:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: src/AionUi
+        working-directory: src/specai
 
     steps:
       - uses: actions/checkout@v4
@@ -1450,7 +1450,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: src/AionUi
+        working-directory: src/specai
 
     steps:
       - uses: actions/checkout@v4

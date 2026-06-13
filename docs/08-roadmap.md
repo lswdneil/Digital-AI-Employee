@@ -42,9 +42,9 @@ and get an AI response. Basic tools (read/write/edit/bash) work.
 
 | Risk | Mitigation |
 |------|-----------|
-| Pi SDK has Node.js version incompatibility | Pin Node 22+ via AionUi's engine requirement |
+| Pi SDK has Node.js version incompatibility | Pin Node 22+ via specai's engine requirement |
 | npm dependency resolve breaks | Use `bun.lock` + workspace isolation |
-| IPC payload size for streaming | Use the 50 MB guard already in AionUi adapter |
+| IPC payload size for streaming | Use the 50 MB guard already in specai adapter |
 
 ## Phase 1: Platform Integration (Weeks 3-4)
 
@@ -143,4 +143,4 @@ Cron jobs run on schedule.
 | **Customer support** | Auto-respond to customer emails |
 | **Training mode** | Human teaches Employee #1 new skills interactively |
 | **Plugin marketplace** | Community skills registry (like ClawHub for OpenClaw) |
-| **Desktop pet** | Visual companion with idle animations (from AionUi pet system) |
+| **Desktop pet** | Visual companion with idle animations (from specai pet system) |

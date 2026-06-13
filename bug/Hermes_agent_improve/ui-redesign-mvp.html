@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Employee #1 — UI Redesign MVP · 3 大方向</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter','Microsoft YaHei',system-ui,sans-serif;background:#08090a;color:#d0d6e0;padding:32px 40px}
+h1{font-size:28px;font-weight:700;color:#f7f8f8;letter-spacing:-0.5px;display:flex;align-items:center;gap:12px}
+h1 span{font-size:12px;font-weight:400;color:#62666d;background:rgba(255,255,255,0.04);padding:2px 10px;border-radius:20px}
+.sub{color:#8a8f98;font-size:13px;margin:6px 0 32px}
+.toolbar{display:flex;gap:12px;margin-bottom:28px;align-items:center;flex-wrap:wrap}
+.toggle-btn{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);color:#d0d6e0;padding:5px 14px;border-radius:6px;cursor:pointer;font-size:12px;transition:all .12s}
+.toggle-btn:hover{background:rgba(255,255,255,0.1);color:#f7f8f8}
+.toggle-btn.active{background:#3A6EA5;border-color:#3A6EA5;color:#fff}
+
+/* ==========================================================
+   DIRECTION CARDS — each card = one complete design direction
+   ========================================================== */
+.direction-grid{display:flex;flex-direction:column;gap:40px}
+.direction{background:#0f1011;border-radius:12px;border:1px solid rgba(255,255,255,0.06);overflow:hidden}
+.direction-header{padding:20px 24px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;align-items:flex-start}
+.direction-header h2{font-size:20px;font-weight:700;color:#f7f8f8;letter-spacing:-0.3px}
+.direction-header h2 small{font-size:12px;font-weight:400;color:#62666d;margin-left:8px}
+.direction-tag{font-size:10px;padding:3px 10px;border-radius:20px;font-weight:500;letter-spacing:0.3px}
+.direction-body{padding:24px}
+
+/* Design System Summary */
+.ds-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+.ds-card{background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);border-radius:8px;padding:16px}
+.ds-card h3{font-size:11px;font-weight:600;color:#62666d;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px}
+.palette{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.palette .swatch{width:28px;height:28px;border-radius:6px;border:1px solid rgba(255,255,255,0.06);position:relative;cursor:pointer}
+.palette .swatch:hover::after{content:attr(data-label);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:#000;color:#f7f8f8;font-size:9px;padding:2px 6px;border-radius:3px;white-space:nowrap;z-index:10}
+.token-list{display:grid;grid-template-columns:1fr 1fr;gap:3px;font-size:11px}
+.token-list .token{color:#8a8f98;font-family:monospace}
+.token-list .value{color:#d0d6e0;font-family:monospace}
+
+/* ==========================================================
+   APP MOCKUP — layout preview of each direction
+   ========================================================== */
+.mockup{display:flex;height:480px;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,0.06);margin-top:16px;position:relative}
+
+/* SIDEBAR */
+.mockup-sidebar{width:56px;display:flex;flex-direction:column;align-items:center;padding:12px 0;flex-shrink:0}
+.mockup-sidebar .logo{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;margin-bottom:12px}
+.mockup-sidebar .nav-item{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:2px;cursor:pointer;font-size:14px;transition:all .1s}
+.mockup-sidebar .nav-item.active{position:relative}
+.mockup-sidebar .nav-item.bottom{margin-top:auto}
+
+/* MAIN PANEL */
+.mockup-main{flex:1;display:flex;flex-direction:column;min-width:0}
+.mockup-topbar{height:44px;display:flex;align-items:center;padding:0 16px;flex-shrink:0;gap:8px}
+.mockup-topbar .bread{font-size:12px;font-weight:500;display:flex;align-items:center;gap:4px}
+.mockup-topbar .bread span{opacity:0.5}
+.mockup-topbar .actions{margin-left:auto;display:flex;gap:6px}
+
+/* CHAT AREA */
+.mockup-chat{flex:1;padding:16px;overflow:hidden;display:flex;flex-direction:column;gap:10px}
+.msg{display:flex;gap:10px;max-width:85%}
+.msg.assistant{align-self:flex-start}
+.msg.user{align-self:flex-end;flex-direction:row-reverse}
+.msg-avatar{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0}
+.msg-bubble{padding:8px 12px;border-radius:8px;font-size:12px;line-height:1.5;max-width:360px}
+.msg-bubble .msg-name{font-size:10px;font-weight:600;margin-bottom:4px}
+.msg-bubble p{margin-bottom:4px}
+.msg-bubble code{font-size:11px;padding:1px 4px;border-radius:3px}
+.msg-bubble .code-block{margin:6px 0;padding:8px 10px;border-radius:6px;font-size:11px;font-family:monospace;line-height:1.4;overflow-x:auto}
+
+/* INPUT BAR */
+.mockup-input{display:flex;align-items:center;gap:8px;padding:10px 16px;margin:0 12px 12px;border-radius:8px;flex-shrink:0}
+.mockup-input .input-field{flex:1;height:32px;border:none;background:transparent;color:inherit;font-size:12px;outline:none;font-family:inherit}
+.mockup-input .input-field::placeholder{color:inherit;opacity:0.4}
+.mockup-input .input-btn{width:28px;height:28px;border-radius:6px;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;transition:all .1s;background:transparent}
+
+/* SIDE PANEL */
+.mockup-panel{width:220px;flex-shrink:0;display:flex;flex-direction:column;padding:12px}
+.mockup-panel .section-title{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;opacity:0.4;margin-bottom:8px;margin-top:12px}
+.mockup-panel .section-title:first-child{margin-top:0}
+.mockup-panel .panel-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:12px;margin-bottom:2px}
+.mockup-panel .panel-item .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.mockup-panel .panel-item .time{font-size:10px;margin-left:auto;opacity:0.4}
+
+/* Design Principles */
+.principles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.principles .principle{padding:8px 10px;border-radius:6px;font-size:11px;line-height:1.4}
+
+/* ==========================================================
+   DIRECTION 1: LINEAR REFINED
+   ========================================================== */
+.d1 .direction-tag{background:rgba(94,106,210,0.15);color:#828fff}
+.d1 .mockup-sidebar{background:#08090a}
+.d1 .mockup-sidebar .logo{background:linear-gradient(135deg,#5e6ad2,#7170ff);color:#fff}
+.d1 .mockup-sidebar .nav-item{color:#5a5a5a}
+.d1 .mockup-sidebar .nav-item:hover{background:rgba(255,255,255,0.05);color:#d0d6e0}
+.d1 .mockup-sidebar .nav-item.active{background:#141516;color:#f7f8f8}
+.d1 .mockup-main{background:#0f1011}
+.d1 .mockup-topbar{background:#0c0d0e;border-bottom:1px solid rgba(255,255,255,0.04);color:#8a8f98;font-size:12px}
+.d1 .mockup-topbar .bread{color:#8a8f98}
+.d1 .mockup-topbar .bread strong{color:#f7f8f8;font-weight:500}
+.d1 .msg-avatar{background:#141516;color:#5e6ad2;border:1px solid rgba(94,106,210,0.15)}
+.d1 .msg-bubble{background:#141516;border:1px solid rgba(255,255,255,0.04);color:#d0d6e0}
+.d1 .msg.user .msg-bubble{background:#5e6ad2;border-color:#5e6ad2;color:#fff}
+.d1 .msg.user .msg-avatar{background:rgba(94,106,210,0.15);color:#828fff;border:1px solid rgba(94,106,210,0.15)}
+.d1 .msg-bubble code{background:rgba(255,255,255,0.05);color:#e5e6eb}
+.d1 .msg-bubble .code-block{background:#08090a;border:1px solid rgba(255,255,255,0.04);color:#e5e6eb}
+.d1 .msg-bubble .msg-name{color:#828fff}
+.d1 .mockup-input{background:#141516;border:1px solid rgba(255,255,255,0.04)}
+.d1 .mockup-input .input-field::placeholder{color:#5a5a5a}
+.d1 .mockup-input .input-btn{color:#5a5a5a}
+.d1 .mockup-input .input-btn.send{background:#5e6ad2;color:#fff}
+.d1 .mockup-panel{background:#0c0d0e;border-left:1px solid rgba(255,255,255,0.04)}
+.d1 .mockup-panel .panel-item:hover{background:rgba(255,255,255,0.04)}
+.d1 .mockup-panel .dot.green{background:#2ECC71}
+.d1 .mockup-panel .dot.blue{background:#5e6ad2}
+.d1 .mockup-panel .dot.gray{background:#5a5a5a}
+.d1 .principles .principle{border-left:2px solid #5e6ad2;background:rgba(94,106,210,0.05);color:#b0b6c0}
+
+/* ==========================================================
+   DIRECTION 2: INDUSTRIAL EDGE
+   ========================================================== */
+.d2 .direction-tag{background:rgba(230,126,34,0.15);color:#e67e22}
+.d2 .mockup-sidebar{background:#050505;border-right:1px solid rgba(255,255,255,0.04)}
+.d2 .mockup-sidebar .logo{background:linear-gradient(135deg,#e67e22,#f39c12);color:#000;font-size:16px}
+.d2 .mockup-sidebar .nav-item{color:#4a4a4a}
+.d2 .mockup-sidebar .nav-item:hover{background:rgba(230,126,34,0.08);color:#e67e22}
+.d2 .mockup-sidebar .nav-item.active{background:rgba(230,126,34,0.12);color:#e67e22}
+.d2 .mockup-main{background:#0a0a0a}
+.d2 .mockup-topbar{background:#080808;border-bottom:1px solid rgba(255,255,255,0.05);color:#7a7a7a}
+.d2 .mockup-topbar .bread{color:#7a7a7a}
+.d2 .mockup-topbar .bread strong{color:#e8e8e8;font-weight:600}
+.d2 .msg-avatar{background:#111;color:#f39c12;border:1px solid rgba(230,126,34,0.15)}
+.d2 .msg-bubble{background:#111;border:1px solid rgba(255,255,255,0.06);color:#d0d0d0}
+.d2 .msg.user .msg-bubble{background:linear-gradient(135deg,#e67e22,#d35400);border-color:#e67e22;color:#fff}
+.d2 .msg.user .msg-avatar{background:rgba(230,126,34,0.12);color:#f39c12;border:1px solid rgba(230,126,34,0.15)}
+.d2 .msg-bubble code{background:rgba(255,255,255,0.04);color:#e0e0e0}
+.d2 .msg-bubble .code-block{background:#050505;border:1px solid rgba(255,255,255,0.05);color:#d0d0d0}
+.d2 .msg-bubble .msg-name{color:#f39c12}
+.d2 .mockup-input{background:#111;border:1px solid rgba(255,255,255,0.06)}
+.d2 .mockup-input .input-field::placeholder{color:#4a4a4a}
+.d2 .mockup-input .input-btn{color:#4a4a4a}
+.d2 .mockup-input .input-btn.send{background:linear-gradient(135deg,#e67e22,#d35400);color:#fff}
+.d2 .mockup-panel{background:#080808;border-left:1px solid rgba(255,255,255,0.04)}
+.d2 .mockup-panel .panel-item:hover{background:rgba(255,255,255,0.03)}
+.d2 .mockup-panel .dot.green{background:#2ECC71}
+.d2 .mockup-panel .dot.blue{background:#e67e22}
+.d2 .mockup-panel .dot.gray{background:#4a4a4a}
+.d2 .principles .principle{border-left:2px solid #e67e22;background:rgba(230,126,34,0.05);color:#b0b0b0}
+
+/* ==========================================================
+   DIRECTION 3: OCEAN TECH
+   ========================================================== */
+.d3 .direction-tag{background:rgba(58,110,165,0.15);color:#5a9ee0}
+.d3 .mockup-sidebar{background:#070d12;border-right:1px solid rgba(58,110,165,0.08)}
+.d3 .mockup-sidebar .logo{background:linear-gradient(135deg,#1a4a7a,#3a8ec5);color:#fff}
+.d3 .mockup-sidebar .nav-item{color:#4a5a6a}
+.d3 .mockup-sidebar .nav-item:hover{background:rgba(58,110,165,0.08);color:#7ab8e8}
+.d3 .mockup-sidebar .nav-item.active{background:rgba(58,110,165,0.12);color:#7ab8e8}
+.d3 .mockup-main{background:#0c141a}
+.d3 .mockup-topbar{background:#090f14;border-bottom:1px solid rgba(58,110,165,0.08);color:#6a8aa0}
+.d3 .mockup-topbar .bread{color:#6a8aa0}
+.d3 .mockup-topbar .bread strong{color:#d0e4f0;font-weight:500}
+.d3 .msg-avatar{background:#111e28;color:#5a9ee0;border:1px solid rgba(58,110,165,0.15)}
+.d3 .msg-bubble{background:#111e28;border:1px solid rgba(58,110,165,0.08);color:#c0d4e0}
+.d3 .msg.user .msg-bubble{background:linear-gradient(135deg,#1a5a8a,#3a8ec5);border-color:#3a8ec5;color:#fff}
+.d3 .msg.user .msg-avatar{background:rgba(58,110,165,0.12);color:#5a9ee0;border:1px solid rgba(58,110,165,0.15)}
+.d3 .msg-bubble code{background:rgba(255,255,255,0.04);color:#d0e4f0}
+.d3 .msg-bubble .code-block{background:#070d12;border:1px solid rgba(58,110,165,0.08);color:#c0d4e0}
+.d3 .msg-bubble .msg-name{color:#5a9ee0}
+.d3 .mockup-input{background:#111e28;border:1px solid rgba(58,110,165,0.08)}
+.d3 .mockup-input .input-field::placeholder{color:#4a6a7a}
+.d3 .mockup-input .input-btn{color:#4a6a7a}
+.d3 .mockup-input .input-btn.send{background:linear-gradient(135deg,#1a5a8a,#3a8ec5);color:#fff}
+.d3 .mockup-panel{background:#090f14;border-left:1px solid rgba(58,110,165,0.08)}
+.d3 .mockup-panel .panel-item:hover{background:rgba(58,110,165,0.04)}
+.d3 .mockup-panel .dot.green{background:#2ECC71}
+.d3 .mockup-panel .dot.blue{background:#3a8ec5}
+.d3 .mockup-panel .dot.gray{background:#4a6a7a}
+.d3 .principles .principle{border-left:2px solid #3a8ec5;background:rgba(58,110,165,0.05);color:#a0c0d8}
+
+/* Footer table */
+.compare-table{width:100%;border-collapse:collapse;margin-top:20px;font-size:12px}
+.compare-table th{text-align:left;font-weight:600;color:#62666d;text-transform:uppercase;font-size:10px;letter-spacing:0.5px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,0.06)}
+.compare-table td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.03);color:#d0d6e0}
+.compare-table td:first-child{color:#8a8f98;font-weight:500;width:140px}
+.compare-table tr:hover td{background:rgba(255,255,255,0.02)}
+</style>
+</head>
+<body>
+
+<h1>Employee #1 · UI Redesign <span>MVP · 3 Directions</span></h1>
+<p class="sub">参考现有 AionUi 布局结构 · 3 套完整设计方向 · 先看方向再细化</p>
+
+<div class="toolbar">
+  <button class="toggle-btn" onclick="document.querySelectorAll('.direction').forEach(d=>d.style.display='');this.classList.add('active');document.querySelectorAll('.toggle-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active')">显示全部</button>
+</div>
+
+<div class="direction-grid">
+
+<!-- ════════════════════════════════════════════════════════
+     DIRECTION 1: LINEAR REFINED
+     ════════════════════════════════════════════════════════ -->
+<div class="direction d1">
+<div class="direction-header">
+  <div>
+    <h2>Direction 1 · 霁蓝精炼 <small>Linear Refined</small></h2>
+    <p style="font-size:12px;color:#62666d;margin-top:4px">在现有 Linear 暗色之上优化 · 更精致的表面层级 · 清晰的信息架构</p>
+  </div>
+  <span class="direction-tag">紫色系 · 优雅</span>
+</div>
+<div class="direction-body">
+
+<div class="ds-grid">
+  <div class="ds-card">
+    <h3>设计系统 · Design Tokens</h3>
+    <div class="palette">
+      <div class="swatch" style="background:#08090a" data-label="Canvas #08090a"></div>
+      <div class="swatch" style="background:#0f1011" data-label="Surface 1 #0f1011"></div>
+      <div class="swatch" style="background:#141516" data-label="Surface 2 #141516"></div>
+      <div class="swatch" style="background:#1c1d1e" data-label="Surface 3 #1c1d1e"></div>
+      <div class="swatch" style="background:#5e6ad2" data-label="Accent #5e6ad2"></div>
+      <div class="swatch" style="background:#7170ff" data-label="Accent Light #7170ff"></div>
+      <div class="swatch" style="background:#828fff" data-label="Accent Bright #828fff"></div>
+      <div class="swatch" style="background:#f7f8f8" data-label="Text Primary #f7f8f8"></div>
+      <div class="swatch" style="background:#d0d6e0" data-label="Text Secondary #d0d6e0"></div>
+      <div class="swatch" style="background:#8a8f98" data-label="Text Tertiary #8a8f98"></div>
+      <div class="swatch" style="background:#62666d" data-label="Text Muted #62666d"></div>
+      <div class="swatch" style="background:#2ECC71" data-label="Success #2ECC71"></div>
+      <div class="swatch" style="background:#F39C12" data-label="Warning #F39C12"></div>
+      <div class="swatch" style="background:#E74C3C" data-label="Error #E74C3C"></div>
+    </div>
+  </div>
+  <div class="ds-card">
+    <h3>核心原则</h3>
+    <div class="principles">
+      <div class="principle">4 层表面亮度递进<br><span style="font-size:10px;opacity:0.5">深→浅 层次感</span></div>
+      <div class="principle">单色强调 + 单色语义<br><span style="font-size:10px;opacity:0.5">紫蓝主色 绿色点缀</span></div>
+      <div class="principle">细边框 + 大圆角<br><span style="font-size:10px;opacity:0.5">6px card · 20px pill</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="mockup">
+  <!-- Sidebar -->
+  <div class="mockup-sidebar">
+    <div class="logo">E1</div>
+    <div class="nav-item active">💬</div>
+    <div class="nav-item">🔍</div>
+    <div class="nav-item">📋</div>
+    <div class="nav-item">⚙️</div>
+    <div class="nav-item bottom">👤</div>
+  </div>
+  <!-- Main -->
+  <div class="mockup-main">
+    <div class="mockup-topbar">
+      <div class="bread"><strong>Chat</strong><span>·</span>当前会话</div>
+      <div class="actions">
+        <span style="font-size:11px;opacity:0.5;display:flex;align-items:center;gap:4px">⚡ deepseek-v4-flash</span>
+      </div>
+    </div>
+    <div class="mockup-chat">
+      <div class="msg assistant">
+        <div class="msg-avatar">E1</div>
+        <div class="msg-bubble">
+          <div class="msg-name">Employee #1</div>
+          <p>你好！我是你的 AI 编程助手。有什么需要帮忙的吗？</p>
+          <div class="code-block">// 我可以帮你写代码、分析项目、调试问题<br>const help = await agent.analyze(project);</div>
+        </div>
+      </div>
+      <div class="msg user">
+        <div class="msg-avatar">N</div>
+        <div class="msg-bubble">
+          <p>分析一下这个项目的架构</p>
+        </div>
+      </div>
+      <div class="msg assistant">
+        <div class="msg-avatar">E1</div>
+        <div class="msg-bubble">
+          <div class="msg-name">Employee #1</div>
+          <p>好的，我来读取项目结构并分析...</p>
+          <p style="opacity:0.7;font-size:11px;display:flex;gap:8px;margin-top:6px">
+            <span>📁 src/AionUi/</span>
+            <span>📦 packages/desktop/</span>
+            <span>🔧 85 files</span>
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="mockup-input">
+      <span style="font-size:14px;opacity:0.4">+</span>
+      <input class="input-field" placeholder="输入消息..." readonly>
+      <div style="display:flex;gap:2px">
+        <div class="input-btn">📎</div>
+        <div class="input-btn">🎤</div>
+        <div class="input-btn send">➤</div>
+      </div>
+    </div>
+  </div>
+  <!-- Right Panel -->
+  <div class="mockup-panel">
+    <div class="section-title">Conversations</div>
+    <div class="panel-item active" style="background:rgba(94,106,210,0.08)">
+      <div class="dot blue"></div>
+      <span>项目架构分析</span>
+      <span class="time">2m</span>
+    </div>
+    <div class="panel-item">
+      <div class="dot green"></div>
+      <span>API 设计讨论</span>
+      <span class="time">15m</span>
+    </div>
+    <div class="panel-item">
+      <div class="dot gray"></div>
+      <span>Bug 修复记录</span>
+      <span class="time">1h</span>
+    </div>
+    <div class="panel-item">
+      <div class="dot gray"></div>
+      <span>测试覆盖率</span>
+      <span class="time">3h</span>
+    </div>
+    <div class="section-title">Tools</div>
+    <div class="panel-item"><span style="opacity:0.5">🔧</span> CodeGraph</div>
+    <div class="panel-item"><span style="opacity:0.5">🌐</span> Brave Search</div>
+    <div class="panel-item"><span style="opacity:0.5">📸</span> Playwright</div>
+  </div>
+</div>
+
+<p style="font-size:11px;color:#62666d;margin-top:8px;display:flex;gap:16px">
+  <span>🎯 定位：接近现有设计，但更精致</span>
+  <span>📐 布局：保持侧边栏 + 右侧面板</span>
+  <span>🔄 可迁移：CSS var 替换成本低</span>
+</p>
+</div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════
+     DIRECTION 2: INDUSTRIAL EDGE
+     ════════════════════════════════════════════════════════ -->
+<div class="direction d2">
+<div class="direction-header">
+  <div>
+    <h2>Direction 2 · 工业锋芒 <small>Industrial Edge</small></h2>
+    <p style="font-size:12px;color:#62666d;margin-top:4px">深黑底色 + 橙色点缀 · 工业感 · 厚实 · 制造业气质</p>
+  </div>
+  <span class="direction-tag">暖橙系 · 硬朗</span>
+</div>
+<div class="direction-body">
+
+<div class="ds-grid">
+  <div class="ds-card">
+    <h3>设计系统 · Design Tokens</h3>
+    <div class="palette">
+      <div class="swatch" style="background:#050505" data-label="Canvas #050505"></div>
+      <div class="swatch" style="background:#0a0a0a" data-label="Surface 1 #0a0a0a"></div>
+      <div class="swatch" style="background:#111111" data-label="Surface 2 #111111"></div>
+      <div class="swatch" style="background:#1a1a1a" data-label="Surface 3 #1a1a1a"></div>
+      <div class="swatch" style="background:#e67e22" data-label="Accent #e67e22"></div>
+      <div class="swatch" style="background:#f39c12" data-label="Accent Light #f39c12"></div>
+      <div class="swatch" style="background:#d35400" data-label="Accent Dark #d35400"></div>
+      <div class="swatch" style="background:#f0f0f0" data-label="Text Primary #f0f0f0"></div>
+      <div class="swatch" style="background:#b0b0b0" data-label="Text Secondary #b0b0b0"></div>
+      <div class="swatch" style="background:#6a6a6a" data-label="Text Tertiary #6a6a6a"></div>
+      <div class="swatch" style="background:#4a4a4a" data-label="Text Muted #4a4a4a"></div>
+      <div class="swatch" style="background:#2ECC71" data-label="Success #2ECC71"></div>
+      <div class="swatch" style="background:#f39c12" data-label="Warning #f39c12"></div>
+      <div class="swatch" style="background:#E74C3C" data-label="Error #E74C3C"></div>
+    </div>
+  </div>
+  <div class="ds-card">
+    <h3>核心原则</h3>
+    <div class="principles">
+      <div class="principle">纯黑画布 · 高对比<br><span style="font-size:10px;opacity:0.5">制造业严肃感</span></div>
+      <div class="principle">橙色信号色<br><span style="font-size:10px;opacity:0.5">类似 KUKA/西门子</span></div>
+      <div class="principle">粗边框 + 直角<br><span style="font-size:10px;opacity:0.5">工业设备 UI 语言</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="mockup">
+  <!-- Sidebar -->
+  <div class="mockup-sidebar">
+    <div class="logo">⚙</div>
+    <div class="nav-item active">💬</div>
+    <div class="nav-item">🔍</div>
+    <div class="nav-item">📊</div>
+    <div class="nav-item">⚙️</div>
+    <div class="nav-item bottom">👤</div>
+  </div>
+  <!-- Main -->
+  <div class="mockup-main">
+    <div class="mockup-topbar">
+      <div class="bread"><strong>Chat</strong><span>·</span>当前任务</div>
+      <div class="actions">
+        <span style="font-size:11px;opacity:0.5;display:flex;align-items:center;gap:4px">⚡ deepseek-v4-flash</span>
+        <span style="font-size:10px;background:rgba(230,126,34,0.15);color:#e67e22;padding:1px 8px;border-radius:4px;font-weight:600">● 运行中</span>
+      </div>
+    </div>
+    <div class="mockup-chat">
+      <div class="msg assistant">
+        <div class="msg-avatar">⚙</div>
+        <div class="msg-bubble">
+          <div class="msg-name">Employee #1</div>
+          <p>系统就绪。请输入指令。</p>
+          <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+            <span style="font-size:10px;padding:2px 8px;border:1px solid rgba(230,126,34,0.2);border-radius:4px;color:#f39c12">分析</span>
+            <span style="font-size:10px;padding:2px 8px;border:1px solid rgba(255,255,255,0.1);border-radius:4px;color:#b0b0b0">编码</span>
+            <span style="font-size:10px;padding:2px 8px;border:1px solid rgba(255,255,255,0.1);border-radius:4px;color:#b0b0b0">调试</span>
+          </div>
+        </div>
+      </div>
+      <div class="msg user">
+        <div class="msg-avatar">N</div>
+        <div class="msg-bubble">
+          <p>部署伺服控制固件到产线</p>
+        </div>
+      </div>
+      <div class="msg assistant">
+        <div class="msg-avatar">⚙</div>
+        <div class="msg-bubble">
+          <div class="msg-name">Employee #1</div>
+          <p>正在准备部署流程...</p>
+          <div class="code-block">$ cargo build --release --target stm32f407<br>   Compiling canopen-f407 v1.2<br>   Compiling ciA402 v0.4.0<br>   Finished release [optimized]</div>
+        </div>
+      </div>
+    </div>
+    <div class="mockup-input">
+      <span style="font-size:14px;opacity:0.4">+</span>
+      <input class="input-field" placeholder="输入消息..." readonly>
+      <div style="display:flex;gap:2px">
+        <div class="input-btn">📎</div>
+        <div class="input-btn">🎤</div>
+        <div class="input-btn send">➤</div>
+      </div>
+    </div>
+  </div>
+  <!-- Right Panel -->
+  <div class="mockup-panel">
+    <div class="section-title">Active Sessions</div>
+    <div class="panel-item active" style="background:rgba(230,126,34,0.1)">
+      <div class="dot blue"></div>
+      <span>固件部署</span>
+      <span class="time">进行中</span>
+    </div>
+    <div class="panel-item">
+      <div class="dot green"></div>
+      <span>CAN 协议分析</span>
+      <span class="time">完成</span>
+    </div>
+    <div class="panel-item">
+      <div class="dot gray"></div>
+      <span>四轮转向调试</span>
+      <span class="time">暂停</span>
+    </div>
+    <div class="section-title">Devices</div>
+    <div class="panel-item"><span style="opacity:0.5;width:6px;height:6px;border-radius:50%;background:#2ECC71;display:inline-block"></span> STM32F407</div>
+    <div class="panel-item"><span style="opacity:0.5;width:6px;height:6px;border-radius:50%;background:#2ECC71;display:inline-block"></span> ISL60-C ×4</div>
+    <div class="panel-item"><span style="opacity:0.5;width:6px;height:6px;border-radius:50%;background:#e67e22;display:inline-block"></span> CAN Bus</div>
+  </div>
+</div>
+
+<p style="font-size:11px;color:#62666d;margin-top:8px;display:flex;gap:16px">
+  <span>🎯 定位：制造业专属 · 有魄力</span>
+  <span>📐 布局：左侧导航 + 信息面板</span>
+  <span>🔥 亮点：纯黑背景 + 工业橙点缀</span>
+</p>
+</div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════
+     DIRECTION 3: OCEAN TECH
+     ════════════════════════════════════════════════════════ -->
+<div class="direction d3">
+<div class="direction-header">
+  <div>
+    <h2>Direction 3 · 海洋科技 <small>Ocean Tech</small></h2>
+    <p style="font-size:12px;color:#62666d;margin-top:4px">深海蓝底色 + 科技蓝点缀 · 亲和 · 专业 · 技术感</p>
+  </div>
+  <span class="direction-tag">蓝色系 · 专业</span>
+</div>
+<div class="direction-body">
+
+<div class="ds-grid">
+  <div class="ds-card">
+    <h3>设计系统 · Design Tokens</h3>
+    <div class="palette">
+      <div class="swatch" style="background:#070d12" data-label="Canvas #070d12"></div>
+      <div class="swatch" style="background:#0c141a" data-label="Surface 1 #0c141a"></div>
+      <div class="swatch" style="background:#111e28" data-label="Surface 2 #111e28"></div>
+      <div class="swatch" style="background:#1a2a36" data-label="Surface 3 #1a2a36"></div>
+      <div class="swatch" style="background:#3A6EA5" data-label="Accent #3A6EA5"></div>
+      <div class="swatch" style="background:#4A8EC5" data-label="Accent Light #4A8EC5"></div>
+      <div class="swatch" style="background:#5a9ee0" data-label="Accent Bright #5a9ee0"></div>
+      <div class="swatch" style="background:#e0ecf4" data-label="Text Primary #e0ecf4"></div>
+      <div class="swatch" style="background:#a0c0d8" data-label="Text Secondary #a0c0d8"></div>
+      <div class="swatch" style="background:#6a8aa0" data-label="Text Tertiary #6a8aa0"></div>
+      <div class="swatch" style="background:#4a6a7a" data-label="Text Muted #4a6a7a"></div>
+      <div class="swatch" style="background:#2ECC71" data-label="Success #2ECC71"></div>
+      <div class="swatch" style="background:#F39C12" data-label="Warning #F39C12"></div>
+      <div class="swatch" style="background:#E74C3C" data-label="Error #E74C3C"></div>
+    </div>
+  </div>
+  <div class="ds-card">
+    <h3>核心原则</h3>
+    <div class="principles">
+      <div class="principle">深蓝底色 + 柔光<br><span style="font-size:10px;opacity:0.5">长时间使用不累眼</span></div>
+      <div class="principle">蓝色系统一<br><span style="font-size:10px;opacity:0.5">科技 · 信任 · 专业</span></div>
+      <div class="principle">圆润 + 磨砂玻璃<br><span style="font-size:10px;opacity:0.5">毛玻璃效果提升层次</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="mockup">
+  <!-- Sidebar -->
+  <div class="mockup-sidebar">
+    <div class="logo">🌊</div>
+    <div class="nav-item active">💬</div>
+    <div class="nav-item">🔍</div>
+    <div class="nav-item">📁</div>
+    <div class="nav-item">⚙️</div>
+    <div class="nav-item bottom">👤</div>
+  </div>
+  <!-- Main -->
+  <div class="mockup-main">
+    <div class="mockup-topbar">
+      <div class="bread"><strong>会话</strong><span>·</span>当前对话</div>
+      <div class="actions">
+        <span style="font-size:11px;opacity:0.5;display:flex;align-items:center;gap:4px">⚡ deepseek-v4-flash</span>
+        <span style="font-size:10px;background:rgba(58,110,165,0.12);color:#4A8EC5;padding:1px 8px;border-radius:4px;font-weight:500">● 在线</span>
+      </div>
+    </div>
+    <div class="mockup-chat">
+      <div class="msg assistant">
+        <div class="msg-avatar">E1</div>
+        <div class="msg-bubble">
+          <div class="msg-name">Employee #1</div>
+          <p>欢迎回来。今天想做什么？</p>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+            <span style="display:flex;align-items:center;gap:4px;font-size:11px;background:rgba(58,110,165,0.08);padding:3px 10px;border-radius:20px;color:#7ab8e8">💻 新项目</span>
+            <span style="display:flex;align-items:center;gap:4px;font-size:11px;background:rgba(58,110,165,0.08);padding:3px 10px;border-radius:20px;color:#7ab8e8">🔍 代码审查</span>
+            <span style="display:flex;align-items:center;gap:4px;font-size:11px;background:rgba(58,110,165,0.08);padding:3px 10px;border-radius:20px;color:#7ab8e8">📖 文档</span>
+          </div>
+        </div>
+      </div>
+      <div class="msg user">
+        <div class="msg-avatar">N</div>
+        <div class="msg-bubble">
+          <p>帮我审查一下 PR #42 的代码</p>
+        </div>
+      </div>
+      <div class="msg assistant">
+        <div class="msg-avatar">E1</div>
+        <div class="msg-bubble">
+          <div class="msg-name">Employee #1</div>
+          <p>正在审查 PR #42（42 files changed）...</p>
+          <div class="code-block">📊 Code Review Summary<br>  ✅ 架构：良好<br>  ⚠️ 性能：1处优化建议<br>  ❌ 安全：0 issues<br>  📝 风格：3处小问题</div>
+        </div>
+      </div>
+    </div>
+    <div class="mockup-input">
+      <span style="font-size:14px;opacity:0.4">+</span>
+      <input class="input-field" placeholder="输入消息..." readonly>
+      <div style="display:flex;gap:2px">
+        <div class="input-btn">📎</div>
+        <div class="input-btn">🎤</div>
+        <div class="input-btn send">➤</div>
+      </div>
+    </div>
+  </div>
+  <!-- Right Panel -->
+  <div class="mockup-panel">
+    <div class="section-title">活跃会话</div>
+    <div class="panel-item active" style="background:rgba(58,110,165,0.08)">
+      <div class="dot blue"></div>
+      <span>PR #42 审查</span>
+      <span class="time">进行中</span>
+    </div>
+    <div class="panel-item">
+      <div class="dot green"></div>
+      <span>架构设计讨论</span>
+      <span class="time">30m</span>
+    </div>
+    <div class="panel-item">
+      <div class="dot gray"></div>
+      <span>Quick Start 文档</span>
+      <span class="time">2h</span>
+    </div>
+    <div class="section-title">项目</div>
+    <div class="panel-item"><span style="opacity:0.5">📦</span> opc-employee-1-v3</div>
+    <div class="panel-item"><span style="opacity:0.5">📦</span> farmrobot</div>
+    <div class="panel-item"><span style="opacity:0.5">📦</span> oh-my-pi</div>
+  </div>
+</div>
+
+<p style="font-size:11px;color:#62666d;margin-top:8px;display:flex;gap:16px">
+  <span>🎯 定位：通用 B2B 专业风 · 亲和</span>
+  <span>📐 布局：左导航 + 中央对话 + 右面板</span>
+  <span>🌊 亮点：深海蓝 · 长时间使用友好</span>
+</p>
+</div>
+</div>
+
+</div><!-- /direction-grid -->
+
+<!-- ════════════════════════════════════════════════════════
+     COMPARISON TABLE
+     ════════════════════════════════════════════════════════ -->
+<h2 style="font-size:18px;font-weight:700;color:#f7f8f8;margin-top:48px;letter-spacing:-0.3px">三方向对比</h2>
+<p class="sub">帮助你快速做方向决策</p>
+
+<table class="compare-table">
+<tr>
+  <th>维度</th>
+  <th>Direction 1 · Linear Refined</th>
+  <th>Direction 2 · Industrial Edge</th>
+  <th>Direction 3 · Ocean Tech</th>
+</tr>
+<tr>
+  <td>主色调</td>
+  <td>紫蓝 #5e6ad2</td>
+  <td>暖橙 #e67e22</td>
+  <td>科技蓝 #3A6EA5</td>
+</tr>
+<tr>
+  <td>画布颜色</td>
+  <td>近黑 #08090a（暖）</td>
+  <td>纯黑 #050505（硬）</td>
+  <td>深蓝 #070d12（深）</td>
+</tr>
+<tr>
+  <td>表面层次</td>
+  <td>4 层渐变</td>
+  <td>3 层 · 高对比</td>
+  <td>4 层 · 柔光过渡</td>
+</tr>
+<tr>
+  <td>圆角风格</td>
+  <td>6px 卡片 · 20px 按钮</td>
+  <td>4px 卡片 · 矩形按钮</td>
+  <td>8px 卡片 · 20px 药丸</td>
+</tr>
+<tr>
+  <td>设计 DNA</td>
+  <td>Linear + Vercel</td>
+  <td>SpaceX + KUKA 工业</td>
+  <td>Stripe + Atlassian</td>
+</tr>
+<tr>
+  <td>最佳适合</td>
+  <td>软件工程团队</td>
+  <td>制造业/硬件客户</td>
+  <td>通用 B2B 产品</td>
+</tr>
+<tr>
+  <td>适用语境</td>
+  <td>对话 + 编码 + 协作</td>
+  <td>部署 + 监控 + 控制</td>
+  <td>对话 + 项目 + 文档</td>
+</tr>
+<tr>
+  <td>与现有 UI 差距</td>
+  <td>小（接近现有设计）</td>
+  <td>中（颜色体系改变）</td>
+  <td>小（色调偏移）</td>
+</tr>
+</table>
+
+<script>
+// Click swatches to show color
+document.querySelectorAll('.swatch').forEach(s => {
+  s.addEventListener('click', () => {
+    const c = s.getAttribute('data-label') || s.style.background;
+    navigator.clipboard?.writeText(c.replace(/^[^#]*#?/, '#')).catch(()=>{});
+  });
+});
+</script>
+
+</body>
+</html>

@@ -216,7 +216,7 @@ savedSessionsCount: count,
 
 ### Verification
 ```
-cd src/AionUi/../..
-cd src/AionUi && bunx tsc --noEmit
+cd src/specai/../..
+cd src/specai && bunx tsc --noEmit
 ```
 Must pass with zero errors.

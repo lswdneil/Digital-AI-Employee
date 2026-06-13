@@ -3,13 +3,13 @@ name: Employee #1 CI
 on:
   push:
     paths:
-      - 'src/AionUi/packages/desktop/src/process/services/employee1/**'
-      - 'src/AionUi/packages/desktop/src/common/adapter/ipcBridge.ts'
-      - 'src/AionUi/packages/desktop/src/common/utils/buildAgentConversationParams.ts'
-      - 'src/AionUi/tests/unit/employee1/**'
+      - 'src/specai/packages/desktop/src/process/services/employee1/**'
+      - 'src/specai/packages/desktop/src/common/adapter/ipcBridge.ts'
+      - 'src/specai/packages/desktop/src/common/utils/buildAgentConversationParams.ts'
+      - 'src/specai/tests/unit/employee1/**'
   pull_request:
     paths:
-      - 'src/AionUi/packages/desktop/src/process/services/employee1/**'
+      - 'src/specai/packages/desktop/src/process/services/employee1/**'
   workflow_dispatch:
     inputs:
       runE2E:
@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: src/AionUi
+        working-directory: src/specai
 
     steps:
       - uses: actions/checkout@v4
@@ -53,7 +53,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: src/AionUi
+        working-directory: src/specai
 
     steps:
       - uses: actions/checkout@v4
@@ -73,7 +73,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-results
-          path: src/AionUi/**/*.xml
+          path: src/specai/**/*.xml
           if-no-files-found: ignore
 
   # -- Production build (verifies compilation succeeds) --------------------
@@ -81,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: src/AionUi
+        working-directory: src/specai
 
     steps:
       - uses: actions/checkout@v4
@@ -103,7 +103,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: src/AionUi
+        working-directory: src/specai
 
     steps:
       - uses: actions/checkout@v4

@@ -2,7 +2,7 @@
 
 **Version**: 0.1.0  
 **Preceding**: Self-Evolution → Integration Plan  
-**Reference Project**: `refer/AionUi/packages/web-host/`, `refer/nanobot/nanobot/channels/`
+**Reference Project**: `refer/specai/packages/web-host/`, `refer/nanobot/nanobot/channels/`
 
 ---
 
@@ -35,7 +35,7 @@
 
 ## 2. WebUI (Browser Remote)
 
-WebUI is the primary remote access method, provided by AionUi's `web-host` package.
+WebUI is the primary remote access method, provided by specai's `web-host` package.
 
 ```typescript
 // packages/web-host/src/index.ts

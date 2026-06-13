@@ -2,7 +2,7 @@
 
 **Generated**: 2026-06-11  
 **Status**: Phase 0-5 全部完成 ✅ | 微信 Bridge 调试阶段（消息接收待修复）
-**子模块**: `src/AionUi` → `fix/employee1-wechat-bridge`
+**子模块**: `src/specai` → `fix/employee1-wechat-bridge`
 
 ---
 
@@ -104,7 +104,7 @@
 ## 运行方式
 
 ```bash
-cd C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\AionUi
+cd C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\specai
 
 # 桌面应用
 npm run rebuild:electron   # 编译 native addon 为 Electron

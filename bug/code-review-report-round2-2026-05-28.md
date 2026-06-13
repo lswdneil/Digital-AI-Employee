@@ -7,7 +7,7 @@
 | **审核轮次** | 第 2 轮 |
 | **审核分支** | `master` |
 | **审核 Commit** | `a5210d7`（与首轮相同，变更在已实现文件中） |
-| **项目版本** | AionUi v2.1.5 / Pi SDK v0.76.0 |
+| **项目版本** | specai v2.1.5 / Pi SDK v0.76.0 |
 | **审核范围** | 所有已实现代码 + 新增编排层（orchestration/） |
 | **审核人** | AI Code Review Agent |
 

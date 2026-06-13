@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Employee #1 — 新增 4 方向 · 来自 awesome-design-md</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter','Microsoft YaHei',system-ui,sans-serif;background:#08090a;color:#d0d6e0;padding:28px 32px}
+h1{font-size:26px;font-weight:700;color:#f7f8f8;letter-spacing:-0.4px;display:flex;align-items:center;gap:10px}
+h1 span{font-size:11px;font-weight:400;color:#62666d;background:rgba(255,255,255,0.04);padding:2px 10px;border-radius:20px}
+.sub{color:#8a8f98;font-size:13px;margin:4px 0 24px}
+.src-badge{font-size:10px;color:#5a5a6a;background:rgba(90,90,106,0.15);padding:2px 10px;border-radius:20px;margin-left:8px}
+
+/* ==========================================================
+   DIRECTION CARD
+   ========================================================== */
+.dir-grid{display:flex;flex-direction:column;gap:36px}
+.dir{background:#0f1011;border-radius:12px;border:1px solid rgba(255,255,255,0.06);overflow:hidden}
+.dir-hdr{padding:18px 22px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;align-items:flex-start}
+.dir-hdr h2{font-size:19px;font-weight:700;color:#f7f8f8;letter-spacing:-0.3px}
+.dir-hdr h2 small{font-size:11px;font-weight:400;color:#62666d;margin-left:6px}
+.dir-tag{font-size:10px;padding:3px 10px;border-radius:20px;font-weight:500;letter-spacing:0.3px}
+.dir-bd{padding:20px 22px}
+
+/* Design system summary */
+.ds2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+.ds2-card{background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);border-radius:8px;padding:14px}
+.ds2-card h4{font-size:10px;font-weight:600;color:#62666d;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:6px}
+.pal{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}
+.pal .sw{width:26px;height:26px;border-radius:5px;border:1px solid rgba(0,0,0,0.12);cursor:pointer;position:relative}
+.pal .sw:hover::after{content:attr(data-h);position:absolute;bottom:calc(100% + 3px);left:50%;transform:translateX(-50%);background:#000;color:#f7f8f8;font-size:8px;padding:2px 5px;border-radius:3px;white-space:nowrap;z-index:10}
+.princ{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px}
+.princ .p{font-size:10px;padding:5px 8px;border-radius:5px;line-height:1.4}
+
+/* Mockup */
+.mock{display:flex;height:420px;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,0.06);margin-top:14px}
+.m-side{width:50px;display:flex;flex-direction:column;align-items:center;padding:10px 0;flex-shrink:0}
+.m-side .ml{width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;margin-bottom:10px}
+.m-side .mn{width:34px;height:34px;border-radius:6px;display:flex;align-items:center;justify-content:center;margin-bottom:1px;cursor:pointer;font-size:13px;transition:all .08s}
+.m-side .mn.act{}
+.m-side .mn.bot{margin-top:auto}
+.m-main{flex:1;display:flex;flex-direction:column;min-width:0}
+.m-top{height:40px;display:flex;align-items:center;padding:0 12px;flex-shrink:0;gap:6px;font-size:11px}
+.m-top .brd{display:flex;align-items:center;gap:4px}
+.m-top .brd strong{font-weight:500}
+.m-top .acts{margin-left:auto;display:flex;gap:6px;align-items:center}
+.m-chat{flex:1;padding:12px;overflow:hidden;display:flex;flex-direction:column;gap:8px}
+.ms{display:flex;gap:8px;max-width:86%}
+.ms.as{align-self:flex-start}
+.ms.usr{align-self:flex-end;flex-direction:row-reverse}
+.ms-av{width:24px;height:24px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;flex-shrink:0}
+.ms-bb{padding:6px 10px;border-radius:6px;font-size:11px;line-height:1.5;max-width:340px}
+.ms-bb .sn{font-size:9px;font-weight:600;margin-bottom:3px;letter-spacing:0.3px;text-transform:uppercase}
+.ms-bb p{margin-bottom:3px}
+.ms-bb .cb{margin:4px 0;padding:5px 7px;border-radius:4px;font:10px/1.4 'JetBrains Mono',monospace;overflow-x:auto}
+.ms-bb .tgs{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.ms-bb .tg{font-size:8px;padding:1px 5px;border-radius:4px;font-weight:500}
+.m-inp{display:flex;align-items:center;gap:6px;padding:7px 10px;margin:0 10px 10px;border-radius:6px;flex-shrink:0}
+.m-inp .if{flex:1;height:26px;border:none;background:transparent;color:inherit;font-size:11px;outline:none;font-family:inherit}
+.m-inp .if::placeholder{opacity:0.4}
+.m-inp .ib{width:24px;height:24px;border-radius:5px;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:11px;background:transparent;flex-shrink:0}
+.m-inp .ib.sd{font-weight:700;font-size:12px}
+.m-pan{width:200px;flex-shrink:0;display:flex;flex-direction:column;padding:10px}
+.m-pan .ps{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;opacity:0.4;margin:8px 0 5px;padding:0 8px}
+.m-pan .ps:first-child{margin-top:0}
+.m-pan .pi{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:5px;cursor:pointer;font-size:10px;margin-bottom:1px}
+.m-pan .pi .pd{width:4px;height:4px;border-radius:50%;flex-shrink:0}
+.m-pan .pi .pt{font-size:8px;margin-left:auto;opacity:0.4}
+
+/* ★ Direction 1: WARP TERMINAL ★ */
+.d1 .dir-tag{background:rgba(247,245,240,0.1);color:#e0d8c8}
+.d1 .m-side{background:#221e1b}
+.d1 .m-side .ml{background:linear-gradient(135deg,#f7f5f0,#ddd5c8);color:#221e1b}
+.d1 .m-side .mn{color:#5a5a4a}
+.d1 .m-side .mn:hover{background:rgba(247,245,240,0.06);color:#e0d8c8}
+.d1 .m-side .mn.act{background:rgba(247,245,240,0.1);color:#f7f5f0}
+.d1 .m-main{background:#2b2622}
+.d1 .m-top{background:#282320;border-bottom:1px solid #3f3a36;color:#aea69c}
+.d1 .m-top .brd strong{color:#e0d8c8}
+.d1 .ms-av{background:#383330;color:#e0d8c8;border:1px solid #3f3a36}
+.d1 .ms-bb{background:#383330;border:1px solid #3f3a36;color:#c9c0ad}
+.d1 .ms.usr .ms-bb{background:rgba(247,245,240,0.06);border-color:#4a4540;color:#f7f5f0}
+.d1 .ms.usr .ms-av{background:rgba(247,245,240,0.08);color:#f7f5f0;border:1px solid #4a4540}
+.d1 .ms-bb .cb{background:#221e1b;border:1px solid #3f3a36;color:#c9c0ad}
+.d1 .ms-bb .sn{color:#f7f5f0}
+.d1 .m-inp{background:#383330;border:1px solid #3f3a36}
+.d1 .m-inp .if::placeholder{color:#4a4a3a}
+.d1 .m-inp .ib{color:#5a5a4a}
+.d1 .m-inp .ib.sd{background:#f7f5f0;color:#221e1b}
+.d1 .m-pan{background:#282320;border-left:1px solid #3f3a36}
+.d1 .m-pan .pi:hover{background:rgba(247,245,240,0.04)}
+.d1 .m-pan .pi.act{background:rgba(247,245,240,0.07);color:#e0d8c8}
+.d1 .princ .p{border-left:2px solid #f7f5f0;background:rgba(247,245,240,0.03);color:#aea69c}
+
+/* ★ Direction 2: CURSOR DARK ★ */
+.d2 .dir-tag{background:rgba(245,78,0,0.12);color:#f54e00}
+.d2 .m-side{background:#1a1916}
+.d2 .m-side .ml{background:linear-gradient(135deg,#f54e00,#d04200);color:#fff}
+.d2 .m-side .mn{color:#5a5a50}
+.d2 .m-side .mn:hover{background:rgba(245,78,0,0.08);color:#f54e00}
+.d2 .m-side .mn.act{background:rgba(245,78,0,0.12);color:#f54e00}
+.d2 .m-main{background:#1f1e1b}
+.d2 .m-top{background:#1c1b18;border-bottom:1px solid #2d2c28;color:#8a887c}
+.d2 .m-top .brd strong{color:#e8e5dc}
+.d2 .ms-av{background:#272622;color:#f54e00;border:1px solid rgba(245,78,0,0.12)}
+.d2 .ms-bb{background:#272622;border:1px solid #2d2c28;color:#c8c5ba}
+.d2 .ms.usr .ms-bb{background:rgba(245,78,0,0.08);border-color:rgba(245,78,0,0.15);color:#e8e5dc}
+.d2 .ms.usr .ms-av{background:rgba(245,78,0,0.1);color:#f54e00;border:1px solid rgba(245,78,0,0.12)}
+.d2 .ms-bb .cb{background:#1a1916;border:1px solid #2d2c28;color:#c8c5ba}
+.d2 .ms-bb .sn{color:#f54e00}
+.d2 .m-inp{background:#272622;border:1px solid #2d2c28}
+.d2 .m-inp .if::placeholder{color:#4a4a40}
+.d2 .m-inp .ib{color:#5a5a50}
+.d2 .m-inp .ib.sd{background:linear-gradient(135deg,#f54e00,#d04200);color:#fff}
+.d2 .m-pan{background:#1c1b18;border-left:1px solid #2d2c28}
+.d2 .m-pan .pi:hover{background:rgba(255,255,255,0.03)}
+.d2 .m-pan .pi.act{background:rgba(245,78,0,0.08);color:#f54e00}
+.d2 .princ .p{border-left:2px solid #f54e00;background:rgba(245,78,0,0.04);color:#b0aea2}
+
+/* ★ Direction 3: RAYCAST DARK ★ */
+.d3 .dir-tag{background:rgba(255,255,255,0.08);color:#f4f4f6}
+.d3 .m-side{background:#07080a}
+.d3 .m-side .ml{background:linear-gradient(135deg,#ffffff,#e8e8e8);color:#07080a;font-size:16px}
+.d3 .m-side .mn{color:#4a4a4a}
+.d3 .m-side .mn:hover{background:rgba(255,255,255,0.04);color:#d3d3d4}
+.d3 .m-side .mn.act{background:rgba(255,255,255,0.06);color:#f4f4f6}
+.d3 .m-main{background:#0d0d0d}
+.d3 .m-top{background:#0a0a0a;border-bottom:1px solid #242728;color:#6a6b6c}
+.d3 .m-top .brd strong{color:#f4f4f6}
+.d3 .ms-av{background:#121212;color:#f4f4f6;border:1px solid #242728}
+.d3 .ms-bb{background:#121212;border:1px solid #242728;color:#cdcdcd}
+.d3 .ms.usr .ms-bb{background:#18191a;border-color:#343536;color:#f4f4f6}
+.d3 .ms.usr .ms-av{background:#18191a;color:#ffffff;border:1px solid #343536}
+.d3 .ms-bb .cb{background:#07080a;border:1px solid #242728;color:#cdcdcd}
+.d3 .ms-bb .sn{color:#ffffff}
+.d3 .m-inp{background:#101111;border:1px solid #242728}
+.d3 .m-inp .if::placeholder{color:#434345}
+.d3 .m-inp .ib{color:#6a6b6c}
+.d3 .m-inp .ib.sd{background:#ffffff;color:#000000}
+.d3 .m-pan{background:#0a0a0a;border-left:1px solid #242728}
+.d3 .m-pan .pi:hover{background:rgba(255,255,255,0.03)}
+.d3 .m-pan .pi.act{background:rgba(255,255,255,0.05);color:#f4f4f6}
+.d3 .princ .p{border-left:2px solid #ffffff;background:rgba(255,255,255,0.03);color:#9c9c9d}
+
+/* ★ Direction 4: STRIPE NAVY ★ */
+.d4 .dir-tag{background:rgba(83,58,253,0.12);color:#7a6aff}
+.d4 .m-side{background:#080c1e}
+.d4 .m-side .ml{background:linear-gradient(135deg,#533afd,#665efd);color:#fff}
+.d4 .m-side .mn{color:#3a4a6a}
+.d4 .m-side .mn:hover{background:rgba(83,58,253,0.08);color:#7a6aff}
+.d4 .m-side .mn.act{background:rgba(83,58,253,0.12);color:#7a6aff}
+.d4 .m-main{background:#0c1022}
+.d4 .m-top{background:#0a0e1e;border-bottom:1px solid rgba(255,255,255,0.05);color:#5a6a8a}
+.d4 .m-top .brd strong{color:#d0d8e8}
+.d4 .ms-av{background:#121830;color:#7a6aff;border:1px solid rgba(83,58,253,0.12)}
+.d4 .ms-bb{background:#121830;border:1px solid rgba(255,255,255,0.05);color:#b0bcd0}
+.d4 .ms.usr .ms-bb{background:rgba(83,58,253,0.08);border-color:rgba(83,58,253,0.15);color:#d0d8e8}
+.d4 .ms.usr .ms-av{background:rgba(83,58,253,0.1);color:#7a6aff;border:1px solid rgba(83,58,253,0.12)}
+.d4 .ms-bb .cb{background:#080c1e;border:1px solid rgba(255,255,255,0.05);color:#b0bcd0}
+.d4 .ms-bb .sn{color:#7a6aff}
+.d4 .m-inp{background:#121830;border:1px solid rgba(255,255,255,0.05)}
+.d4 .m-inp .if::placeholder{color:#3a4a6a}
+.d4 .m-inp .ib{color:#4a5a7a}
+.d4 .m-inp .ib.sd{background:linear-gradient(135deg,#533afd,#665efd);color:#fff}
+.d4 .m-pan{background:#0a0e1e;border-left:1px solid rgba(255,255,255,0.04)}
+.d4 .m-pan .pi:hover{background:rgba(255,255,255,0.03)}
+.d4 .m-pan .pi.act{background:rgba(83,58,253,0.08);color:#7a6aff}
+.d4 .princ .p{border-left:2px solid #533afd;background:rgba(83,58,253,0.04);color:#8a9ab0}
+
+/* Compare table */
+.cmp{width:100%;border-collapse:collapse;margin-top:20px;font-size:11px}
+.cmp th{text-align:left;font-weight:600;color:#62666d;text-transform:uppercase;font-size:9px;letter-spacing:0.5px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,0.06)}
+.cmp td{padding:8px 12px;border-bottom:1px solid rgba(255,255,255,0.03);color:#d0d6e0}
+.cmp td:first-child{color:#8a8f98;font-weight:500;width:100px}
+.cmp tr:hover td{background:rgba(255,255,255,0.02)}
+.srchint{font-size:10px;color:#5a5a6a;margin:4px 0 20px;display:flex;gap:20px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<h1>Employee #1 · 新增 4 方向 <span>来自 awesome-design-md 设计系统</span></h1>
+<p class="sub">基于真实产品设计系统色板 · 每个方向均有完整色值 + App Mockup</p>
+<div class="srchint">
+  <span>📁 awesome-design-md/design-md/ → 71 套设计系统</span>
+  <span>🎯 本页选用了其中 4 套</span>
+</div>
+
+<div class="dir-grid">
+
+<!-- ════════════════════════════════════════════════
+     1. WARP TERMINAL
+     ════════════════════════════════════════════════ -->
+<div class="dir d1">
+<div class="dir-hdr">
+  <div>
+    <h2>Direction A · 暖棕终端 <small>Warp Terminal</small><span class="src-badge">warp</span></h2>
+    <p style="font-size:11px;color:#62666d;margin-top:3px">暖暗棕单色 · 极简 · 无彩色强调 · 终端感</p>
+  </div>
+  <span class="dir-tag">单色暖棕 · 克制</span>
+</div>
+<div class="dir-bd">
+<div class="ds2">
+  <div class="ds2-card">
+    <h4>色板 · Palette</h4>
+    <div class="pal">
+      <div class="sw" style="background:#2b2622" data-h="#2b2622 Canvas"></div>
+      <div class="sw" style="background:#383330" data-h="#383330 Surface"></div>
+      <div class="sw" style="background:#3f3a36" data-h="#3f3a36 Hairline"></div>
+      <div class="sw" style="background:#221e1b" data-h="#221e1b Deep"></div>
+      <div class="sw" style="background:#f7f5f0" data-h="#f7f5f0 Primary"></div>
+      <div class="sw" style="background:#e0d8c8" data-h="#e0d8c8 Ink"></div>
+      <div class="sw" style="background:#c9c0ad" data-h="#c9c0ad Body"></div>
+      <div class="sw" style="background:#aea69c" data-h="#aea69c Muted"></div>
+    </div>
+  </div>
+  <div class="ds2-card">
+    <h4>核心原则</h4>
+    <div class="princ">
+      <div class="p">暖暗棕底色 · 无纯黑<br><span style="opacity:0.5;font-size:9px">oklch 暖调单色</span></div>
+      <div class="p">米白主色 = 文字色<br><span style="opacity:0.5;font-size:9px">CTA 和正文同一色</span></div>
+      <div class="p">3px 圆角 · 无阴影<br><span style="opacity:0.5;font-size:9px">极克制 · 终端风格</span></div>
+      <div class="p">零彩色强调<br><span style="opacity:0.5;font-size:9px">全站无蓝/绿/紫</span></div>
+    </div>
+  </div>
+</div>
+<div class="mock">
+  <div class="m-side">
+    <div class="ml">⚡</div>
+    <div class="mn act">💬</div>
+    <div class="mn">🔍</div>
+    <div class="mn">📋</div>
+    <div class="mn">⚙️</div>
+    <div class="mn bot">👤</div>
+  </div>
+  <div class="m-main">
+    <div class="m-top">
+      <div class="brd"><strong>终端</strong><span>·</span>当前会话</div>
+      <div class="acts">
+        <span style="opacity:0.5">⚡ deepseek-v4-flash</span>
+      </div>
+    </div>
+    <div class="m-chat">
+      <div class="ms as">
+        <div class="ms-av">⚡</div>
+        <div class="ms-bb">
+          <div class="sn">Employee #1</div>
+          <p>终端就绪。所有系统正常。</p>
+          <div class="cb">$ systemctl status<br>● All services running · PID 1024</div>
+        </div>
+      </div>
+      <div class="ms usr">
+        <div class="ms-av">N</div>
+        <div class="ms-bb"><p>检查 CAN 总线状态</p></div>
+      </div>
+      <div class="ms as">
+        <div class="ms-av">⚡</div>
+        <div class="ms-bb">
+          <div class="sn">Employee #1</div>
+          <p>CAN 总线扫描完成：</p>
+          <div class="cb">Node 1  ISL60-C  ● Online<br>Node 2  ISL60-C  ● Online<br>Node 3  ISL60-C  ● Online<br>Node 4  ISL60-C  ● Online</div>
+          <div class="tgs"><span class="tg" style="background:rgba(247,245,240,0.08);color:#e0d8c8">4/4 节点</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="m-inp">
+      <input class="if" placeholder="输入终端指令..." readonly>
+      <div class="ib">📎</div>
+      <div class="ib sd">↵</div>
+    </div>
+  </div>
+  <div class="m-pan">
+    <div class="ps">Sessions</div>
+    <div class="pi act"><div class="pd" style="background:#f7f5f0"></div><span>总线监控</span><span class="pt">实时</span></div>
+    <div class="pi"><div class="pd" style="background:#c9c0ad"></div><span>固件编译</span><span class="pt">完成</span></div>
+    <div class="ps">设备</div>
+    <div class="pi"><span style="opacity:0.5">▣</span> STM32F407</div>
+    <div class="pi"><span style="opacity:0.5">▣</span> ISL60-C ×4</div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     2. CURSOR DARK
+     ════════════════════════════════════════════════ -->
+<div class="dir d2">
+<div class="dir-hdr">
+  <div>
+    <h2>Direction B · 光标橙 <small>Cursor Dark</small><span class="src-badge">cursor</span></h2>
+    <p style="font-size:11px;color:#62666d;margin-top:3px">暖暗底 + 单点橙色脉冲 · AI 编辑器基因</p>
+  </div>
+  <span class="dir-tag">单色强调 · 编辑感</span>
+</div>
+<div class="dir-bd">
+<div class="ds2">
+  <div class="ds2-card">
+    <h4>色板 · Palette</h4>
+    <div class="pal">
+      <div class="sw" style="background:#1f1e1b" data-h="#1f1e1b Canvas"></div>
+      <div class="sw" style="background:#272622" data-h="#272622 Surface"></div>
+      <div class="sw" style="background:#2d2c28" data-h="#2d2c28 Hairline"></div>
+      <div class="sw" style="background:#1a1916" data-h="#1a1916 Deep"></div>
+      <div class="sw" style="background:#f54e00" data-h="#f54e00 Primary"></div>
+      <div class="sw" style="background:#d04200" data-h="#d04200 Primary-Dark"></div>
+      <div class="sw" style="background:#e8e5dc" data-h="#e8e5dc Ink"></div>
+      <div class="sw" style="background:#c8c5ba" data-h="#c8c5ba Body"></div>
+      <div class="sw" style="background:#8a887c" data-h="#8a887c Muted"></div>
+    </div>
+  </div>
+  <div class="ds2-card">
+    <h4>核心原则</h4>
+    <div class="princ">
+      <div class="p">暖暗画布 · 非纯黑<br><span style="opacity:0.5;font-size:9px">#1f1e1b 暖底</span></div>
+      <div class="p">单点橙色脉冲<br><span style="opacity:0.5;font-size:9px">#f54e00 仅一处</span></div>
+      <div class="p">无阴影 · 纯边框<br><span style="opacity:0.5;font-size:9px">1px hairline 层级</span></div>
+      <div class="p">编辑式冷静<br><span style="opacity:0.5;font-size:9px">AI 编程工具基因</span></div>
+    </div>
+  </div>
+</div>
+<div class="mock">
+  <div class="m-side">
+    <div class="ml">EI</div>
+    <div class="mn act">💬</div>
+    <div class="mn">🔍</div>
+    <div class="mn">📁</div>
+    <div class="mn">⚙️</div>
+    <div class="mn bot">👤</div>
+  </div>
+  <div class="m-main">
+    <div class="m-top">
+      <div class="brd"><strong>Chat</strong><span>·</span>PR #42 审查</div>
+      <div class="acts">
+        <span style="background:rgba(245,78,0,0.1);color:#f54e00;font-size:9px;padding:1px 6px;border-radius:4px;font-weight:500">● 编码</span>
+      </div>
+    </div>
+    <div class="m-chat">
+      <div class="ms as">
+        <div class="ms-av">EI</div>
+        <div class="ms-bb">
+          <div class="sn">Employee #1</div>
+          <p>你好！我是你的 AI 编程助手。</p>
+          <div class="cb">// 已加载项目上下文<br>// opc-employee-1-v3 · 85 文件</div>
+          <div class="tgs">
+            <span class="tg" style="border:1px solid rgba(245,78,0,0.15);color:#f54e00">分析</span>
+            <span class="tg" style="border:1px solid rgba(255,255,255,0.08);color:#c8c5ba">编码</span>
+          </div>
+        </div>
+      </div>
+      <div class="ms usr">
+        <div class="ms-av">N</div>
+        <div class="ms-bb"><p>审查 PR #42 的代码变更</p></div>
+      </div>
+      <div class="ms as">
+        <div class="ms-av">EI</div>
+        <div class="ms-bb">
+          <div class="sn">Employee #1</div>
+          <p>审查完成。42 文件变更：</p>
+          <div class="cb">✅ 架构 · 良好<br>⚠️ 性能 · 1 处可优化<br>📝 风格 · 3 处小问题</div>
+          <div class="tgs"><span class="tg" style="background:rgba(245,78,0,0.08);color:#f54e00">通过 · 可合并</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="m-inp">
+      <input class="if" placeholder="输入消息..." readonly>
+      <div class="ib">📎</div>
+      <div class="ib sd">➤</div>
+    </div>
+  </div>
+  <div class="m-pan">
+    <div class="ps">Conversations</div>
+    <div class="pi act"><div class="pd" style="background:#f54e00"></div><span>PR #42 审查</span><span class="pt">2m</span></div>
+    <div class="pi"><div class="pd" style="background:#c8c5ba"></div><span>架构讨论</span><span class="pt">30m</span></div>
+    <div class="ps">Files</div>
+    <div class="pi"><span style="opacity:0.5">📄</span> app_cia402.c</div>
+    <div class="pi"><span style="opacity:0.5">📄</span> config.h</div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     3. RAYCAST DARK
+     ════════════════════════════════════════════════ -->
+<div class="dir d3">
+<div class="dir-hdr">
+  <div>
+    <h2>Direction C · 深空极简 <small>Raycast Pure</small><span class="src-badge">raycast</span></h2>
+    <p style="font-size:11px;color:#62666d;margin-top:3px">纯深黑 + 白色主按钮 · 开发者生产力工具 · 四级亮度阶梯</p>
+  </div>
+  <span class="dir-tag">纯黑 · 高对比</span>
+</div>
+<div class="dir-bd">
+<div class="ds2">
+  <div class="ds2-card">
+    <h4>色板 · Palette</h4>
+    <div class="pal">
+      <div class="sw" style="background:#07080a" data-h="#07080a Canvas"></div>
+      <div class="sw" style="background:#0d0d0d" data-h="#0d0d0d Surface"></div>
+      <div class="sw" style="background:#101111" data-h="#101111 Elevate"></div>
+      <div class="sw" style="background:#121212" data-h="#121212 Card"></div>
+      <div class="sw" style="background:#242728" data-h="#242728 Hairline"></div>
+      <div class="sw" style="background:#ffffff" data-h="#ffffff Primary"></div>
+      <div class="sw" style="background:#f4f4f6" data-h="#f4f4f6 Ink"></div>
+      <div class="sw" style="background:#cdcdcd" data-h="#cdcdcd Body"></div>
+      <div class="sw" style="background:#9c9c9d" data-h="#9c9c9d Muted"></div>
+      <div class="sw" style="background:#6a6b6c" data-h="#6a6b6c Ash"></div>
+      <div class="sw" style="background:#434345" data-h="#434345 Stone"></div>
+    </div>
+  </div>
+  <div class="ds2-card">
+    <h4>核心原则</h4>
+    <div class="princ">
+      <div class="p">四级表面亮度梯<br><span style="opacity:0.5;font-size:9px">#07080a → #121212</span></div>
+      <div class="p">白色 CTA 按钮<br><span style="opacity:0.5;font-size:9px">#ffffff + 黑色文字</span></div>
+      <div class="p">无阴影设计<br><span style="opacity:0.5;font-size:9px">仅靠亮度分层</span></div>
+      <div class="p">8 级文字灰度<br><span style="opacity:0.5;font-size:9px">#fff → #434345</span></div>
+    </div>
+  </div>
+</div>
+<div class="mock">
+  <div class="m-side">
+    <div class="ml">⬡</div>
+    <div class="mn act">💬</div>
+    <div class="mn">🔍</div>
+    <div class="mn">📋</div>
+    <div class="mn">⏰</div>
+    <div class="mn bot">👤</div>
+  </div>
+  <div class="m-main">
+    <div class="m-top">
+      <div class="brd"><strong>对话</strong><span>·</span>项目分析</div>
+      <div class="acts">
+        <span style="background:rgba(255,255,255,0.06);color:#cdcdcd;font-size:9px;padding:1px 6px;border-radius:4px">⚡ deepseek-v4-flash</span>
+      </div>
+    </div>
+    <div class="m-chat">
+      <div class="ms as">
+        <div class="ms-av">E1</div>
+        <div class="ms-bb">
+          <div class="sn">Employee #1</div>
+          <p>系统就绪。请选择操作模式。</p>
+          <div class="tgs">
+            <span class="tg" style="background:rgba(255,255,255,0.06);color:#f4f4f6">编码</span>
+            <span class="tg" style="background:rgba(255,255,255,0.06);color:#f4f4f6">分析</span>
+            <span class="tg" style="background:rgba(255,255,255,0.06);color:#f4f4f6">审查</span>
+          </div>
+        </div>
+      </div>
+      <div class="ms usr">
+        <div class="ms-av">N</div>
+        <div class="ms-bb"><p>分析 farmrobot 项目架构</p></div>
+      </div>
+      <div class="ms as">
+        <div class="ms-av">E1</div>
+        <div class="ms-bb">
+          <div class="sn">Employee #1</div>
+          <p>分析完成。项目摘要：</p>
+          <div class="cb">farmrobot (CANopen_F407_4Axis)<br>  MCU:   STM32F407ZGT6<br>  协议:  CANopen CiA 402<br>  伺服:  ISL60-C × 4<br>  代码:  68 .c 文件</div>
+          <div class="tgs"><span class="tg" style="background:rgba(255,255,255,0.06);color:#f4f4f6">查看完整报告</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="m-inp">
+      <input class="if" placeholder="输入消息..." readonly>
+      <div class="ib">📎</div>
+      <div class="ib">🎤</div>
+      <div class="ib sd">↵</div>
+    </div>
+  </div>
+  <div class="m-pan">
+    <div class="ps">Active</div>
+    <div class="pi act"><div class="pd" style="background:#ffffff"></div><span>项目分析</span><span class="pt">5m</span></div>
+    <div class="pi"><div class="pd" style="background:#cdcdcd"></div><span>CAN 调试</span><span class="pt">完成</span></div>
+    <div class="ps">Agents</div>
+    <div class="pi"><span style="opacity:0.5">⚡</span> 编码 · 已激活</div>
+    <div class="pi"><span style="opacity:0.5">🔍</span> 分析 · 就绪</div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     4. STRIPE NAVY
+     ════════════════════════════════════════════════ -->
+<div class="dir d4">
+<div class="dir-hdr">
+  <div>
+    <h2>Direction D · 靛蓝深海 <small>Stripe Navy</small><span class="src-badge">stripe</span></h2>
+    <p style="font-size:11px;color:#62666d;margin-top:3px">深海蓝 + 靛蓝主色 · 金融级 B2B · 药丸按钮 · 渐变覆盖</p>
+  </div>
+  <span class="dir-tag">深蓝 · 靛蓝 · 精致</span>
+</div>
+<div class="dir-bd">
+<div class="ds2">
+  <div class="ds2-card">
+    <h4>色板 · Palette</h4>
+    <div class="pal">
+      <div class="sw" style="background:#0c1022" data-h="#0c1022 Canvas"></div>
+      <div class="sw" style="background:#121830" data-h="#121830 Surface"></div>
+      <div class="sw" style="background:#1a2240" data-h="#1a2240 Elevated"></div>
+      <div class="sw" style="background:#080c1e" data-h="#080c1e Deep"></div>
+      <div class="sw" style="background:#533afd" data-h="#533afd Primary"></div>
+      <div class="sw" style="background:#665efd" data-h="#665efd Primary-Light"></div>
+      <div class="sw" style="background:#7a6aff" data-h="#7a6aff Primary-Bright"></div>
+      <div class="sw" style="background:#d0d8e8" data-h="#d0d8e8 Ink"></div>
+      <div class="sw" style="background:#b0bcd0" data-h="#b0bcd0 Body"></div>
+      <div class="sw" style="background:#5a6a8a" data-h="#5a6a8a Muted"></div>
+      <div class="sw" style="background:#3a4a6a" data-h="#3a4a6a Dim"></div>
+      <div class="sw" style="background:#ea2261" data-h="#ea2261 Ruby Accent"></div>
+    </div>
+  </div>
+  <div class="ds2-card">
+    <h4>核心原则</h4>
+    <div class="princ">
+      <div class="p">深海蓝基底<br><span style="opacity:0.5;font-size:9px">稳重 · 信任 · 金融感</span></div>
+      <div class="p">靛蓝 + 红宝石双色<br><span style="opacity:0.5;font-size:9px">#533afd + #ea2261</span></div>
+      <div class="p">药丸圆角按钮<br><span style="opacity:0.5;font-size:9px">9999px pill 风格</span></div>
+      <div class="p">渐变网格点缀<br><span style="opacity:0.5;font-size:9px">仅 Hero / 封面用</span></div>
+    </div>
+  </div>
+</div>
+<div class="mock">
+  <div class="m-side">
+    <div class="ml">E1</div>
+    <div class="mn act">💬</div>
+    <div class="mn">🔍</div>
+    <div class="mn">📊</div>
+    <div class="mn">⚙️</div>
+    <div class="mn bot">👤</div>
+  </div>
+  <div class="m-main">
+    <div class="m-top">
+      <div class="brd"><strong>Workspace</strong><span>·</span>产线监控</div>
+      <div class="acts">
+        <span style="background:rgba(83,58,253,0.12);color:#7a6aff;font-size:9px;padding:1px 8px;border-radius:20px;font-weight:500">● 在线</span>
+      </div>
+    </div>
+    <div class="m-chat">
+      <div class="ms as">
+        <div class="ms-av">E1</div>
+        <div class="ms-bb">
+          <div class="sn">Employee #1</div>
+          <p>欢迎回来。产线监控系统在线。</p>
+          <div class="cb">│ 状态 │ 节点   │  温度 │ 转速 │<br>│ ✅   │ Node 1 │ 42°C  │ 3000 │<br>│ ✅   │ Node 2 │ 41°C  │ 3000 │<br>│ ✅   │ Node 3 │ 43°C  │ 3000 │<br>│ ✅   │ Node 4 │ 40°C  │ 3000 │</div>
+          <div class="tgs"><span class="tg" style="background:rgba(83,58,253,0.1);color:#7a6aff">4/4 正常</span></div>
+        </div>
+      </div>
+      <div class="ms usr">
+        <div class="ms-av">N</div>
+        <div class="ms-bb"><p>执行 Ackermann 转向测试</p></div>
+      </div>
+      <div class="ms as">
+        <div class="ms-av">E1</div>
+        <div class="ms-bb">
+          <div class="sn">Employee #1</div>
+          <p>测试执行中。</p>
+          <div class="cb">Ackermann Steering Test<br>  角度 ±30° · 轴距 500mm<br>  前轮: +28.5° / +28.5°<br>  后轮: -15.2° / -15.2°<br>  ✅ 运动学约束通过</div>
+        </div>
+      </div>
+    </div>
+    <div class="m-inp">
+      <input class="if" placeholder="输入指令..." readonly>
+      <div class="ib">📎</div>
+      <div class="ib sd">➤</div>
+    </div>
+  </div>
+  <div class="m-pan">
+    <div class="ps">监控</div>
+    <div class="pi act"><div class="pd" style="background:#533afd"></div><span>转向测试</span><span class="pt">进行中</span></div>
+    <div class="pi"><div class="pd" style="background:#b0bcd0"></div><span>温度日志</span><span class="pt">空闲</span></div>
+    <div class="ps">设备</div>
+    <div class="pi"><span style="opacity:0.5">■</span> STM32F407</div>
+    <div class="pi"><span style="opacity:0.5">■</span> ISL60-C ×4</div>
+  </div>
+</div>
+</div>
+</div>
+
+</div><!-- /dir-grid -->
+
+<!-- ════════════════════════════════════════════════
+     COMPARISON TABLE
+     ════════════════════════════════════════════════ -->
+<h2 style="font-size:17px;font-weight:700;color:#f7f8f8;margin-top:44px;letter-spacing:-0.3px">四方向 × 维度对比</h2>
+<p class="sub">含已有的工业锋芒和霁蓝，共 6 套可选方向</p>
+
+<table class="cmp">
+<tr>
+  <th>维度</th>
+  <th>A · 暖棕终端</th>
+  <th>B · 光标橙</th>
+  <th>C · 深空极简</th>
+  <th>D · 靛蓝深海</th>
+  <th style="color:#7a7a7a">(已有) 工业锋芒</th>
+  <th style="color:#7a7a7a">(已有) 霁蓝精炼</th>
+</tr>
+<tr>
+  <td>灵感来源</td>
+  <td>Warp</td>
+  <td>Cursor</td>
+  <td>Raycast</td>
+  <td>Stripe</td>
+  <td style="color:#7a7a7a">SpaceX+KUKA</td>
+  <td style="color:#7a7a7a">Linear</td>
+</tr>
+<tr>
+  <td>画布</td>
+  <td>#2b2622 暖棕</td>
+  <td>#1f1e1b 暖暗</td>
+  <td>#07080a 纯黑</td>
+  <td>#0c1022 深海蓝</td>
+  <td style="color:#7a7a7a">#050505 纯黑</td>
+  <td style="color:#7a7a7a">#08090a 暖黑</td>
+</tr>
+<tr>
+  <td>主色</td>
+  <td>#f7f5f0 米白</td>
+  <td>#f54e00 橙</td>
+  <td>#ffffff 白色</td>
+  <td>#533afd 靛蓝</td>
+  <td style="color:#7a7a7a">#e67e22 橙</td>
+  <td style="color:#7a7a7a">#5e6ad2 紫蓝</td>
+</tr>
+<tr>
+  <td>表面层级</td>
+  <td>2 级 · 暖调</td>
+  <td>3 级 · 暖调</td>
+  <td>4 级 · 中性</td>
+  <td>3 级 · 蓝色</td>
+  <td style="color:#7a7a7a">3 级 · 高对比</td>
+  <td style="color:#7a7a7a">4 级 · 优雅</td>
+</tr>
+<tr>
+  <td>圆角风格</td>
+  <td>3px 极小</td>
+  <td>6px 居中</td>
+  <td>6px 标准</td>
+  <td>8px + 药丸</td>
+  <td style="color:#7a7a7a">4px 直角</td>
+  <td style="color:#7a7a7a">6px + 20px</td>
+</tr>
+<tr>
+  <td>情绪</td>
+  <td>克制 · 终端</td>
+  <td>编辑式冷静</td>
+  <td>极简 · 高效</td>
+  <td>精致 · 信任</td>
+  <td style="color:#7a7a7a">工业 · 硬朗</td>
+  <td style="color:#7a7a7a">优雅 · 现代</td>
+</tr>
+<tr>
+  <td>核心理念</td>
+  <td>无彩色 · 单一暖调</td>
+  <td>单点橙色脉冲</td>
+  <td>白 CTA + 灰度 8 级</td>
+  <td>双色系统 + 渐变</td>
+  <td style="color:#7a7a7a">橙色信号色</td>
+  <td style="color:#7a7a7a">紫蓝单色系</td>
+</tr>
+<tr>
+  <td>适用语境</td>
+  <td>终端/运维/硬件</td>
+  <td>AI 编码/开发者</td>
+  <td>通用工具/效率</td>
+  <td>企业/B2B/金融</td>
+  <td style="color:#7a7a7a">制造业/产线</td>
+  <td style="color:#7a7a7a">软件工程/通用</td>
+</tr>
+</table>
+
+<script>
+document.querySelectorAll('.pal .sw').forEach(s => {
+  s.addEventListener('click', () => {
+    const c = s.getAttribute('data-h') || s.style.background;
+    navigator.clipboard?.writeText(c.match(/#[0-9a-fA-F]{6,8}/)?.[0] || c).catch(()=>{});
+  });
+});
+</script>
+</body>
+</html>

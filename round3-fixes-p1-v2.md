@@ -4,7 +4,7 @@ Exact file paths. DO NOT use glob — use read + edit directly.
 
 ### Fix 1 (P0): NEW-BUG-S — saveSession() count increment logic
 
-**File:** `C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\AionUi\packages\desktop\src\process\services\employee1\agent-service.ts`
+**File:** `C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\specai\packages\desktop\src\process\services\employee1\agent-service.ts`
 
 In `saveSession()` method (around line 264), find:
 ```
@@ -23,7 +23,7 @@ if (isNewSessFile) {
 
 ### Fix 2 (P1): NEW-BUG-L — addTask() handler check
 
-**File:** `C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\AionUi\packages\desktop\src\process\services\employee1\channels\cron-scheduler.ts`
+**File:** `C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\specai\packages\desktop\src\process\services\employee1\channels\cron-scheduler.ts`
 
 In `addTask()` method, change `if (task.enabled) { this.startTimer(task); }` to `if (task.enabled && this.handler) { this.startTimer(task); }`
 
@@ -31,7 +31,7 @@ In `startAll()` method, same change.
 
 ### Fix 3 (P1): NEW-BUG-N — Telegram long poll timeout
 
-**File:** `C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\AionUi\packages\desktop\src\process\services\employee1\channels\telegram.ts`
+**File:** `C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\specai\packages\desktop\src\process\services\employee1\channels\telegram.ts`
 
 In `apiGet()`, add after `.on('error', reject)`:
 ```
@@ -56,7 +56,7 @@ if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300) {
 
 ### Fix 5 (P1): getPlugin() method
 
-**File:** `C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\AionUi\packages\desktop\src\process\services\employee1\channels\channel-plugin.ts`
+**File:** `C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\specai\packages\desktop\src\process\services\employee1\channels\channel-plugin.ts`
 
 In `ChannelManager` class, add after `register()` method:
 ```
@@ -67,6 +67,6 @@ getPlugin(id: string): ChannelPlugin | undefined {
 
 ### Verify:
 ```
-cd C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\AionUi && bunx tsc --noEmit
+cd C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\specai && bunx tsc --noEmit
 ```
 Must pass with zero errors.

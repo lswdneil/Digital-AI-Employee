@@ -1,0 +1,839 @@
+- generic [ref=e2]:
+  - generic [ref=e3]:
+    - link "Skip to content" [ref=e4] [cursor=pointer]:
+      - /url: "#start-of-content"
+    - banner [ref=e6]:
+      - heading "Navigation Menu" [level=2] [ref=e7]
+      - generic [ref=e8]:
+        - link "Homepage" [ref=e10] [cursor=pointer]:
+          - /url: /
+          - img [ref=e11]
+        - generic [ref=e13]:
+          - navigation "Global" [ref=e16]:
+            - list [ref=e17]:
+              - listitem [ref=e18]:
+                - button "Platform" [ref=e20] [cursor=pointer]:
+                  - text: Platform
+                  - img [ref=e21]
+              - listitem [ref=e23]:
+                - button "Solutions" [ref=e25] [cursor=pointer]:
+                  - text: Solutions
+                  - img [ref=e26]
+              - listitem [ref=e28]:
+                - button "Resources" [ref=e30] [cursor=pointer]:
+                  - text: Resources
+                  - img [ref=e31]
+              - listitem [ref=e33]:
+                - button "Open Source" [ref=e35] [cursor=pointer]:
+                  - text: Open Source
+                  - img [ref=e36]
+              - listitem [ref=e38]:
+                - button "Enterprise" [ref=e40] [cursor=pointer]:
+                  - text: Enterprise
+                  - img [ref=e41]
+              - listitem [ref=e43]:
+                - link "Pricing" [ref=e44] [cursor=pointer]:
+                  - /url: https://github.com/pricing
+                  - generic [ref=e45]: Pricing
+          - generic [ref=e46]:
+            - button "Search or jump to…" [ref=e49] [cursor=pointer]:
+              - img [ref=e51]
+            - link "Sign in" [ref=e54] [cursor=pointer]:
+              - /url: /login?return_to=https%3A%2F%2Fgithub.com%2Fradix-ui%2Fthemes
+            - link "Sign up" [ref=e55] [cursor=pointer]:
+              - /url: /signup?ref_cta=Sign+up&ref_loc=header+logged+out&ref_page=%2F%3Cuser-name%3E%2F%3Crepo-name%3E&source=header-repo&source_repo=radix-ui%2Fthemes
+            - button "Appearance settings" [ref=e58] [cursor=pointer]:
+              - img
+  - main [ref=e62]:
+    - generic [ref=e63]:
+      - generic [ref=e64]:
+        - generic [ref=e66]:
+          - img [ref=e67]
+          - link "radix-ui" [ref=e70] [cursor=pointer]:
+            - /url: /radix-ui
+          - generic [ref=e71]: /
+          - strong [ref=e72]:
+            - link "themes" [ref=e73] [cursor=pointer]:
+              - /url: /radix-ui/themes
+          - generic [ref=e74]: Public
+        - generic [ref=e75]:
+          - list:
+            - listitem [ref=e76]:
+              - link "You must be signed in to change notification settings" [ref=e77] [cursor=pointer]:
+                - /url: /login?return_to=%2Fradix-ui%2Fthemes
+                - img [ref=e78]
+                - text: Notifications
+            - listitem [ref=e80]:
+              - link "Fork 327" [ref=e81] [cursor=pointer]:
+                - /url: /login?return_to=%2Fradix-ui%2Fthemes
+                - img [ref=e82]
+                - text: Fork
+                - generic "327" [ref=e84]
+            - listitem [ref=e85]:
+              - link "You must be signed in to star a repository" [ref=e87] [cursor=pointer]:
+                - /url: /login?return_to=%2Fradix-ui%2Fthemes
+                - img [ref=e88]
+                - text: Star
+                - generic "8433 users starred this repository" [ref=e90]: 8.4k
+      - navigation "Repository" [ref=e91]:
+        - list [ref=e92]:
+          - listitem [ref=e93]:
+            - link "Code" [ref=e94] [cursor=pointer]:
+              - /url: /radix-ui/themes
+              - img [ref=e95]
+              - generic [ref=e97]: Code
+          - listitem [ref=e98]:
+            - link "Issues 151" [ref=e99] [cursor=pointer]:
+              - /url: /radix-ui/themes/issues
+              - img [ref=e100]
+              - generic [ref=e103]: Issues
+              - generic "151" [ref=e104]
+          - listitem [ref=e105]:
+            - link "Pull requests 4" [ref=e106] [cursor=pointer]:
+              - /url: /radix-ui/themes/pulls
+              - img [ref=e107]
+              - generic [ref=e109]: Pull requests
+              - generic "4" [ref=e110]
+          - listitem [ref=e111]:
+            - link "Discussions" [ref=e112] [cursor=pointer]:
+              - /url: /radix-ui/themes/discussions
+              - img [ref=e113]
+              - generic [ref=e115]: Discussions
+          - listitem [ref=e116]:
+            - link "Actions" [ref=e117] [cursor=pointer]:
+              - /url: /radix-ui/themes/actions
+              - img [ref=e118]
+              - generic [ref=e120]: Actions
+          - listitem [ref=e121]:
+            - link "Projects" [ref=e122] [cursor=pointer]:
+              - /url: /radix-ui/themes/projects
+              - img [ref=e123]
+              - generic [ref=e125]: Projects
+          - listitem [ref=e126]:
+            - link "Security and quality" [ref=e127] [cursor=pointer]:
+              - /url: /radix-ui/themes/security
+              - img [ref=e128]
+              - generic [ref=e130]: Security and quality
+          - listitem [ref=e131]
+        - button "Additional navigation options" [ref=e135] [cursor=pointer]:
+          - img
+    - generic [ref=e148]:
+      - heading "radix-ui/themes" [level=1] [ref=e150]
+      - generic [ref=e151]:
+        - generic [ref=e154]:
+          - generic [ref=e155]:
+            - generic [ref=e156]:
+              - button "main branch" [ref=e158] [cursor=pointer]:
+                - generic [ref=e159]:
+                  - generic [ref=e161]:
+                    - img [ref=e163]
+                    - generic [ref=e166]: main
+                  - generic:
+                    - img
+              - generic [ref=e167]:
+                - link "Go to Branches page" [ref=e168] [cursor=pointer]:
+                  - /url: /radix-ui/themes/branches
+                  - img [ref=e169]
+                - link "Go to Tags page" [ref=e171] [cursor=pointer]:
+                  - /url: /radix-ui/themes/tags
+                  - img [ref=e172]
+            - generic [ref=e174]:
+              - generic [ref=e178]:
+                - img [ref=e180]
+                - combobox "Go to file" [ref=e182]
+              - button "Code" [ref=e183] [cursor=pointer]:
+                - generic [ref=e184]:
+                  - generic:
+                    - img
+                  - generic [ref=e185]: Code
+                  - generic:
+                    - img
+          - generic [ref=e186]:
+            - generic [ref=e187]:
+              - heading "Folders and files" [level=2] [ref=e188]
+              - table "Folders and files" [ref=e189]:
+                - rowgroup:
+                  - row "Name Last commit message Last commit date":
+                    - columnheader "Name"
+                    - columnheader "Last commit message":
+                      - generic "Last commit message"
+                    - columnheader "Last commit date":
+                      - generic "Last commit date"
+                - rowgroup [ref=e190]:
+                  - row "Latest commit chaance commits by chaance add esm entrypoints for plugins success Commit 1faff10 · Apr 12, 20262 months ago History 721 Commits" [ref=e786]:
+                    - cell "Latest commit chaance commits by chaance add esm entrypoints for plugins success Commit 1faff10 · Apr 12, 20262 months ago History 721 Commits" [ref=e787]:
+                      - generic [ref=e193]:
+                        - heading "Latest commit" [level=2] [ref=e194]
+                        - generic [ref=e788]:
+                          - generic [ref=e790]:
+                            - link "chaance" [ref=e791] [cursor=pointer]:
+                              - /url: /chaance
+                              - img "chaance" [ref=e792]
+                            - link "commits by chaance" [ref=e793] [cursor=pointer]:
+                              - /url: /radix-ui/themes/commits?author=chaance
+                              - text: chaance
+                          - generic [ref=e794]:
+                            - link "add esm entrypoints for plugins" [ref=e797] [cursor=pointer]:
+                              - /url: /radix-ui/themes/commit/1faff10ac26ae17f09944d418c6949b93fc6b566
+                            - button "success" [ref=e798] [cursor=pointer]:
+                              - img [ref=e799]
+                        - generic [ref=e196]:
+                          - generic [ref=e802]:
+                            - link "Commit 1faff10" [ref=e803] [cursor=pointer]:
+                              - /url: /radix-ui/themes/commit/1faff10ac26ae17f09944d418c6949b93fc6b566
+                              - text: 1faff10
+                            - text: ·
+                            - generic "Apr 12, 2026, 2:39 AM GMT+8" [ref=e804]: Apr 12, 20262 months ago
+                          - generic [ref=e197]:
+                            - heading "History" [level=2] [ref=e198]
+                            - link "721 Commits" [ref=e199] [cursor=pointer]:
+                              - /url: /radix-ui/themes/commits/main/
+                              - generic [ref=e200]:
+                                - generic:
+                                  - img
+                                - generic [ref=e201]: 721 Commits
+                  - row ".github, (Directory) Consolidate CI workflows (#788) Feb 3, 20264 months ago" [ref=e805]:
+                    - cell ".github, (Directory)" [ref=e203]:
+                      - generic [ref=e204]:
+                        - img [ref=e205]
+                        - link ".github, (Directory)" [ref=e210] [cursor=pointer]:
+                          - /url: /radix-ui/themes/tree/main/.github
+                          - text: .github
+                    - cell "Consolidate CI workflows (#788)" [ref=e806]:
+                      - generic [ref=e808]:
+                        - link "Consolidate CI workflows (" [ref=e809] [cursor=pointer]:
+                          - /url: /radix-ui/themes/commit/a562190107e755e2bdfa67a7027514e6f5053cfa
+                        - link "#788" [ref=e810] [cursor=pointer]:
+                          - /url: https://github.com/radix-ui/themes/pull/788
+                        - link ")" [ref=e811] [cursor=pointer]:
+                          - /url: /radix-ui/themes/commit/a562190107e755e2bdfa67a7027514e6f5053cfa
+                    - cell "Feb 3, 20264 months ago" [ref=e812]:
+                      - generic [ref=e214]: Feb 3, 20264 months ago
+                  - row ".vscode, (Directory) recommend stylelint extension Oct 14, 20242 years ago" [ref=e813]:
+                    - cell ".vscode, (Directory)" [ref=e217]:
+                      - generic [ref=e218]:
+                        - img [ref=e219]
+                        - link ".vscode, (Directory)" [ref=e224] [cursor=pointer]:
+                          - /url: /radix-ui/themes/tree/main/.vscode
+                          - text: .vscode
+                    - cell "recommend stylelint extension" [ref=e814]:
+                      - link "recommend stylelint extension" [ref=e817] [cursor=pointer]:
+                        - /url: /radix-ui/themes/commit/5142179df87553b924dd2a8ce314521ba016afb9
+                    - cell "Oct 14, 20242 years ago" [ref=e818]:
+                      - generic [ref=e228]: Oct 14, 20242 years ago
+                  - row "apps/playground, (Directory) playground updates Apr 11, 20262 months ago" [ref=e819]:
+                    - cell "apps/playground, (Directory)" [ref=e231]:
+                      - generic [ref=e232]:
+                        - img [ref=e233]
+                        - link "apps/playground, (Directory)" [ref=e238] [cursor=pointer]:
+                          - /url: /radix-ui/themes/tree/main/apps/playground
+                          - text: apps/playground
+                    - cell "playground updates" [ref=e820]:
+                      - link "playground updates" [ref=e823] [cursor=pointer]:
+                        - /url: /radix-ui/themes/commit/f01a30346b13f36935d657443a97b529a51181ad
+                    - cell "Apr 11, 20262 months ago" [ref=e824]:
+                      - generic [ref=e242]: Apr 11, 20262 months ago
+                  - row "packages/radix-ui-themes, (Directory) add esm entrypoints for plugins Apr 12, 20262 months ago" [ref=e825]:
+                    - cell "packages/radix-ui-themes, (Directory)" [ref=e245]:
+                      - generic [ref=e246]:
+                        - img [ref=e247]
+                        - link "packages/radix-ui-themes, (Directory)" [ref=e252] [cursor=pointer]:
+                          - /url: /radix-ui/themes/tree/main/packages/radix-ui-themes
+                          - text: packages/radix-ui-themes
+                    - cell "add esm entrypoints for plugins" [ref=e826]:
+                      - link "add esm entrypoints for plugins" [ref=e829] [cursor=pointer]:
+                        - /url: /radix-ui/themes/commit/1faff10ac26ae17f09944d418c6949b93fc6b566
+                    - cell "Apr 12, 20262 months ago" [ref=e830]:
+                      - generic [ref=e256]: Apr 12, 20262 months ago
+                  - row ".gitignore, (File) Update the unused storybook context. (#561) Oct 4, 20242 years ago" [ref=e831]:
+                    - cell ".gitignore, (File)" [ref=e259]:
+                      - generic [ref=e260]:
+                        - img [ref=e261]
+                        - link ".gitignore, (File)" [ref=e266] [cursor=pointer]:
+                          - /url: /radix-ui/themes/blob/main/.gitignore
+                          - text: .gitignore
+                    - cell "Update the unused storybook context. (#561)" [ref=e832]:
+                      - generic [ref=e834]:
+                        - link "Update the unused" [ref=e835] [cursor=pointer]:
+                          - /url: /radix-ui/themes/commit/076eaf89f73418808aaf0656268094c9065cc1f0
+                        - code [ref=e836]:
+                          - link "storybook" [ref=e837] [cursor=pointer]:
+                            - /url: /radix-ui/themes/commit/076eaf89f73418808aaf0656268094c9065cc1f0
+                        - link "context. (" [ref=e838] [cursor=pointer]:
+                          - /url: /radix-ui/themes/commit/076eaf89f73418808aaf0656268094c9065cc1f0
+                        - link "#561" [ref=e839] [cursor=pointer]:
+                          - /url: https://github.com/radix-ui/themes/pull/561
+                        - link ")" [ref=e840] [cursor=pointer]:
+                          - /url: /radix-ui/themes/commit/076eaf89f73418808aaf0656268094c9065cc1f0
+                    - cell "Oct 4, 20242 years ago" [ref=e841]:
+                      - generic [ref=e270]: Oct 4, 20242 years ago
+                  - row ".npmrc, (File) remove turbo Dec 20, 20242 years ago" [ref=e842]:
+                    - cell ".npmrc, (File)" [ref=e273]:
+                      - generic [ref=e274]:
+                        - img [ref=e275]
+                        - link ".npmrc, (File)" [ref=e280] [cursor=pointer]:
+                          - /url: /radix-ui/themes/blob/main/.npmrc
+                          - text: .npmrc
+                    - cell "remove turbo" [ref=e843]:
+                      - link "remove turbo" [ref=e846] [cursor=pointer]:
+                        - /url: /radix-ui/themes/commit/228755d6112b6d6fde01b000108e150545474a9b
+                    - cell "Dec 20, 20242 years ago" [ref=e847]:
+                      - generic [ref=e284]: Dec 20, 20242 years ago
+                  - row ".nvmrc, (File) Use Node 24 (#776) Jan 31, 20264 months ago" [ref=e848]:
+                    - cell ".nvmrc, (File)" [ref=e287]:
+                      - generic [ref=e288]:
+                        - img [ref=e289]
+                        - link ".nvmrc, (File)" [ref=e294] [cursor=pointer]:
+                          - /url: /radix-ui/themes/blob/main/.nvmrc
+                          - text: .nvmrc
+                    - cell "Use Node 24 (#776)" [ref=e849]:
+                      - generic [ref=e851]:
+                        - link "Use Node 24 (" [ref=e852] [cursor=pointer]:
+                          - /url: /radix-ui/themes/commit/667c3f1486fc1dac541bb6ad39cd5a95453fc01f
+                        - link "#776" [ref=e853] [cursor=pointer]:
+                          - /url: https://github.com/radix-ui/themes/pull/776
+                        - link ")" [ref=e854] [cursor=pointer]:
+                          - /url: /radix-ui/themes/commit/667c3f1486fc1dac541bb6ad39cd5a95453fc01f
+                    - cell "Jan 31, 20264 months ago" [ref=e855]:
+                      - generic [ref=e298]: Jan 31, 20264 months ago
+                  - row ".prettierignore, (File) Use ESM for next.config (#792) Feb 4, 20264 months ago" [ref=e856]:
+                    - cell ".prettierignore, (File)" [ref=e301]:
+                      - generic [ref=e302]:
+                        - img [ref=e303]
+                        - link ".prettierignore, (File)" [ref=e308] [cursor=pointer]:
+                          - /url: /radix-ui/themes/blob/main/.prettierignore
+                          - text: .prettierignore
+                    - cell "Use ESM for next.config (#792)" [ref=e857]:
+                      - generic [ref=e859]:
+                        - link "Use ESM for next.config (" [ref=e860] [cursor=pointer]:
+                          - /url: /radix-ui/themes/commit/8772dceb6d3fa03643cc15a59f2b59a1acfa5d69
+                        - link "#792" [ref=e861] [cursor=pointer]:
+                          - /url: https://github.com/radix-ui/themes/pull/792
+                        - link ")" [ref=e862] [cursor=pointer]:
+                          - /url: /radix-ui/themes/commit/8772dceb6d3fa03643cc15a59f2b59a1acfa5d69
+                    - cell "Feb 4, 20264 months ago" [ref=e863]:
+                      - generic [ref=e312]: Feb 4, 20264 months ago
+                  - row ".prettierrc, (File) Add Segmented Control (#305) Feb 20, 20242 years ago" [ref=e864]:
+                    - cell ".prettierrc, (File)" [ref=e315]:
+                      - generic [ref=e316]:
+                        - img [ref=e317]
+                        - link ".prettierrc, (File)" [ref=e322] [cursor=pointer]:
+                          - /url: /radix-ui/themes/blob/main/.prettierrc
+                          - text: .prettierrc
+                    - cell "Add Segmented Control (#305)" [ref=e865]:
+                      - generic [ref=e867]:
+                        - link "Add Segmented Control (" [ref=e868] [cursor=pointer]:
+                          - /url: /radix-ui/themes/commit/ab39552739a85ae9943a41f7c64d34dda67b257e
+                        - link "#305" [ref=e869] [cursor=pointer]:
+                          - /url: https://github.com/radix-ui/themes/pull/305
+                        - link ")" [ref=e870] [cursor=pointer]:
+                          - /url: /radix-ui/themes/commit/ab39552739a85ae9943a41f7c64d34dda67b257e
+                    - cell "Feb 20, 20242 years ago" [ref=e871]:
+                      - generic [ref=e326]: Feb 20, 20242 years ago
+                  - row "AGENTS.md, (File) add esm entrypoints for plugins Apr 12, 20262 months ago" [ref=e872]:
+                    - cell "AGENTS.md, (File)" [ref=e329]:
+                      - generic [ref=e330]:
+                        - img [ref=e331]
+                        - link "AGENTS.md, (File)" [ref=e336] [cursor=pointer]:
+                          - /url: /radix-ui/themes/blob/main/AGENTS.md
+                          - text: AGENTS.md
+                    - cell "add esm entrypoints for plugins" [ref=e873]:
+                      - link "add esm entrypoints for plugins" [ref=e876] [cursor=pointer]:
+                        - /url: /radix-ui/themes/commit/1faff10ac26ae17f09944d418c6949b93fc6b566
+                    - cell "Apr 12, 20262 months ago" [ref=e877]:
+                      - generic [ref=e340]: Apr 12, 20262 months ago
+                  - row "CLAUDE.md, (File) add esm entrypoints for plugins Apr 12, 20262 months ago" [ref=e878]:
+                    - cell "CLAUDE.md, (File)" [ref=e343]:
+                      - generic [ref=e344]:
+                        - img [ref=e345]
+                        - link "CLAUDE.md, (File)" [ref=e350] [cursor=pointer]:
+                          - /url: /radix-ui/themes/blob/main/CLAUDE.md
+                          - text: CLAUDE.md
+                    - cell "add esm entrypoints for plugins" [ref=e879]:
+                      - link "add esm entrypoints for plugins" [ref=e882] [cursor=pointer]:
+                        - /url: /radix-ui/themes/commit/1faff10ac26ae17f09944d418c6949b93fc6b566
+                    - cell "Apr 12, 20262 months ago" [ref=e883]:
+                      - generic [ref=e354]: Apr 12, 20262 months ago
+                  - row "CODE_OF_CONDUCT.md, (File) Add contributor docs (#225) Jan 11, 20243 years ago" [ref=e884]:
+                    - cell "CODE_OF_CONDUCT.md, (File)" [ref=e357]:
+                      - generic [ref=e358]:
+                        - img [ref=e359]
+                        - link "CODE_OF_CONDUCT.md, (File)" [ref=e364] [cursor=pointer]:
+                          - /url: /radix-ui/themes/blob/main/CODE_OF_CONDUCT.md
+                          - text: CODE_OF_CONDUCT.md
+                    - cell "Add contributor docs (#225)" [ref=e885]:
+                      - generic [ref=e887]:
+                        - link "Add contributor docs (" [ref=e888] [cursor=pointer]:
+                          - /url: /radix-ui/themes/commit/4eba3153122976b57b2fc6bf91287a85fedf99b7
+                        - link "#225" [ref=e889] [cursor=pointer]:
+                          - /url: https://github.com/radix-ui/themes/pull/225
+                        - link ")" [ref=e890] [cursor=pointer]:
+                          - /url: /radix-ui/themes/commit/4eba3153122976b57b2fc6bf91287a85fedf99b7
+                    - cell "Jan 11, 20243 years ago" [ref=e891]:
+                      - generic [ref=e368]: Jan 11, 20243 years ago
+                  - row "LICENSE, (File) Update readme, add licence Aug 8, 20233 years ago" [ref=e892]:
+                    - cell "LICENSE, (File)" [ref=e371]:
+                      - generic [ref=e372]:
+                        - img [ref=e373]
+                        - link "LICENSE, (File)" [ref=e378] [cursor=pointer]:
+                          - /url: /radix-ui/themes/blob/main/LICENSE
+                          - text: LICENSE
+                    - cell "Update readme, add licence" [ref=e893]:
+                      - link "Update readme, add licence" [ref=e896] [cursor=pointer]:
+                        - /url: /radix-ui/themes/commit/1f5b914ddee73660d08eb697fe21b2482521a32e
+                    - cell "Aug 8, 20233 years ago" [ref=e897]:
+                      - generic [ref=e382]: Aug 8, 20233 years ago
+                  - row "README.md, (File) Fix readme image URL on npm (#405) Mar 23, 20242 years ago" [ref=e898]:
+                    - cell "README.md, (File)" [ref=e385]:
+                      - generic [ref=e386]:
+                        - img [ref=e387]
+                        - link "README.md, (File)" [ref=e392] [cursor=pointer]:
+                          - /url: /radix-ui/themes/blob/main/README.md
+                          - text: README.md
+                    - cell "Fix readme image URL on npm (#405)" [ref=e899]:
+                      - generic [ref=e901]:
+                        - link "Fix readme image URL on npm (" [ref=e902] [cursor=pointer]:
+                          - /url: /radix-ui/themes/commit/a9d4d84435853133d2e9607a02f34d574a1f8245
+                        - link "#405" [ref=e903] [cursor=pointer]:
+                          - /url: https://github.com/radix-ui/themes/pull/405
+                        - link ")" [ref=e904] [cursor=pointer]:
+                          - /url: /radix-ui/themes/commit/a9d4d84435853133d2e9607a02f34d574a1f8245
+                    - cell "Mar 23, 20242 years ago" [ref=e905]:
+                      - generic [ref=e396]: Mar 23, 20242 years ago
+                  - row "context7.json, (File) Update prettier + format (#778) Jan 31, 20264 months ago" [ref=e906]:
+                    - cell "context7.json, (File)" [ref=e399]:
+                      - generic [ref=e400]:
+                        - img [ref=e401]
+                        - link "context7.json, (File)" [ref=e406] [cursor=pointer]:
+                          - /url: /radix-ui/themes/blob/main/context7.json
+                          - text: context7.json
+                    - cell "Update prettier + format (#778)" [ref=e907]:
+                      - generic [ref=e909]:
+                        - link "Update prettier + format (" [ref=e910] [cursor=pointer]:
+                          - /url: /radix-ui/themes/commit/2c1e8b24494b5611b00d532284a85da81f2a8d08
+                        - link "#778" [ref=e911] [cursor=pointer]:
+                          - /url: https://github.com/radix-ui/themes/pull/778
+                        - link ")" [ref=e912] [cursor=pointer]:
+                          - /url: /radix-ui/themes/commit/2c1e8b24494b5611b00d532284a85da81f2a8d08
+                    - cell "Jan 31, 20264 months ago" [ref=e913]:
+                      - generic [ref=e410]: Jan 31, 20264 months ago
+                  - row "package.json, (File) use type module in the root Apr 11, 20262 months ago" [ref=e914]:
+                    - cell "package.json, (File)" [ref=e413]:
+                      - generic [ref=e414]:
+                        - img [ref=e415]
+                        - link "package.json, (File)" [ref=e420] [cursor=pointer]:
+                          - /url: /radix-ui/themes/blob/main/package.json
+                          - text: package.json
+                    - cell "use type module in the root" [ref=e915]:
+                      - link "use type module in the root" [ref=e918] [cursor=pointer]:
+                        - /url: /radix-ui/themes/commit/175503e13aeb6970f2f6451f540ce6fae7eaaa7e
+                    - cell "Apr 11, 20262 months ago" [ref=e919]:
+                      - generic [ref=e424]: Apr 11, 20262 months ago
+                  - row "pnpm-lock.yaml, (File) playground updates Apr 11, 20262 months ago" [ref=e920]:
+                    - cell "pnpm-lock.yaml, (File)" [ref=e427]:
+                      - generic [ref=e428]:
+                        - img [ref=e429]
+                        - link "pnpm-lock.yaml, (File)" [ref=e434] [cursor=pointer]:
+                          - /url: /radix-ui/themes/blob/main/pnpm-lock.yaml
+                          - text: pnpm-lock.yaml
+                    - cell "playground updates" [ref=e921]:
+                      - link "playground updates" [ref=e924] [cursor=pointer]:
+                        - /url: /radix-ui/themes/commit/f01a30346b13f36935d657443a97b529a51181ad
+                    - cell "Apr 11, 20262 months ago" [ref=e925]:
+                      - generic [ref=e438]: Apr 11, 20262 months ago
+                  - row "pnpm-workspace.yaml, (File) Migrate to pnpm (#596) Sep 27, 20242 years ago" [ref=e926]:
+                    - cell "pnpm-workspace.yaml, (File)" [ref=e441]:
+                      - generic [ref=e442]:
+                        - img [ref=e443]
+                        - link "pnpm-workspace.yaml, (File)" [ref=e448] [cursor=pointer]:
+                          - /url: /radix-ui/themes/blob/main/pnpm-workspace.yaml
+                          - text: pnpm-workspace.yaml
+                    - cell "Migrate to pnpm (#596)" [ref=e927]:
+                      - generic [ref=e929]:
+                        - link "Migrate to pnpm (" [ref=e930] [cursor=pointer]:
+                          - /url: /radix-ui/themes/commit/1ecc46cab3e91b775fe07ddce4074c1d83b85ba7
+                        - link "#596" [ref=e931] [cursor=pointer]:
+                          - /url: https://github.com/radix-ui/themes/pull/596
+                        - link ")" [ref=e932] [cursor=pointer]:
+                          - /url: /radix-ui/themes/commit/1ecc46cab3e91b775fe07ddce4074c1d83b85ba7
+                    - cell "Sep 27, 20242 years ago" [ref=e933]:
+                      - generic [ref=e452]: Sep 27, 20242 years ago
+                  - row "release-process.md, (File) Update release process doc (#781) Jan 31, 20264 months ago" [ref=e934]:
+                    - cell "release-process.md, (File)" [ref=e455]:
+                      - generic [ref=e456]:
+                        - img [ref=e457]
+                        - link "release-process.md, (File)" [ref=e462] [cursor=pointer]:
+                          - /url: /radix-ui/themes/blob/main/release-process.md
+                          - text: release-process.md
+                    - cell "Update release process doc (#781)" [ref=e935]:
+                      - generic [ref=e937]:
+                        - link "Update release process doc (" [ref=e938] [cursor=pointer]:
+                          - /url: /radix-ui/themes/commit/6188063beb7feae2cffbb1327d549f3c303d3e8a
+                        - link "#781" [ref=e939] [cursor=pointer]:
+                          - /url: https://github.com/radix-ui/themes/pull/781
+                        - link ")" [ref=e940] [cursor=pointer]:
+                          - /url: /radix-ui/themes/commit/6188063beb7feae2cffbb1327d549f3c303d3e8a
+                    - cell "Jan 31, 20264 months ago" [ref=e941]:
+                      - generic [ref=e466]: Jan 31, 20264 months ago
+                  - row "turbo.json, (File) add turbo back Dec 20, 20242 years ago" [ref=e942]:
+                    - cell "turbo.json, (File)" [ref=e469]:
+                      - generic [ref=e470]:
+                        - img [ref=e471]
+                        - link "turbo.json, (File)" [ref=e476] [cursor=pointer]:
+                          - /url: /radix-ui/themes/blob/main/turbo.json
+                          - text: turbo.json
+                    - cell "add turbo back" [ref=e943]:
+                      - link "add turbo back" [ref=e946] [cursor=pointer]:
+                        - /url: /radix-ui/themes/commit/652726688af8f60e5cd6eb9118fa5843f6903f7f
+                    - cell "Dec 20, 20242 years ago" [ref=e947]:
+                      - generic [ref=e480]: Dec 20, 20242 years ago
+            - generic [ref=e483]:
+              - generic [ref=e484]:
+                - heading "Repository files navigation" [level=2] [ref=e485]
+                - navigation "Repository files" [ref=e486]:
+                  - list [ref=e487]:
+                    - listitem [ref=e488]:
+                      - link "README" [ref=e489] [cursor=pointer]:
+                        - /url: "#"
+                        - img [ref=e491]
+                        - generic [ref=e493]: README
+                    - listitem [ref=e494]:
+                      - link "Code of conduct" [ref=e495] [cursor=pointer]:
+                        - /url: "#"
+                        - img [ref=e497]
+                        - generic [ref=e499]: Code of conduct
+                    - listitem [ref=e500]:
+                      - link "Contributing" [ref=e501] [cursor=pointer]:
+                        - /url: "#"
+                        - img [ref=e503]
+                        - generic [ref=e505]: Contributing
+                    - listitem [ref=e506]:
+                      - link "MIT license" [ref=e507] [cursor=pointer]:
+                        - /url: "#"
+                        - img [ref=e509]
+                        - generic [ref=e511]: MIT license
+                - button "Outline" [ref=e512] [cursor=pointer]:
+                  - img [ref=e513]
+              - article [ref=e516]:
+                - paragraph [ref=e517]:
+                  - link "Radix Themes Logo" [ref=e518] [cursor=pointer]:
+                    - /url: https://radix-ui.com/themes
+                    - img "Radix Themes Logo" [ref=e519]
+                - generic [ref=e520]:
+                  - heading "Radix Themes" [level=1] [ref=e521]
+                  - 'link "Permalink: Radix Themes" [ref=e522] [cursor=pointer]':
+                    - /url: "#radix-themes"
+                    - img [ref=e523]
+                - paragraph [ref=e525]:
+                  - strong [ref=e526]: An open-source component library optimized for fast development, easy maintenance, and accessibility.
+                - separator [ref=e527]
+                - generic [ref=e528]:
+                  - heading "Documentation" [level=2] [ref=e529]
+                  - 'link "Permalink: Documentation" [ref=e530] [cursor=pointer]':
+                    - /url: "#documentation"
+                    - img [ref=e531]
+                - paragraph [ref=e533]:
+                  - text: For full documentation, visit
+                  - link "radix-ui.com/themes/docs" [ref=e534] [cursor=pointer]:
+                    - /url: https://radix-ui.com/themes/docs
+                  - text: .
+                - generic [ref=e535]:
+                  - heading "Releases" [level=2] [ref=e536]
+                  - 'link "Permalink: Releases" [ref=e537] [cursor=pointer]':
+                    - /url: "#releases"
+                    - img [ref=e538]
+                - paragraph [ref=e540]:
+                  - text: For changelog, visit
+                  - link "radix-ui.com/themes/docs/overview/releases" [ref=e541] [cursor=pointer]:
+                    - /url: https://radix-ui.com/themes/docs/overview/releases
+                  - text: .
+                - generic [ref=e542]:
+                  - heading "Authors" [level=2] [ref=e543]
+                  - 'link "Permalink: Authors" [ref=e544] [cursor=pointer]':
+                    - /url: "#authors"
+                    - img [ref=e545]
+                - list [ref=e547]:
+                  - listitem [ref=e548]:
+                    - text: Benoît Grélard (
+                    - link "@benoitgrelard" [ref=e549] [cursor=pointer]:
+                      - /url: https://twitter.com/benoitgrelard
+                    - text: )
+                  - listitem [ref=e550]:
+                    - text: Vlad Moroz (
+                    - link "@vladyslavmoroz" [ref=e551] [cursor=pointer]:
+                      - /url: https://twitter.com/vladyslavmoroz
+                    - text: )
+                  - listitem [ref=e552]:
+                    - text: Andy Hook (
+                    - link "@Andy_Hook" [ref=e553] [cursor=pointer]:
+                      - /url: https://twitter.com/Andy_Hook
+                    - text: )
+                  - listitem [ref=e554]:
+                    - text: Lucas Motta (
+                    - link "@elmotta" [ref=e555] [cursor=pointer]:
+                      - /url: https://twitter.com/elmotta
+                    - text: )
+                - separator [ref=e556]
+                - generic [ref=e557]:
+                  - heading "Community" [level=2] [ref=e558]
+                  - 'link "Permalink: Community" [ref=e559] [cursor=pointer]':
+                    - /url: "#community"
+                    - img [ref=e560]
+                - paragraph [ref=e562]:
+                  - text: See our
+                  - link "contribution guidelines" [ref=e563] [cursor=pointer]:
+                    - /url: /radix-ui/themes/blob/main/.github/CONTRIBUTING.md
+                  - text: for information on local development and creating a pull request.
+                - list [ref=e564]:
+                  - listitem [ref=e565]:
+                    - link "Github Discussions" [ref=e566] [cursor=pointer]:
+                      - /url: https://github.com/radix-ui/themes/discussions
+                    - text: "- Ask questions and get answers from other community members."
+                  - listitem [ref=e567]:
+                    - link "Discord" [ref=e568] [cursor=pointer]:
+                      - /url: https://discord.com/invite/7Xb99uG
+                    - text: "- To get involved with the Radix community, ask questions and share tips."
+                  - listitem [ref=e569]:
+                    - link "Twitter" [ref=e570] [cursor=pointer]:
+                      - /url: https://twitter.com/radix_ui
+                    - text: "- To receive updates, announcements, blog posts, and general Radix tips."
+                - generic [ref=e571]:
+                  - heading "License" [level=2] [ref=e572]
+                  - 'link "Permalink: License" [ref=e573] [cursor=pointer]':
+                    - /url: "#license"
+                    - img [ref=e574]
+                - paragraph [ref=e576]:
+                  - text: Licensed under the MIT License, Copyright © 2023-present
+                  - link "WorkOS" [ref=e577] [cursor=pointer]:
+                    - /url: https://workos.com
+                  - text: .
+                - paragraph [ref=e578]:
+                  - text: See
+                  - link "LICENSE" [ref=e579] [cursor=pointer]:
+                    - /url: /radix-ui/themes/blob/main/LICENSE
+                  - text: for more information.
+        - generic [ref=e583]:
+          - generic [ref=e586]:
+            - heading "About" [level=2] [ref=e587]
+            - paragraph [ref=e588]:
+              - text: Radix Themes is an open-source component library optimized for fast development, easy maintenance, and accessibility. Maintained by
+              - link "@workos" [ref=e589] [cursor=pointer]:
+                - /url: https://github.com/workos
+              - text: .
+            - generic [ref=e590]:
+              - img [ref=e591]
+              - link "radix-ui.com/themes" [ref=e594] [cursor=pointer]:
+                - /url: https://radix-ui.com/themes
+            - heading "Topics" [level=3] [ref=e595]
+            - generic [ref=e597]:
+              - link "react" [ref=e598] [cursor=pointer]:
+                - /url: /topics/react
+              - link "design-systems" [ref=e599] [cursor=pointer]:
+                - /url: /topics/design-systems
+              - link "ui" [ref=e600] [cursor=pointer]:
+                - /url: /topics/ui
+              - link "accessibility" [ref=e601] [cursor=pointer]:
+                - /url: /topics/accessibility
+              - link "colors" [ref=e602] [cursor=pointer]:
+                - /url: /topics/colors
+              - link "themes" [ref=e603] [cursor=pointer]:
+                - /url: /topics/themes
+              - link "ui-kit" [ref=e604] [cursor=pointer]:
+                - /url: /topics/ui-kit
+              - link "component-library" [ref=e605] [cursor=pointer]:
+                - /url: /topics/component-library
+              - link "ui-components" [ref=e606] [cursor=pointer]:
+                - /url: /topics/ui-components
+              - link "theme-development" [ref=e607] [cursor=pointer]:
+                - /url: /topics/theme-development
+              - link "radix-ui" [ref=e608] [cursor=pointer]:
+                - /url: /topics/radix-ui
+            - heading "Resources" [level=3] [ref=e609]
+            - link "Readme" [ref=e611] [cursor=pointer]:
+              - /url: "#readme-ov-file"
+              - img [ref=e612]
+              - text: Readme
+            - heading "License" [level=3] [ref=e614]
+            - link "MIT license" [ref=e616] [cursor=pointer]:
+              - /url: "#MIT-1-ov-file"
+              - img [ref=e617]
+              - text: MIT license
+            - heading "Code of conduct" [level=3] [ref=e619]
+            - link "Code of conduct" [ref=e621] [cursor=pointer]:
+              - /url: "#coc-ov-file"
+              - img [ref=e622]
+              - text: Code of conduct
+            - heading "Contributing" [level=3] [ref=e624]
+            - link "Contributing" [ref=e626] [cursor=pointer]:
+              - /url: "#contributing-ov-file"
+              - img [ref=e627]
+              - text: Contributing
+            - link "Activity" [ref=e630] [cursor=pointer]:
+              - /url: /radix-ui/themes/activity
+              - img [ref=e631]
+              - text: Activity
+            - link "Custom properties" [ref=e634] [cursor=pointer]:
+              - /url: /radix-ui/themes/custom-properties
+              - img [ref=e635]
+              - text: Custom properties
+            - heading "Stars" [level=3] [ref=e637]
+            - link "8.4k stars" [ref=e639] [cursor=pointer]:
+              - /url: /radix-ui/themes/stargazers
+              - img [ref=e640]
+              - strong [ref=e642]: 8.4k
+              - text: stars
+            - heading "Watchers" [level=3] [ref=e643]
+            - link "23 watching" [ref=e645] [cursor=pointer]:
+              - /url: /radix-ui/themes/watchers
+              - img [ref=e646]
+              - strong [ref=e648]: "23"
+              - text: watching
+            - heading "Forks" [level=3] [ref=e649]
+            - link "327 forks" [ref=e651] [cursor=pointer]:
+              - /url: /radix-ui/themes/forks
+              - img [ref=e652]
+              - strong [ref=e654]: "327"
+              - text: forks
+            - link "Report repository" [ref=e656] [cursor=pointer]:
+              - /url: /contact/report-content?content_url=https%3A%2F%2Fgithub.com%2Fradix-ui%2Fthemes&report=radix-ui+%28user%29
+          - generic [ref=e658]:
+            - heading "Releases 1" [level=2] [ref=e659]:
+              - link "Releases 1" [ref=e660] [cursor=pointer]:
+                - /url: /radix-ui/themes/releases
+                - text: Releases
+                - generic "1" [ref=e661]
+            - link "3.3.0 Latest Jan 31, 2026on Jan 31" [ref=e662] [cursor=pointer]:
+              - /url: /radix-ui/themes/releases/tag/3.3.0
+              - img [ref=e663]
+              - generic [ref=e665]:
+                - generic [ref=e666]:
+                  - generic [ref=e667]: 3.3.0
+                  - 'generic "Label: Latest" [ref=e668]': Latest
+                - generic [ref=e669]: Jan 31, 2026on Jan 31
+          - generic [ref=e671]:
+            - heading "Packages" [level=2] [ref=e672]:
+              - link "Packages" [ref=e673] [cursor=pointer]:
+                - /url: /orgs/radix-ui/packages?repo_name=themes
+            - generic [ref=e674]: No packages published
+          - generic [ref=e676]:
+            - heading "Contributors 28" [level=2] [ref=e677]:
+              - link "Contributors 28" [ref=e678] [cursor=pointer]:
+                - /url: /radix-ui/themes/graphs/contributors
+                - text: Contributors
+                - generic "28" [ref=e679]
+            - list [ref=e680]:
+              - listitem [ref=e681]:
+                - link "@benoitgrelard" [ref=e682] [cursor=pointer]:
+                  - /url: https://github.com/benoitgrelard
+                  - img "@benoitgrelard" [ref=e683]
+              - listitem [ref=e684]:
+                - link "@vladmoroz" [ref=e685] [cursor=pointer]:
+                  - /url: https://github.com/vladmoroz
+                  - img "@vladmoroz" [ref=e686]
+              - listitem [ref=e687]:
+                - link "@chaance" [ref=e688] [cursor=pointer]:
+                  - /url: https://github.com/chaance
+                  - img "@chaance" [ref=e689]
+              - listitem [ref=e690]:
+                - link "@kendallstrautman" [ref=e691] [cursor=pointer]:
+                  - /url: https://github.com/kendallstrautman
+                  - img "@kendallstrautman" [ref=e692]
+              - listitem [ref=e693]:
+                - link "@andy-hook" [ref=e694] [cursor=pointer]:
+                  - /url: https://github.com/andy-hook
+                  - img "@andy-hook" [ref=e695]
+              - listitem [ref=e696]:
+                - link "@lucasmotta" [ref=e697] [cursor=pointer]:
+                  - /url: https://github.com/lucasmotta
+                  - img "@lucasmotta" [ref=e698]
+              - listitem [ref=e699]:
+                - link "@penx" [ref=e700] [cursor=pointer]:
+                  - /url: https://github.com/penx
+                  - img "@penx" [ref=e701]
+              - listitem [ref=e702]:
+                - link "@fauxparse" [ref=e703] [cursor=pointer]:
+                  - /url: https://github.com/fauxparse
+                  - img "@fauxparse" [ref=e704]
+              - listitem [ref=e705]:
+                - link "@jasonbarry" [ref=e706] [cursor=pointer]:
+                  - /url: https://github.com/jasonbarry
+                  - img "@jasonbarry" [ref=e707]
+              - listitem [ref=e708]:
+                - link "@nicknisi" [ref=e709] [cursor=pointer]:
+                  - /url: https://github.com/nicknisi
+                  - img "@nicknisi" [ref=e710]
+              - listitem [ref=e711]:
+                - link "@just-boris" [ref=e712] [cursor=pointer]:
+                  - /url: https://github.com/just-boris
+                  - img "@just-boris" [ref=e713]
+              - listitem [ref=e714]:
+                - link "@masenf" [ref=e715] [cursor=pointer]:
+                  - /url: https://github.com/masenf
+                  - img "@masenf" [ref=e716]
+              - listitem [ref=e717]:
+                - link "@benmarch" [ref=e718] [cursor=pointer]:
+                  - /url: https://github.com/benmarch
+                  - img "@benmarch" [ref=e719]
+              - listitem [ref=e720]:
+                - link "@joeholdcroft" [ref=e721] [cursor=pointer]:
+                  - /url: https://github.com/joeholdcroft
+                  - img "@joeholdcroft" [ref=e722]
+            - link "+ 14 contributors" [ref=e724] [cursor=pointer]:
+              - /url: /radix-ui/themes/graphs/contributors
+          - generic [ref=e726]:
+            - heading "Languages" [level=2] [ref=e727]
+            - list [ref=e733]:
+              - listitem [ref=e734]:
+                - link "TypeScript 67.5%" [ref=e735] [cursor=pointer]:
+                  - /url: /radix-ui/themes/search?l=typescript
+                  - img [ref=e736]
+                  - generic [ref=e738]: TypeScript
+                  - generic [ref=e739]: 67.5%
+              - listitem [ref=e740]:
+                - link "CSS 30.7%" [ref=e741] [cursor=pointer]:
+                  - /url: /radix-ui/themes/search?l=css
+                  - img [ref=e742]
+                  - generic [ref=e744]: CSS
+                  - generic [ref=e745]: 30.7%
+              - listitem [ref=e746]:
+                - link "JavaScript 1.8%" [ref=e747] [cursor=pointer]:
+                  - /url: /radix-ui/themes/search?l=javascript
+                  - img [ref=e748]
+                  - generic [ref=e750]: JavaScript
+                  - generic [ref=e751]: 1.8%
+  - contentinfo [ref=e753]:
+    - heading "Footer" [level=2] [ref=e754]
+    - generic [ref=e755]:
+      - generic [ref=e756]:
+        - link "GitHub Homepage" [ref=e757] [cursor=pointer]:
+          - /url: https://github.com
+          - img [ref=e758]
+        - generic [ref=e760]: © 2026 GitHub, Inc.
+      - navigation "Footer" [ref=e761]:
+        - heading "Footer navigation" [level=3] [ref=e762]
+        - list "Footer navigation" [ref=e763]:
+          - listitem [ref=e764]:
+            - link "Terms" [ref=e765] [cursor=pointer]:
+              - /url: https://docs.github.com/site-policy/github-terms/github-terms-of-service
+          - listitem [ref=e766]:
+            - link "Privacy" [ref=e767] [cursor=pointer]:
+              - /url: https://docs.github.com/site-policy/privacy-policies/github-privacy-statement
+          - listitem [ref=e768]:
+            - link "Security" [ref=e769] [cursor=pointer]:
+              - /url: https://github.com/security
+          - listitem [ref=e770]:
+            - link "Status" [ref=e771] [cursor=pointer]:
+              - /url: https://www.githubstatus.com/
+          - listitem [ref=e772]:
+            - link "Community" [ref=e773] [cursor=pointer]:
+              - /url: https://github.community/
+          - listitem [ref=e774]:
+            - link "Docs" [ref=e775] [cursor=pointer]:
+              - /url: https://docs.github.com/
+          - listitem [ref=e776]:
+            - link "Contact" [ref=e777] [cursor=pointer]:
+              - /url: https://support.github.com?tags=dotcom-footer
+          - listitem [ref=e778]:
+            - button "Manage cookies" [ref=e780] [cursor=pointer]
+          - listitem [ref=e781]:
+            - button "Do not share my personal information" [ref=e783] [cursor=pointer]

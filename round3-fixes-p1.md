@@ -87,4 +87,4 @@ MODIFY: `channels/cron-scheduler.ts`
 MODIFY: `channels/telegram.ts`
 MODIFY: `channels/channel-plugin.ts`
 
-Verify: `cd src/AionUi && bunx tsc --noEmit` — must pass zero errors.
+Verify: `cd src/specai && bunx tsc --noEmit` — must pass zero errors.

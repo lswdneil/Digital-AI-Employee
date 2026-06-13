@@ -110,6 +110,6 @@ async executeTeamTask(task: string): Promise<string> {
 
 ### Verification:
 ```
-cd src/AionUi && bunx tsc --noEmit
+cd src/specai && bunx tsc --noEmit
 ```
 Must pass with zero errors.

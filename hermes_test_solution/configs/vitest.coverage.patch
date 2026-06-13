@@ -1,0 +1,32 @@
+# vitest.config.ts 覆盖率配置补丁
+# 将此配置合并到 C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\AionUi\vitest.config.ts
+
+# 当前 vitest.config.ts 中 test 对象内增加：
+
+test: {
+  // ... 现有配置保持不变 ...
+
+  coverage: {
+    enabled: true,
+    provider: 'v8',
+    reportsDirectory: 'tests/coverage',
+    include: [
+      'packages/desktop/src/process/**/*.ts',
+      'packages/desktop/src/renderer/**/*.ts',
+      'packages/desktop/src/renderer/**/*.tsx',
+      'packages/desktop/src/common/**/*.ts',
+    ],
+    exclude: [
+      '**/*.test.ts',
+      '**/*.test.tsx',
+      '**/*.d.ts',
+      '**/node_modules/**',
+    ],
+    thresholds: {
+      lines: 70,
+      functions: 60,
+      branches: 60,
+      statements: 70,
+    },
+  },
+}

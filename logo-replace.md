@@ -1,6 +1,6 @@
 ## Replace sidebar SVG logo with Employee #1 logo image
 
-**File:** `C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\AionUi\packages\desktop\src\renderer\components\layout\Layout.tsx`
+**File:** `C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\specai\packages\desktop\src\renderer\components\layout\Layout.tsx`
 
 ### Step 1: Add import at the top (after the last import, around line 14)
 
@@ -62,11 +62,11 @@ With:
                 </div>
 ```
 
-### Step 3: Also replace "AionUi" text (around line 494)
+### Step 3: Also replace "specai" text (around line 494)
 
 Replace:
 ```tsx
-                <div className='text-16px text-t-primary collapsed-hidden font-semibold'>AionUi</div>
+                <div className='text-16px text-t-primary collapsed-hidden font-semibold'>specai</div>
 ```
 With:
 ```tsx

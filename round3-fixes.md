@@ -263,6 +263,6 @@ getPlugin(id: string): ChannelPlugin | undefined {
 
 ### Verification
 ```
-cd src/AionUi && bunx tsc --noEmit
+cd src/specai && bunx tsc --noEmit
 ```
 Must pass with zero errors.

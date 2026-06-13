@@ -11,7 +11,7 @@
 父仓库 (master)
   │  commit: abd2260 (docs: add bug analysis report...)
   │
-  ├── src/AionUi (feat/v3-collaboration-tracing)
+  ├── src/specai (feat/v3-collaboration-tracing)
   │     │  commit: 45d13d2 (fix: translate Pi SDK events...)
   │     │  领先 origin 106 commits
   │     │
@@ -26,7 +26,7 @@
 | 仓库 | 路径 | 分支 | 当前 HEAD | 领先 origin |
 |------|------|------|-----------|-------------|
 | 父仓库 | `.` | `master` | `abd2260` | — |
-| 子模块 | `src/AionUi` | `feat/v3-collaboration-tracing` | `45d13d2` | 106 commits |
+| 子模块 | `src/specai` | `feat/v3-collaboration-tracing` | `45d13d2` | 106 commits |
 
 ---
 

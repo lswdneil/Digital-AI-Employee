@@ -1,4 +1,4 @@
-# Comprehensive AionUi ↔ Employee #1 Feature Gap Analysis
+# Comprehensive specai ↔ Employee #1 Feature Gap Analysis
 
 > **Generated**: 2026-05-29 11:17 (REVISED)  
 > **Updated**: 2026-05-29 11:37 (P0/P1 fixes applied)  
@@ -183,7 +183,7 @@ All skill paths return stub responses:
 | **Extensions** | `/api/extensions/*` — themes/settings-tabs/webui/agent-activity return `[]`, others `null` |
 | **Shell** | `/api/shell/*` — Electron `shell` API not accessible via HTTP; returns `null` |
 | **Channel** | `/api/channel/*` — plugins/pairings/users/sessions return `[]`, others `null` |
-| **Cron** | `/api/cron/*` — not implemented in server.ts (handled by AionUi backend instead) |
+| **Cron** | `/api/cron/*` — not implemented in server.ts (handled by specai backend instead) |
 | **Hub** | `/api/hub/*` — returns `[]` for GET, `null` for POST |
 | **Messages** | `/api/messages/search` — returns empty paginated response |
 
@@ -230,7 +230,7 @@ All skill paths return stub responses:
 
 ### P2 (Low priority):
 5. **Extensions** — fully stubbed (themes, agents, assistants, permissions)
-6. **Cron** — not needed (handled by AionUi cron system)
+6. **Cron** — not needed (handled by specai cron system)
 7. **Shell** — Electron IPC required, not HTTP
-8. **Hub/Channel** — AionUi specific, low priority
+8. **Hub/Channel** — specai specific, low priority
 9. **FS snapshot/watch/copy/zip** — edge case operations

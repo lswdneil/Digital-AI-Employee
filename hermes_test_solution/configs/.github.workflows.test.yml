@@ -1,0 +1,131 @@
+name: Test Gate
+
+on:
+  push:
+    branches: [main, develop, feature/*]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  lint:
+    name: Lint Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: src/specai/package-lock.json
+
+      - name: Install dependencies
+        run: cd src/specai && npm ci
+
+      - name: Run oxlint
+        run: cd src/specai && npx oxlint
+
+      - name: Run oxfmt check
+        run: cd src/specai && npx oxfmt --check
+
+  unit-tests:
+    name: Unit & Integration Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: src/specai/package-lock.json
+
+      - name: Install dependencies
+        run: cd src/specai && npm ci
+
+      - name: Run vitest (changed files only on push, full on PR)
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            cd src/specai && npx vitest run --reporter=verbose
+          else
+            cd src/specai && npx vitest run --changed --reporter=verbose
+          fi
+
+      - name: Coverage report
+        run: cd src/specai && npx vitest run --coverage
+
+      - name: Coverage gate
+        run: |
+          cd src/specai && npx vitest run --coverage \
+            --coverage.thresholds.lines=70 \
+            --coverage.thresholds.functions=60 \
+            --coverage.thresholds.branches=60
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report
+          path: src/specai/tests/coverage/
+          retention-days: 14
+
+  e2e-tests:
+    name: E2E Smoke Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [lint, unit-tests]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: src/specai/package-lock.json
+
+      - name: Install dependencies
+        run: cd src/specai && npm ci
+
+      - name: Install Playwright browsers
+        run: cd src/specai && npx playwright install --with-deps chromium
+
+      - name: Run E2E smoke tests
+        run: cd src/specai && npm run test:e2e:smoke
+
+      - name: Upload Playwright report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-report
+          path: src/specai/tests/e2e/report/
+          retention-days: 14
+
+  mutation-tests:
+    name: Mutation Tests (Stryker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [unit-tests]
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: src/specai/package-lock.json
+
+      - name: Install dependencies
+        run: cd src/specai && npm ci
+
+      - name: Install Stryker
+        run: cd src/specai && npm install --save-dev @stryker-mutator/core @stryker-mutator/vitest-runner
+
+      - name: Run Stryker mutation tests
+        run: cd src/specai && npx stryker run
+
+      - name: Upload Stryker report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutation-report
+          path: reports/mutation/
+          retention-days: 14
