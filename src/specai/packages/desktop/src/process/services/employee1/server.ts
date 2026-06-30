@@ -64,13 +64,18 @@ export async function startEmployee1Server(
   const cronJobs = new Map<string, Record<string, unknown>>();
 
   /** Reload the ProviderPool after provider CRUD so new API keys are picked up. */
-  async function reloadProviderPool(): Promise<void> {
-    try {
-      // ProviderPool is accessible via agentService.providerPool
-      // Re-inject all provider env vars
+  /** Reload the ProviderPool after provider CRUD so new API keys and models are picked up. */
+ async function reloadProviderPool(): Promise<void> {
+   try {
+      // Re-inject all provider env vars so Pi SDK can authenticate
       for (const [, p] of providers) {
         if (p.api_key) injectProviderEnv(p.platform || p.type || '', p.api_key);
       }
+      // Reload the ProviderPool singleton so it picks up the newly saved
+      // provider + models. Without this, agentService.prompt() would fail
+      // because getCurrentModel() returns undefined.
+      const { ProviderPool } = await import('./provider-pool');
+      await ProviderPool.reloadInstance();
     } catch { /* best effort */ }
   }
   let _webuiPassword = '';
