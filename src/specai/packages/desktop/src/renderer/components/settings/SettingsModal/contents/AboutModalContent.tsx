@@ -32,7 +32,9 @@ const AboutModalContent: React.FC = () => {
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [message, messageContext] = Message.useMessage();
   const notYet = () => message.info('功能开发中，敬请期待');
-
+  const GITHUB_URL = 'https://github.com/lswdneil/Digital-AI-Employee';
+  const openGitHub = () => window.open(GITHUB_URL, '_blank', 'noopener');
+ 
   const linkItems: LinkItem[] = [
     {
       title: t('settings.helpDocumentation'),
@@ -56,7 +58,7 @@ const AboutModalContent: React.FC = () => {
     },
     {
       title: t('settings.officialWebsite'),
-      onClick: notYet,
+      onClick: openGitHub,
       icon: <Right theme='outline' size='16' />,
     },
   ];
@@ -83,7 +85,7 @@ const AboutModalContent: React.FC = () => {
               <span className='px-10px py-4px rd-6px text-13px bg-fill-2 text-t-primary font-500'>
                 SPEC 1# 数字员工 v1.1.3
               </span>
-              <div className='text-t-primary p-4px opacity-40 cursor-not-allowed'>
+              <div className='text-t-primary p-4px cursor-pointer hover:text-primary-6 transition-colors' onClick={openGitHub} title={GITHUB_URL}>
                 <Github theme='outline' size='20' />
               </div>
             </div>
@@ -107,7 +109,6 @@ const AboutModalContent: React.FC = () => {
                 {t('settings.checkForUpdates')}
               </Button>
             </div>
-          </div>
 
           {/* Divider */}
           <Divider className='my-16px' />
