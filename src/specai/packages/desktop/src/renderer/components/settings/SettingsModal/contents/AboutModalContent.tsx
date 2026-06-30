@@ -130,11 +130,11 @@ const AboutModalContent: React.FC = () => {
               </div>
             ))}
           </div>
+          </div>
         </div>
       </div>
       <FeedbackReportModal visible={showFeedbackModal} onCancel={() => setShowFeedbackModal(false)} />
     </div>
   );
 };
-
 export default AboutModalContent;

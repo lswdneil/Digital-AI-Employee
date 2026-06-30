@@ -203,7 +203,6 @@ export const InitialSetupDialog: React.FC<Props> = ({ mode, onClose }) => {
     }
     setTesting(false);
   }, [baseUrl, apiKey, canTest]);
-
   // --- save (atomic: creates provider via backend API) ---
   const handleSave = useCallback(async () => {
     if (!canProceed) return;
@@ -211,12 +210,32 @@ export const InitialSetupDialog: React.FC<Props> = ({ mode, onClose }) => {
     setError(null);
     try {
       if (baseUrl.trim()) {
+        // Auto-discover models if the user didn't click "Test" first
+        let models = detectedModels;
+        if (models.length === 0 && apiKey.trim()) {
+          const base = apiBase();
+          try {
+            const modelRes = await fetch(`${base}/api/providers/fetch-models`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ baseUrl, apiKey, provider: detectedProvider || preset.id || 'custom' }),
+            });
+            const modelData = modelRes.ok ? await modelRes.json() : {};
+            models = modelData?.models?.map((m: any) => m.id || m) ?? [];
+          } catch { /* model discovery is optional */ }
+        }
+
+        // Fallback models for known providers when discovery returns nothing
+        if (models.length === 0 && preset.id === 'deepseek') {
+          models = ['deepseek-v4-flash', 'deepseek-v4-pro', 'deepseek-chat', 'deepseek-reasoner'];
+        }
+
         const providerPayload: Record<string, any> = {
           name: detectedProvider || preset.id || 'custom',
           platform: detectedProvider || preset.id || 'custom',
           base_url: baseUrl,
           api_key: apiKey || '',
-          models: detectedModels.length > 0 ? detectedModels : (preset.id === 'ollama' ? [] : undefined),
+          models: models.length > 0 ? models : (preset.id === 'ollama' ? [] : undefined),
         };
         Object.keys(providerPayload).forEach((k) => { if (providerPayload[k] === undefined) delete providerPayload[k]; });
 
