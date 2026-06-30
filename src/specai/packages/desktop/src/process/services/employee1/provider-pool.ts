@@ -169,18 +169,19 @@ export class ProviderPool {
    */
   async reload(): Promise<void> {
     await this.loadFromStorage();
-    // Try to re-resolve the current model from updated providers
+    // Priority 1: Use the first available provider from reloaded storage
+    // (user-configured provider with API key etc.)
+    if (this._providers.length > 0 && this._providers[0]?.models?.length > 0) {
+      const provider = this._providers[0];
+      const modelId = provider.models[0].id;
+      this.currentModel = safeGetModel(provider.type, modelId, (provider as any).baseUrl) ?? undefined;
+      if (this.currentModel) return;
+    }
+    // Priority 2: Fall back to refreshing the existing model (if any)
     if (this.currentModel) {
       const existing = this.currentModel;
       const refreshed = this.getModel(existing.provider || '', existing.id || '');
       if (refreshed) this.currentModel = refreshed;
-    }
-    if (!this.currentModel && this._providers.length > 0) {
-      if (this._providers[0]?.models?.length > 0) {
-        const provider = this._providers[0];
-        const modelId = provider.models[0].id;
-        this.currentModel = safeGetModel(provider.type, modelId, (provider as any).baseUrl) ?? undefined;
-      }
     }
   }
 
