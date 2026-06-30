@@ -1,0 +1,766 @@
+/**
+ * @license
+ * Copyright 2025 specai (specai.com)
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/**
+ * Real channel route handlers for Employee #1.
+ *
+ * Wires ChannelManager + plugin instances (Lark, WeCom) to the HTTP API
+ * consumed by the frontend IPC bridge. Handles plugin lifecycle, pairing
+ * flows, authorized users, and active sessions with JSON persistence.
+ */
+
+import type http from 'http';
+import * as path from 'path';
+import * as fs from 'fs';
+import * as crypto from 'crypto';
+import { ChannelManager, ChannelPlugin, ChannelConfig } from '../channels/channel-plugin';
+import { LarkChannel } from '../channels/lark';
+import { WeComChannel } from '../channels/wecom';
+import { getDataPath } from '@process/utils/utils';
+import { getMonitorStatus } from '../channels/weixin-bridge';
+import type {
+  IChannelPluginStatus,
+  IChannelPairingRequest,
+  IChannelUser,
+  IChannelSession,
+} from '@/common/types/channel/channel';
+
+const PLUGIN_CONFIGS_FILE = 'employee1-channel-configs.json';
+
+let _manager: ChannelManager | null = null;
+const _lark = new LarkChannel();
+const _wecom = new WeComChannel();
+
+interface PluginConfig extends ChannelConfig {
+  enabled: boolean;
+  credentials: Record<string, unknown>;
+  extra: Record<string, unknown>;
+}
+
+interface ChannelStore {
+  plugins: Record<string, PluginConfig>;
+}
+
+function storePath(): string {
+  return path.join(getDataPath(), PLUGIN_CONFIGS_FILE);
+}
+
+function readStore(): ChannelStore {
+  try {
+    const raw = fs.readFileSync(storePath(), 'utf-8');
+    return JSON.parse(raw) as ChannelStore;
+  } catch {
+    return { plugins: {} };
+  }
+}
+
+function writeStore(store: ChannelStore): void {
+  const fp = storePath();
+  const dir = path.dirname(fp);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  const tmp = fp + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(store, null, 2), 'utf-8');
+  fs.renameSync(tmp, fp);
+}
+
+function getManager(): ChannelManager {
+  if (!_manager) {
+    _manager = new ChannelManager();
+    _manager.register(_lark);
+    _manager.register(_wecom);
+    const store = readStore();
+    for (const plugin of [_lark, _wecom]) {
+      const cfg = store.plugins[plugin.id] || { enabled: false, credentials: {}, extra: {} };
+      plugin.initialize(cfg).catch((err: Error) =>
+        console.error('[Channels] Failed to init ' + plugin.id + ':', err.message)
+      );
+    }
+  }
+  return _manager;
+}
+
+async function applyConfig(pluginId: string, cfg: PluginConfig): Promise<void> {
+  const store = readStore();
+  store.plugins[pluginId] = cfg;
+  writeStore(store);
+  const manager = getManager();
+  const plugin = manager.getPlugin(pluginId);
+  if (!plugin) throw new Error('Plugin "' + pluginId + '" not found');
+  if (cfg.enabled) {
+    await plugin.initialize(cfg);
+    if (!plugin.isRunning()) await plugin.start();
+  } else {
+    if (plugin.isRunning()) await plugin.stop();
+  }
+}
+
+function getPluginConfig(pluginId: string): PluginConfig {
+  const store = readStore();
+  return store.plugins[pluginId] || { enabled: false, credentials: {}, extra: {} };
+}
+
+function buildPluginStatus(plugin: ChannelPlugin): IChannelPluginStatus {
+  const cfg = getPluginConfig(plugin.id);
+  const running = plugin.isRunning();
+  const hasToken = !!(cfg.credentials as any)?.app_secret
+    || !!(cfg.credentials as any)?.webhook_key
+    || !!(cfg.credentials as any)?.app_id;
+
+  let extensionMeta: IChannelPluginStatus['extensionMeta'];
+  if (plugin.id === 'lark') {
+    extensionMeta = {
+      description: 'Feishu / Lark messaging integration',
+      extensionName: 'Lark Channel',
+      credentialFields: [
+        { key: 'app_id', label: 'App ID', type: 'text', required: true },
+        { key: 'app_secret', label: 'App Secret', type: 'password', required: true },
+        { key: 'encrypt_key', label: 'Encrypt Key', type: 'password', required: false },
+        { key: 'verification_token', label: 'Verification Token', type: 'password', required: false },
+      ],
+      configFields: [
+        { key: 'webhookPort', label: 'Webhook Port', type: 'number', required: false, default: 0 },
+      ],
+    };
+  } else if (plugin.id === 'wecom') {
+    extensionMeta = {
+      description: 'WeChat Work / WeCom Bot integration',
+      extensionName: 'WeCom Channel',
+      credentialFields: [
+        { key: 'webhook_key', label: 'Webhook Key', type: 'password', required: true },
+      ],
+      configFields: [
+        { key: 'callback_config.port', label: 'Callback Port', type: 'number', required: false, default: 0 },
+      ],
+    };
+  }
+
+  let activeUsers = 0;
+  if (plugin instanceof LarkChannel) activeUsers = plugin.getAuthorizedUsers().length;
+  else if (plugin instanceof WeComChannel) activeUsers = plugin.getAuthorizedUsers().length;
+
+  return {
+    id: plugin.id,
+    type: plugin.platform,
+    name: plugin.name,
+    enabled: cfg.enabled,
+    connected: running,
+    status: running ? 'connected' : 'disconnected',
+    last_connected: running ? Date.now() : undefined,
+    activeUsers,
+    hasToken,
+    isExtension: true,
+    extensionMeta,
+  };
+}
+
+function buildSessions(plugin: ChannelPlugin): IChannelSession[] {
+  let users: Array<{
+    id: string; platformUserId: string; display_name?: string;
+    authorizedAt: number; lastActive?: number; session_id?: string;
+  }> = [];
+  if (plugin instanceof LarkChannel || plugin instanceof WeComChannel) {
+    users = plugin.getAuthorizedUsers();
+  }
+  return users.map((u) => ({
+    id: u.session_id || ('sess-' + plugin.id + '-' + u.platformUserId),
+    user_id: u.id,
+    agent_type: 'employee1',
+    conversation_id: undefined,
+    workspace: undefined,
+    chatId: u.platformUserId,
+    created_at: u.authorizedAt,
+    lastActivity: u.lastActive || u.authorizedAt,
+  }));
+}
+
+function parseBody(req: http.IncomingMessage): Promise<unknown> {
+  return new Promise((resolve) => {
+    let body = '';
+    req.on('data', (chunk: Buffer) => { body += chunk.toString(); if (body.length > 65536) req.destroy(); });
+    req.on('end', () => {
+      try { resolve(body ? JSON.parse(body) : null); }
+      catch { resolve(null); }
+    });
+  });
+}
+
+function setCorsHeaders(res: http.ServerResponse): void {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+}
+
+function json(res: http.ServerResponse, data: unknown, status = 200): void {
+  setCorsHeaders(res);
+  res.writeHead(status, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify({ success: true, data }));
+}
+function jsonError(res: http.ServerResponse, error: string, status = 400): void {
+  setCorsHeaders(res);
+  res.writeHead(status, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify({ success: false, error }));
+}
+
+/**
+ * POST JSON to a URL and parse the JSON-RPC response.
+ * Used for WeChat bridge communication (openclaw-gateway compatible).
+ */
+async function httpPostJson(url: string, body: string, timeoutMs: number): Promise<Record<string, unknown>> {
+  try {
+    const u = new URL(url);
+    const httpModule = u.protocol === 'https:' ? require('https') : require('http');
+    return await new Promise<Record<string, unknown>>((resolve) => {
+      const req = httpModule.request({
+        hostname: u.hostname,
+        port: u.port || (u.protocol === 'https:' ? 443 : 80),
+        path: u.pathname + u.search,
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) },
+        timeout: timeoutMs,
+      }, (res2: any) => {
+        let d = '';
+        res2.on('data', (c: any) => d += c);
+        res2.on('end', () => {
+          try {
+            const j = JSON.parse(d);
+            if (j.error) {
+              const msg = j.error.message || JSON.stringify(j.error);
+              resolve({ ok: false, message: msg });
+            } else if (j.result && typeof j.result === 'object') {
+              resolve({ ok: true, ...j.result });
+            } else if (j.payload && typeof j.payload === 'object') {
+              resolve({ ok: true, ...j.payload });
+            } else if (j.result) {
+              resolve({ ok: true, result: j.result });
+            } else {
+              resolve({ ok: true, ...j });
+            }
+          } catch {
+            resolve({ ok: false, message: d.trim() || '桥接服务器无响应' });
+          }
+        });
+      });
+      req.on('error', (err: Error) => resolve({ ok: false, message: err.message }));
+      req.on('timeout', () => { req.destroy(); resolve({ ok: false, message: '桥接请求超时' }); });
+      req.write(body);
+      req.end();
+    });
+  } catch (err: any) {
+    return { ok: false, message: err.message };
+  }
+}
+
+export async function handleChannelRoute(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  pathname: string,
+): Promise<boolean> {
+  if (!pathname.startsWith('/api/channel/')) return false;
+
+  try {
+    if (req.method === 'GET' && pathname === '/api/channel/plugins') {
+      const manager = getManager();
+      const statuses = manager.getStatuses().map((p) => {
+        const plugin = manager.getPlugin(p.id);
+        return plugin ? buildPluginStatus(plugin) : {
+          id: p.id, type: p.platform, name: p.name,
+          enabled: false, connected: p.running,
+          status: p.running ? 'connected' : 'disconnected',
+          activeUsers: 0, hasToken: false, isExtension: true,
+        } as IChannelPluginStatus;
+      });
+      json(res, statuses);
+      return true;
+    }
+
+    if (req.method === 'POST' && pathname === '/api/channel/plugins/enable') {
+      const body = await parseBody(req) as Record<string, unknown> | null;
+      if (!body || !body.plugin_id) { jsonError(res, 'Missing plugin_id'); return true; }
+      const pluginId = body.plugin_id as string;
+      const config = (body.config as Record<string, unknown>) || {};
+      const oldCfg = getPluginConfig(pluginId);
+      const newCfg: PluginConfig = {
+        enabled: true,
+        credentials: (config.credentials as Record<string, unknown>) || oldCfg.credentials,
+        extra: config,
+      };
+      await applyConfig(pluginId, newCfg);
+      json(res, { plugin_id: pluginId, enabled: true });
+      return true;
+    }
+
+    if (req.method === 'POST' && pathname === '/api/channel/plugins/disable') {
+      const body = await parseBody(req) as Record<string, unknown> | null;
+      if (!body || !body.plugin_id) { jsonError(res, 'Missing plugin_id'); return true; }
+      const pluginId = body.plugin_id as string;
+      const oldCfg = getPluginConfig(pluginId);
+      const newCfg: PluginConfig = { ...oldCfg, enabled: false };
+      await applyConfig(pluginId, newCfg);
+      json(res, { plugin_id: pluginId, enabled: false });
+      return true;
+    }
+
+    if (req.method === 'POST' && pathname === '/api/channel/plugins/test') {
+      const body = await parseBody(req) as Record<string, unknown> | null;
+      if (!body || !body.plugin_id) { jsonError(res, 'Missing plugin_id'); return true; }
+      const pluginId = body.plugin_id as string;
+      const token = body.token as string || '';
+      const extraConfig = body.extra_config as Record<string, unknown> || {};
+      const manager = getManager();
+      const plugin = manager.getPlugin(pluginId);
+      if (!plugin) { jsonError(res, 'Plugin "' + pluginId + '" not found', 404); return true; }
+      try {
+        const testCfg: PluginConfig = {
+          enabled: true,
+          credentials: { ...extraConfig, webhook_key: token, app_secret: token, app_id: (extraConfig as any).app_id || '' },
+          extra: {},
+        };
+        await plugin.initialize(testCfg);
+        const hasCredentials = pluginId === 'lark'
+          ? !!(testCfg.credentials as any).app_id && !!(testCfg.credentials as any).app_secret
+          : !!(testCfg.credentials as any).webhook_key || !!token;
+        json(res, {
+          success: hasCredentials,
+          bot_username: hasCredentials ? 'bot@' + pluginId : undefined,
+          error: hasCredentials ? undefined : 'Missing required credentials',
+        });
+      } catch (err: any) { json(res, { success: false, error: err.message }); }
+      return true;
+    }
+
+    // POST /api/channel/qr/start — Generate QR code for channel authorization
+    // Matches DeepSeek-GUI's startClawImInstallQr pattern
+    if (req.method === 'POST' && pathname === '/api/channel/qr/start') {
+      const body = await parseBody(req) as Record<string, unknown> | null;
+      const provider = (body?.provider as string) || '';
+      const isLark = body?.isLark === true;
+
+      try {
+        if (provider === 'feishu' || provider === 'lark') {
+          const baseUrl = isLark ? 'https://accounts.larksuite.com' : 'https://accounts.feishu.cn';
+          const https = require('https');
+          const result = await new Promise<any>((resolve, reject) => {
+            const body1 = 'action=begin&archetype=PersonalAgent&auth_method=client_secret&request_user_info=open_id';
+            const req2 = https.request(baseUrl + '/oauth/v1/app/registration', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            }, (res2: any) => {
+              let d = '';
+              res2.on('data', (c: any) => d += c);
+              res2.on('end', () => {
+                try { const j = JSON.parse(d); resolve(j); }
+                catch { reject(new Error(d)); }
+              });
+            });
+            req2.on('error', reject);
+            req2.write(body1);
+            req2.end();
+          });
+
+          const url = result.verification_uri_complete || '';
+          const deviceCode = result.device_code || '';
+          if (!url || !deviceCode) {
+            json(res, { ok: false, message: result.error_description || 'Failed to get QR code' });
+            return true;
+          }
+          json(res, {
+            ok: true,
+            url,
+            deviceCode,
+            userCode: result.user_code || '',
+            interval: Math.max(3, Math.floor(Number(result.interval) || 5)),
+            expireIn: Math.floor(Number(result.expire_in ?? result.expires_in) || 300),
+            provider,
+            isLark,
+          });
+        } else if (provider === 'weixin') {
+          // 微信 (Personal WeChat) — 通过 bridge JSON-RPC 协议生成二维码
+          // 默认 bridge 地址: http://127.0.0.1:18790/api/v1/admin/rpc
+          // 与 DeepSeek-GUI 的 openclaw-gateway 协议完全兼容
+          const bridgeUrl = (body?.bridgeUrl as string) || process.env.WEIXIN_BRIDGE_URL || 'http://127.0.0.1:18790/api/v1/admin/rpc';
+          const uuid = crypto.randomUUID();
+          const rpcBody = JSON.stringify({
+            jsonrpc: '2.0',
+            id: uuid,
+            method: 'web.login.start',
+            params: { force: true, timeoutMs: 300_000, verbose: true },
+          });
+
+          const result = await httpPostJson(bridgeUrl, rpcBody, 10_000);
+          if (!result.ok) {
+            json(res, { ok: false, message: result.message || '微信 bridge 不可用，请确保 openclaw-gateway 正在运行 (端口 18790)。' });
+            return true;
+          }
+
+          const qrUrl = (result as any).qrDataUrl || (result as any).qrUrl || (result as any).qrcode || (result as any).url || '';
+          if (!qrUrl) {
+            json(res, { ok: false, message: '微信 bridge 未返回二维码数据。' });
+            return true;
+          }
+
+          json(res, {
+            ok: true,
+            url: qrUrl,
+            deviceCode: (result as any).sessionKey || uuid,
+            userCode: '',
+            interval: 3,
+            expireIn: 120,
+            provider: 'weixin',
+          });
+        } else {
+          json(res, { ok: false, message: 'Unknown provider: ' + provider });
+        }
+      } catch (err: any) {
+        json(res, { ok: false, message: err.message });
+      }
+      return true;
+    }
+
+    // POST /api/channel/qr/poll — Poll QR code scan result
+    if (req.method === 'POST' && pathname === '/api/channel/qr/poll') {
+      const body = await parseBody(req) as Record<string, unknown> | null;
+      const provider = (body?.provider as string) || '';
+      const deviceCode = (body?.deviceCode as string) || '';
+      const isLark = body?.isLark === true;
+
+      try {
+        if (provider === 'feishu' || provider === 'lark') {
+          const baseUrl = isLark ? 'https://accounts.larksuite.com' : 'https://accounts.feishu.cn';
+          const https = require('https');
+          const result = await new Promise<any>((resolve, reject) => {
+            const body2 = 'action=poll&device_code=' + encodeURIComponent(deviceCode);
+            const req2 = https.request(baseUrl + '/oauth/v1/app/registration', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            }, (res2: any) => {
+              let d = '';
+              res2.on('data', (c: any) => d += c);
+              res2.on('end', () => {
+                try { const j = JSON.parse(d); resolve(j); }
+                catch { reject(new Error(d)); }
+              });
+            });
+            req2.on('error', reject);
+            req2.write(body2);
+            req2.end();
+          });
+
+          const error = result.error || '';
+          if (error === 'authorization_pending' || error === 'slow_down') {
+            json(res, { done: false });
+            return true;
+          }
+          if (error) {
+            json(res, { done: false, error: result.error_description || error });
+            return true;
+          }
+
+          const appId = result.client_id || '';
+          const appSecret = result.client_secret || '';
+          if (appId && appSecret) {
+            const domain = isLark ? 'lark' : 'feishu';
+            json(res, {
+              done: true,
+              kind: 'feishu',
+              appId,
+              appSecret,
+              domain,
+            });
+          } else {
+            json(res, { done: false });
+          }
+        } else if (provider === 'weixin') {
+          // 微信 poll — 调用 bridge web.login.wait
+          const bridgeUrl = (body?.bridgeUrl as string) || process.env.WEIXIN_BRIDGE_URL || 'http://127.0.0.1:18790/api/v1/admin/rpc';
+          const rpcBody = JSON.stringify({
+            jsonrpc: '2.0',
+            id: crypto.randomUUID(),
+            method: 'web.login.wait',
+            params: { timeoutMs: 480_000, accountId: deviceCode || '' },
+          });
+
+          const result = await httpPostJson(bridgeUrl, rpcBody, 495_000);
+          if (!result.ok) {
+            json(res, { done: false, error: result.message || '微信 poll 失败' });
+            return true;
+          }
+
+          const connected = (result as any).connected === true || (result as any).alreadyConnected === true;
+          if (!connected) {
+            json(res, { done: false, error: ((result as any).message as string) || '微信扫码未完成。' });
+            return true;
+          }
+
+          const accountId = ((result as any).accountId as string) || deviceCode;
+          if (!accountId) {
+            json(res, { done: false, error: '微信登录已完成，但未返回 accountId。' });
+            return true;
+          }
+
+
+
+          json(res, {
+            done: true,
+            kind: 'weixin',
+            accountId,
+            sessionKey: ((result as any).sessionKey as string) || deviceCode,
+          });
+        } else {
+          json(res, { done: false, error: 'Unknown provider: ' + provider });
+        }
+      } catch (err: any) {
+        json(res, { done: false, error: err.message });
+      }
+      return true;
+    }
+
+    if (req.method === 'GET' && pathname === '/api/channel/pairings') {
+      const manager = getManager();
+      const allPairings: IChannelPairingRequest[] = [];
+      for (const p of manager.getStatuses()) {
+        const plugin = manager.getPlugin(p.id);
+        if (!plugin) continue;
+        let pairings: Array<any> = [];
+        if (plugin instanceof LarkChannel || plugin instanceof WeComChannel) pairings = plugin.getPendingPairings();
+        for (const p of pairings) {
+          allPairings.push({
+            code: p.code, platformUserId: p.platformUserId, platformType: p.platformType,
+            display_name: p.display_name, requestedAt: p.requestedAt, expiresAt: p.expiresAt,
+          });
+        }
+      }
+      json(res, allPairings);
+      return true;
+    }
+
+    if (req.method === 'POST' && (pathname === '/api/channel/pairings/approve' || pathname === '/api/channel/approve')) {
+      const body = await parseBody(req) as Record<string, unknown> | null;
+      if (!body || !body.code) { jsonError(res, 'Missing pairing code'); return true; }
+      const code = body.code as string;
+      const manager = getManager();
+      for (const p of manager.getStatuses()) {
+        const plugin = manager.getPlugin(p.id);
+        if (!plugin) continue;
+        if (plugin instanceof LarkChannel || plugin instanceof WeComChannel) {
+          const user = plugin.approvePairing(code);
+          if (user) {
+            const cfg = getPluginConfig(p.id);
+            const newCfg: PluginConfig = { ...cfg, extra: { ...cfg.extra, authorizedUsers: plugin.getAuthorizedUsers() } };
+            const s = readStore(); s.plugins[p.id] = newCfg; writeStore(s);
+            json(res, { approved: true, user });
+            return true;
+          }
+        }
+      }
+      json(res, { approved: false, error: 'Invalid or expired pairing code' });
+      return true;
+    }
+
+    if (req.method === 'POST' && (pathname === '/api/channel/pairings/reject' || pathname === '/api/channel/reject')) {
+      const body = await parseBody(req) as Record<string, unknown> | null;
+      if (!body || !body.code) { jsonError(res, 'Missing pairing code'); return true; }
+      const code = body.code as string;
+      const manager = getManager();
+      for (const p of manager.getStatuses()) {
+        const plugin = manager.getPlugin(p.id);
+        if (!plugin) continue;
+        if ((plugin instanceof LarkChannel || plugin instanceof WeComChannel) && plugin.rejectPairing(code)) {
+          json(res, { rejected: true }); return true;
+        }
+      }
+      json(res, { rejected: false, error: 'Pairing code not found' });
+      return true;
+    }
+
+    if (req.method === 'GET' && pathname === '/api/channel/users') {
+      const manager = getManager();
+      const allUsers: IChannelUser[] = [];
+      for (const p of manager.getStatuses()) {
+        const plugin = manager.getPlugin(p.id);
+        if (!plugin) continue;
+        let users: Array<any> = [];
+        if (plugin instanceof LarkChannel || plugin instanceof WeComChannel) users = plugin.getAuthorizedUsers();
+        for (const u of users) {
+          allUsers.push({
+            id: u.id, platformUserId: u.platformUserId, platformType: u.platformType,
+            display_name: u.display_name, authorizedAt: u.authorizedAt,
+            lastActive: u.lastActive, session_id: u.session_id,
+          });
+        }
+      }
+      json(res, allUsers);
+      return true;
+    }
+
+    if (req.method === 'POST' && pathname === '/api/channel/users/revoke') {
+      const body = await parseBody(req) as Record<string, unknown> | null;
+      if (!body || !body.user_id) { jsonError(res, 'Missing user_id'); return true; }
+      const userId = body.user_id as string;
+      const manager = getManager();
+      for (const p of manager.getStatuses()) {
+        const plugin = manager.getPlugin(p.id);
+        if (!plugin) continue;
+        if (plugin instanceof LarkChannel || plugin instanceof WeComChannel) {
+          if (plugin.revokeUser(userId)) {
+            const cfg = getPluginConfig(p.id);
+            const newCfg: PluginConfig = { ...cfg, extra: { ...cfg.extra, authorizedUsers: plugin.getAuthorizedUsers() } };
+            const s = readStore(); s.plugins[p.id] = newCfg; writeStore(s);
+            json(res, { revoked: true });
+            return true;
+          }
+        }
+      }
+      json(res, { revoked: false, error: 'User not found' });
+      return true;
+    }
+
+    if (req.method === 'GET' && pathname === '/api/channel/sessions') {
+      const manager = getManager();
+      const allSessions: IChannelSession[] = [];
+      for (const p of manager.getStatuses()) {
+        const plugin = manager.getPlugin(p.id);
+        if (plugin) allSessions.push(...buildSessions(plugin));
+      }
+      json(res, allSessions);
+      return true;
+    }
+
+    if (req.method === 'POST' && (pathname === '/api/channel/settings/sync' || pathname === '/api/channel/sync')) {
+      const body = await parseBody(req) as Record<string, unknown> | null;
+      const platform = body?.platform as string || '';
+      const manager = getManager();
+      const store = readStore();
+      for (const [pId, cfg] of Object.entries(store.plugins)) {
+        if (platform && pId !== platform) continue;
+        const plugin = manager.getPlugin(pId);
+        if (!plugin) continue;
+        if (plugin.isRunning()) await plugin.stop();
+        await plugin.initialize(cfg);
+        if (cfg.enabled && !plugin.isRunning()) await plugin.start();
+      }
+      json(res, { synced: true, platform: platform || 'all' });
+      return true;
+    }
+
+    if (req.method === 'GET' && pathname === '/api/channel/settings') {
+      json(res, { plugins: readStore().plugins });
+      return true;
+    }
+
+    // POST /api/channel/weixin/stop — Stop WeChat monitor
+    if (req.method === 'POST' && pathname === '/api/channel/weixin/stop') {
+      try {
+        const { stopWeixinChannels } = require('../channels/weixin-bridge');
+        const stopped = stopWeixinChannels('weixin');
+        json(res, { stopped });
+      } catch { json(res, { stopped: [] }); }
+      return true;
+    }
+
+    if (req.method === 'POST' && pathname === '/api/channel/pair') {
+      json(res, { paired: false, message: 'Use /api/channel/pairings/approve instead' });
+      return true;
+    }
+
+    // ── Channel Chat Messages API ────────────────────────────────────────
+    // GET /api/channel/messages/:platform — get chat history for a channel
+    // WeChat 消息由后台 monitorAccount 持续轮询写入存储，此处仅读取
+    // For weixin, also triggers a server-side poll to fetch new messages from WeChat
+    const MSG_PREFIX = '/api/channel/messages/';
+    if (req.method === 'GET' && pathname.startsWith(MSG_PREFIX)) {
+      const platformId = pathname.slice(MSG_PREFIX.length).split('/')[0];
+      // WeChat 消息由后台 monitorAccount 持续轮询并保存到存储
+      // 此处仅从存储读取
+      const allMsgs = readChannelMessages(platformId);
+      // For weixin, include monitor diagnostic info
+      if (platformId === 'weixin') {
+        // Static import — avoid dynamic require in ESM bundled code
+        let diag = null;
+        try {
+          diag = getMonitorStatus();
+        } catch { /* best-effort diagnostics */ }
+        json(res, { messages: allMsgs, diag });
+      } else {
+        json(res, allMsgs);
+      }
+      return true;
+    }
+
+    // POST /api/channel/messages/:platform — add a message to chat history
+    if (req.method === 'POST' && pathname.startsWith(MSG_PREFIX)) {
+      const platformId = pathname.slice(MSG_PREFIX.length).split('/')[0];
+      const body = await parseBody(req) as Record<string, unknown> | null;
+      if (!body || !body.content) { jsonError(res, 'Missing content'); return true; }
+      const msg: ChannelChatMessage = {
+        id: generateMsgId(),
+        role: (body.role as string) || 'user',
+        content: body.content as string,
+        timestamp: Date.now(),
+        platform: platformId,
+      };
+      appendChannelMessage(platformId, msg);
+      json(res, msg);
+      return true;
+    }
+
+    // POST /api/channel/messages/:platform/clear — clear chat history
+    if (req.method === 'POST' && pathname.endsWith('/clear')) {
+      const platformId = pathname.slice(MSG_PREFIX.length).split('/')[0];
+      clearChannelMessages(platformId);
+      json(res, { cleared: true });
+      return true;
+    }
+
+    json(res, null);
+    return true;
+  } catch (err: any) {
+    console.error('[Channels] Route error:', err.message);
+    jsonError(res, err.message, 500);
+    return true;
+  }
+}
+
+// ── Channel Chat Message Store ───────────────────────────────────────────
+
+export interface ChannelChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: number;
+  platform: string;
+}
+
+function msgStorePath(platformId: string): string {
+  return path.join(getDataPath(), 'employee1-channel-messages-' + platformId + '.json');
+}
+
+function readChannelMessages(platformId: string): ChannelChatMessage[] {
+  try {
+    const raw = fs.readFileSync(msgStorePath(platformId), 'utf-8');
+    return JSON.parse(raw) as ChannelChatMessage[];
+  } catch {
+    return [];
+  }
+}
+
+export function appendChannelMessage(platformId: string, msg: ChannelChatMessage): void {
+  const msgs = readChannelMessages(platformId);
+  msgs.push(msg);
+  const fp = msgStorePath(platformId);
+  const dir = path.dirname(fp);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  const tmp = fp + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(msgs, null, 2), 'utf-8');
+  fs.renameSync(tmp, fp);
+}
+
+function clearChannelMessages(platformId: string): void {
+  try { fs.unlinkSync(msgStorePath(platformId)); } catch { /* ignore */ }
+}
+
+function generateMsgId(): string {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}

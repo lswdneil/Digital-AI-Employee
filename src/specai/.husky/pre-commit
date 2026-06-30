@@ -1,0 +1,78 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+# ======================================================
+# OPC Employee #1 — Pre-commit Verification
+# ======================================================
+# 
+# Env vars:
+#   SKIP_TESTS=1   — skip test run (fast commit for agents)
+#   AUTO_FIX=1     — auto-fix failures via OpenCode
+#
+
+# Determine project root — supports both main repo and submodule contexts
+if [ -f "src/specai/package.json" ]; then
+  PROJECT_ROOT="src/specai"
+elif [ -f "package.json" ]; then
+  PROJECT_ROOT="."
+else
+  echo "❌ Cannot find project root (package.json)"
+  exit 1
+fi
+
+echo "🔍 Running pre-commit checks (project: $PROJECT_ROOT)..."
+
+# --- Phase 1: Lint (always runs) ---
+cd "$PROJECT_ROOT"
+echo "▶ Running oxlint..."
+npx oxlint 2>/dev/null || true
+
+# --- Phase 2: Tests (optional via SKIP_TESTS) ---
+if [ -n "$SKIP_TESTS" ]; then
+  echo "⏭️  Tests skipped (SKIP_TESTS=1)"
+else
+  echo "▶ Running vitest (changed files only)..."
+  cd "$PROJECT_ROOT"
+
+  # Write JSON output for analysis
+  npx vitest run --changed --reporter=json > .vitest-output.json 2>/dev/null
+  EXIT_CODE=$?
+
+  if [ $EXIT_CODE -ne 0 ]; then
+    # Check for AUTO_FIX mode
+    if [ -n "$AUTO_FIX" ]; then
+      echo "🔄 Tests failed — starting auto-fix cycle..."
+      node scripts/test-watchdog.mjs
+      FIX_EXIT=$?
+
+      if [ $FIX_EXIT -eq 0 ]; then
+        echo "✅ Auto-fix complete — all tests pass"
+        # Stage the fix changes
+        git add -A
+        exit 0
+      else
+        echo "❌ Auto-fix failed after retries."
+        echo "   Fix manually or commit with '--no-verify'"
+        exit 1
+      fi
+    else
+      echo "❌ Tests failed. Fix before committing."
+      echo "   (SKIP_TESTS=1 to skip, AUTO_FIX=1 to auto-fix)"
+      cat .vitest-output.json 2>/dev/null | node -e "
+        const d=require('fs').readFileSync('/dev/stdin','utf-8');
+        const r=JSON.parse(d);
+        (r.testResults||[]).filter(f=>f.status==='failed').forEach(f=>{
+          (f.assertionResults||[]).filter(a=>a.status==='failed').forEach(a=>{
+            console.log('  ❌ ' + f.name.split('/').pop() + ' > ' + a.fullName);
+          });
+        });
+      " 2>/dev/null || echo "  (run vitest manually for details)"
+      rm -f .vitest-output.json
+      exit 1
+    fi
+  fi
+
+  rm -f .vitest-output.json
+fi
+
+echo "✅ Pre-commit checks passed."

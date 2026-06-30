@@ -1,0 +1,97 @@
+{
+  "sider": {
+    "title": "Teams",
+    "createTeam": "New Team",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "rename": "Rename",
+    "delete": "Delete",
+    "renameTitle": "Rename Team",
+    "renamePlaceholder": "Team name",
+    "deleteConfirm": "Delete this team?",
+    "deleteConfirmContent": "This action cannot be undone.",
+    "deleteOk": "Delete",
+    "deleteCancel": "Cancel",
+    "renameOk": "Save",
+    "renameCancel": "Cancel",
+    "renameSuccess": "Team renamed",
+    "deleteSuccess": "Team deleted"
+  },
+  "newAgent": "New Agent",
+  "noMessages": "No messages yet.",
+  "agentNotConfigured": "Agent not configured yet.",
+  "sendBox": {
+    "placeholder": "Message dispatch agent..."
+  },
+  "create": {
+    "title": "Create Team",
+    "namePlaceholder": "Team name",
+    "dispatchAgentPlaceholder": "Select team leader",
+    "subAgentsPlaceholder": "Select sub agents",
+    "workspacePlaceholder": "Project folder path (optional)",
+    "confirm": "Create Team",
+    "noSupportedAgents": "No supported agents installed",
+    "supportedAgentsHint": "Currently supports Claude and Codex. More agents coming soon.",
+    "leaderDesc": "Understands your goals and coordinates agents to complete tasks",
+    "step": {
+      "dispatch": "Team Leader",
+      "subAgents": "Sub Agents",
+      "workspace": "Project"
+    },
+    "nameRequired": "Please enter a team name",
+    "leaderRequired": "Please select a team leader",
+    "selectFolder": "Select folder",
+    "recentLabel": "Recent",
+    "chooseDifferentFolder": "Choose a different folder",
+    "error": "Failed to create team"
+  },
+  "orchestrator": {
+    "title": "Multi-Agent Orchestrator",
+    "taskDescription": "Describe your goal",
+    "taskPlaceholder": "e.g., Build a REST API with Express, add user auth, write tests...",
+    "selectAgents": "Select agents for this task",
+    "agentPlaceholder": "Choose CLI agents...",
+    "selectHint": "Select at least one agent to start",
+    "strategy": "Orchestration strategy",
+    "strategyClarify": "Clarify",
+    "strategyClarifyDesc": "Ask clarifying questions first, then execute",
+    "strategySequential": "Sequential",
+    "strategySequentialDesc": "Execute tasks in dependency order",
+    "strategyParallel": "Parallel",
+    "strategyParallelDesc": "Execute all tasks concurrently",
+    "strategyReview": "Review",
+    "strategyReviewDesc": "Implement → Review loop, up to 3 retries",
+    "strategyDebate": "Debate",
+    "strategyDebateDesc": "Multi-role debate with arbitration",
+    "repoRoot": "Git repo path (for worktree isolation)",
+    "repoRootPlaceholder": "Leave empty for no worktree",
+    "repoRootBrowse": "Browse...",
+    "start": "Start Orchestration",
+    "startOrchestration": "Start Orchestration",
+    "stop": "Stop",
+    "tasks": "Tasks",
+    "noAvailableAgents": "No CLI agents detected on PATH. Install OpenCode, OpenClaw, or Hermes.",
+    "clarityAchieved": "Requirements are clear! You can now start the orchestration.",
+    "clarifyTitle": "Requirement Clarification",
+    "originalRequest": "Original request",
+    "clarifyQuestion": "Clarifying question",
+    "clarifyPlaceholder": "Type your answer...",
+    "clarifySend": "Send",
+    "decomposing": "Creating orchestration tasks...",
+    "completed": "Completed",
+    "done": "{{count}} task(s) deployed",
+    "qualityTitle": "Quality Check"
+  },
+  "removeAgent": {
+    "confirmTitle": "Remove Team Member",
+    "confirmContent": "This member is currently active. Force remove?"
+  },
+  "emptyState": {
+    "subtitle": "Describe your goal and I'll get the team working on it",
+    "suggestions": {
+      "debate": "Organize a debate with agents taking different sides",
+      "interview": "Plan an in-depth interview between agents",
+      "expert_review": "Have multiple experts analyze the same problem"
+    }
+  }
+}

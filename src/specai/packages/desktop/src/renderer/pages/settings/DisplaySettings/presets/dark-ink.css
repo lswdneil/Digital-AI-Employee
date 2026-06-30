@@ -1,0 +1,152 @@
+/* 玄墨 Dark Ink — Pure monochrome minimalism */
+/* Black and white only, Zen-inspired simplicity, zero chromatic */
+
+:root[data-theme="light"][data-color-scheme="dark-ink"] {
+  --color-primary: #2a2a2a;
+  --primary: #2a2a2a;
+  --color-primary-light-1: #5a5a5a;
+  --color-primary-light-2: #8a8a8a;
+  --color-primary-light-3: #b8b8b8;
+  --color-primary-dark-1: #1a1a1a;
+  --primary-rgb: 42, 42, 42;
+
+  --brand: #3a3a3a;
+  --brand-light: #f0f0f0;
+  --brand-hover: #6a6a6a;
+  --color-brand-fill: #3a3a3a;
+  --color-brand-bg: #f0f0f0;
+
+  --aou-1: #f8f8f8;
+  --aou-2: #f0f0f0;
+  --aou-3: #e0e0e0;
+  --aou-4: #c8c8c8;
+  --aou-5: #a0a0a0;
+  --aou-6: #6a6a6a;
+  --aou-7: #4a4a4a;
+  --aou-8: #2a2a2a;
+  --aou-9: #1a1a1a;
+  --aou-10: #0a0a0a;
+
+  --color-bg-1: #f8f8f8;
+  --bg-1: #f8f8f8;
+  --color-bg-2: #f0f0f0;
+  --bg-2: #f0f0f0;
+  --color-bg-3: #e0e0e0;
+  --bg-3: #e0e0e0;
+  --color-bg-4: #c8c8c8;
+  --bg-4: #c8c8c8;
+  --bg-base: #ffffff;
+  --bg-5: #a0a0a0;
+  --bg-6: #6a6a6a;
+  --bg-8: #4a4a4a;
+  --bg-9: #2a2a2a;
+  --bg-10: #0a0a0a;
+
+  --bg-hover: #f0f0f0;
+  --bg-active: #e0e0e0;
+  --fill: #f8f8f8;
+  --fill-0: #ffffff;
+  --fill-white-to-black: #ffffff;
+  --dialog-fill-0: #ffffff;
+  --inverse: #ffffff;
+
+  --color-text-1: #0a0a0a;
+  --text-primary: #0a0a0a;
+  --color-text-2: #2a2a2a;
+  --text-secondary: #4a4a4a;
+  --color-text-3: #6a6a6a;
+  --text-disabled: #a0a0a0;
+  --text-0: #0a0a0a;
+  --text-white: #ffffff;
+
+  --color-border: #d0d0d0;
+  --color-border-1: #d0d0d0;
+  --color-border-2: #e8e8e8;
+  --border-base: #d0d0d0;
+  --border-light: #e8e8e8;
+  --border-special: var(--bg-3);
+
+  --success: #2a2a2a;
+  --warning: #5a5a5a;
+  --danger: #8a8a8a;
+  --info: #2a2a2a;
+
+  --message-user-bg: #f0f0f0;
+  --message-tips-bg: #f8f8f8;
+  --workspace-btn-bg: #f0f0f0;
+}
+
+[data-theme='dark'][data-color-scheme="dark-ink"] {
+  --color-primary: #b8b8b8;
+  --primary: #b8b8b8;
+  --color-primary-light-1: #8a8a8a;
+  --color-primary-light-2: #5a5a5a;
+  --color-primary-dark-1: #d0d0d0;
+  --primary-rgb: 184, 184, 184;
+
+  --brand: #a0a0a0;
+  --brand-light: #2a2a2a;
+  --brand-hover: #c8c8c8;
+  --color-brand-fill: #a0a0a0;
+  --color-brand-bg: #2a2a2a;
+
+  --aou-1: #0a0a0a;
+  --aou-2: #1a1a1a;
+  --aou-3: #2a2a2a;
+  --aou-4: #4a4a4a;
+  --aou-5: #6a6a6a;
+  --aou-6: #a0a0a0;
+  --aou-7: #c8c8c8;
+  --aou-8: #e0e0e0;
+  --aou-9: #f0f0f0;
+  --aou-10: #f8f8f8;
+
+  --color-bg-1: #0a0a0a;
+  --bg-1: #0a0a0a;
+  --color-bg-2: #1a1a1a;
+  --bg-2: #1a1a1a;
+  --color-bg-3: #2a2a2a;
+  --bg-3: #2a2a2a;
+  --color-bg-4: #4a4a4a;
+  --bg-4: #4a4a4a;
+  --bg-base: #0a0a0a;
+  --bg-5: #6a6a6a;
+  --bg-6: #a0a0a0;
+  --bg-8: #c8c8c8;
+  --bg-9: #e0e0e0;
+  --bg-10: #f8f8f8;
+
+  --bg-hover: rgba(255,255,255,0.04);
+  --bg-active: rgba(255,255,255,0.07);
+
+  --fill: #1a1a1a;
+  --fill-0: #2a2a2a;
+  --fill-white-to-black: #1a1a1a;
+  --dialog-fill-0: #2a2a2a;
+  --inverse: #0a0a0a;
+
+  --color-text-1: #f0f0f0;
+  --text-primary: #f0f0f0;
+  --color-text-2: #d0d0d0;
+  --text-secondary: #c8c8c8;
+  --color-text-3: #a0a0a0;
+  --text-disabled: #6a6a6a;
+  --text-0: #f0f0f0;
+  --text-white: #ffffff;
+
+  --color-border: rgba(255,255,255,0.05);
+  --color-border-1: rgba(255,255,255,0.05);
+  --color-border-2: rgba(255,255,255,0.08);
+  --border-base: rgba(255,255,255,0.05);
+  --border-light: rgba(255,255,255,0.08);
+  --border-special: rgba(255,255,255,0.05);
+
+  --success: #a0a0a0;
+  --warning: #c8c8c8;
+  --danger: #e0e0e0;
+  --info: #b8b8b8;
+
+  --message-user-bg: rgba(255,255,255,0.06);
+  --message-tips-bg: rgba(255,255,255,0.03);
+  --workspace-btn-bg: rgba(255,255,255,0.03);
+}

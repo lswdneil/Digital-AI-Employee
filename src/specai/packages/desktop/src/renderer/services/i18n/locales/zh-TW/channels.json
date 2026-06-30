@@ -1,0 +1,10 @@
+{
+  "sider": {
+    "title": "Channels",
+    "lark": "Feishu/Lark",
+    "wecom": "WeCom",
+    "telegram": "Telegram",
+    "dingtalk": "DingTalk",
+    "weixin": "WeChat"
+  }
+}

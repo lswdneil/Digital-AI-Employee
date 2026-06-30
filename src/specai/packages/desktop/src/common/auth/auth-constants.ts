@@ -1,0 +1,19 @@
+/**
+ * @license
+ * Copyright 2025 specai (specai.com)
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Auth-domain constants: API endpoints and localStorage keys.
+ */
+
+// ── Auth endpoints ────────────────────────────────────────────────────
+
+export const AUTH_USER_ENDPOINT = '/api/auth/user';
+export const AUTH_LOGIN_ENDPOINT = '/api/auth/login';
+export const AUTH_LOGOUT_ENDPOINT = '/api/auth/logout';
+export const AUTH_REFRESH_ENDPOINT = '/api/auth/refresh';
+
+// ── JWT ───────────────────────────────────────────────────────────────
+
+export const ACCESS_TOKEN_KEY = 'specai_access_token';
+export const REFRESH_TOKEN_KEY = 'specai_refresh_token';

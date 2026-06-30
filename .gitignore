@@ -1,11 +1,30 @@
-/.codegraph/
-/node_modules/
-/dist/
-/out/
-.DS_Store
-nul
+# Dependencies
+node_modules/
 logo/node_modules/
 
-# Embedded repos (read-only references)
+# Build output
+dist/
+out/
+
+# Bun cache
+.bun/
+
+# IDE and editor files
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# Code analysis cache
+.codegraph/
+
+# OS files
+Thumbs.db
+Desktop.ini
+
+# Embedded read-only references
 refer/*
-logo/node_modules/

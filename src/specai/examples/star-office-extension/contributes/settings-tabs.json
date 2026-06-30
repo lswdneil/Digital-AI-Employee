@@ -1,0 +1,26 @@
+[
+  {
+    "id": "star-office",
+    "name": "Star Office",
+    "entryPoint": "settings/star-office.html",
+    "icon": "assets/star-office-icon.svg",
+    "position": { "anchor": "display", "placement": "after" },
+    "order": 70
+  },
+  {
+    "id": "specai-home",
+    "name": "AionUI Home",
+    "entryPoint": "https://specai.com/",
+    "icon": "assets/star-office-icon.svg",
+    "position": { "anchor": "display", "placement": "after" },
+    "order": 80
+  },
+  {
+    "id": "specai-issues",
+    "name": "AionUI Issues",
+    "entryPoint": "https://github.com/specai/specai/issues",
+    "icon": "assets/star-office-icon.svg",
+    "position": { "anchor": "display", "placement": "after" },
+    "order": 81
+  }
+]

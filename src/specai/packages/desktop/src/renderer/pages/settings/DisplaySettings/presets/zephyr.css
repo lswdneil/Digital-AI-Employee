@@ -1,0 +1,154 @@
+/* 晴空 Zephyr — Inspired by Tailwind CSS Sky + Vercel Geist */
+/* Fresh sky blue, developer-friendly, clean and airy */
+
+:root[data-theme="light"][data-color-scheme="zephyr"] {
+  --color-primary: #0ea5e9;
+  --primary: #0ea5e9;
+  --color-primary-light-1: #38bdf8;
+  --color-primary-light-2: #7dd3fc;
+  --color-primary-light-3: #bae6fd;
+  --color-primary-dark-1: #0369a1;
+  --primary-rgb: 14, 165, 233;
+
+  --brand: #0ea5e9;
+  --brand-light: #e0f2fe;
+  --brand-hover: #38bdf8;
+  --color-brand-fill: #0ea5e9;
+  --color-brand-bg: #e0f2fe;
+
+  --aou-1: #f0f9ff;
+  --aou-2: #e0f2fe;
+  --aou-3: #bae6fd;
+  --aou-4: #7dd3fc;
+  --aou-5: #38bdf8;
+  --aou-6: #0ea5e9;
+  --aou-7: #0284c7;
+  --aou-8: #0369a1;
+  --aou-9: #075985;
+  --aou-10: #082f49;
+
+  --color-bg-1: #f8fafc;
+  --bg-1: #f8fafc;
+  --color-bg-2: #f1f5f9;
+  --bg-2: #f1f5f9;
+  --color-bg-3: #e2e8f0;
+  --bg-3: #e2e8f0;
+  --color-bg-4: #cbd5e1;
+  --bg-4: #cbd5e1;
+  --bg-base: #ffffff;
+  --bg-5: #94a3b8;
+  --bg-6: #64748b;
+  --bg-8: #475569;
+  --bg-9: #1e293b;
+  --bg-10: #0f172a;
+
+  --bg-hover: #f1f5f9;
+  --bg-active: #e2e8f0;
+  --fill: #f8fafc;
+  --color-fill: #f8fafc;
+  --fill-0: #ffffff;
+  --fill-white-to-black: #ffffff;
+  --dialog-fill-0: #ffffff;
+  --inverse: #ffffff;
+
+  --color-text-1: #0f172a;
+  --text-primary: #0f172a;
+  --color-text-2: #334155;
+  --text-secondary: #475569;
+  --color-text-3: #64748b;
+  --text-disabled: #94a3b8;
+  --text-0: #0f172a;
+  --text-white: #ffffff;
+
+  --color-border: #e2e8f0;
+  --color-border-1: #e2e8f0;
+  --color-border-2: #f1f5f9;
+  --border-base: #e2e8f0;
+  --border-light: #f1f5f9;
+  --border-special: var(--bg-3);
+
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --info: #0ea5e9;
+
+  --message-user-bg: #e0f2fe;
+  --message-tips-bg: #f0f9ff;
+  --workspace-btn-bg: #f1f5f9;
+}
+
+[data-theme='dark'][data-color-scheme="zephyr"] {
+  --color-primary: #38bdf8;
+  --primary: #38bdf8;
+  --color-primary-light-1: #0ea5e9;
+  --color-primary-light-2: #0284c7;
+  --color-primary-dark-1: #7dd3fc;
+  --primary-rgb: 56, 189, 248;
+
+  --brand: #7dd3fc;
+  --brand-light: #075985;
+  --brand-hover: #38bdf8;
+  --color-brand-fill: #7dd3fc;
+  --color-brand-bg: #075985;
+
+  --aou-1: #082f49;
+  --aou-2: #075985;
+  --aou-3: #0369a1;
+  --aou-4: #0284c7;
+  --aou-5: #0ea5e9;
+  --aou-6: #38bdf8;
+  --aou-7: #7dd3fc;
+  --aou-8: #bae6fd;
+  --aou-9: #e0f2fe;
+  --aou-10: #f0f9ff;
+
+  --color-bg-1: #0f172a;
+  --bg-1: #0f172a;
+  --color-bg-2: #1e293b;
+  --bg-2: #1e293b;
+  --color-bg-3: #334155;
+  --bg-3: #334155;
+  --color-bg-4: #475569;
+  --bg-4: #475569;
+  --bg-base: #0f172a;
+  --bg-5: #64748b;
+  --bg-6: #94a3b8;
+  --bg-8: #cbd5e1;
+  --bg-9: #e2e8f0;
+  --bg-10: #f8fafc;
+
+  --bg-hover: rgba(255,255,255,0.05);
+  --bg-active: rgba(255,255,255,0.08);
+
+  --fill: #1e293b;
+  --color-fill: #1e293b;
+  --fill-0: #334155;
+  --fill-white-to-black: #1e293b;
+  --dialog-fill-0: #334155;
+  --inverse: #0f172a;
+
+  --color-text-1: #f8fafc;
+  --text-primary: #f8fafc;
+  --color-text-2: #e2e8f0;
+  --text-secondary: #cbd5e1;
+  --color-text-3: #94a3b8;
+  --text-disabled: #64748b;
+  --text-0: #f8fafc;
+  --text-white: #ffffff;
+
+  --color-border: rgba(255,255,255,0.05);
+  --color-border-1: rgba(255,255,255,0.05);
+  --color-border-2: rgba(255,255,255,0.08);
+  --border-base: rgba(255,255,255,0.05);
+  --border-light: rgba(255,255,255,0.08);
+  --border-special: rgba(255,255,255,0.05);
+
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --info: #38bdf8;
+
+  --message-user-bg: rgba(14,165,233,0.12);
+  --message-tips-bg: rgba(14,165,233,0.06);
+  --workspace-btn-bg: rgba(255,255,255,0.04);
+}

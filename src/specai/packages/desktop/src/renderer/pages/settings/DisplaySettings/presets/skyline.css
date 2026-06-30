@@ -1,0 +1,156 @@
+/* 霁蓝 Skyline — Inspired by Linear App */
+/* Dark-first, indigo-violet accent, precision luminance hierarchy */
+
+:root[data-theme="light"][data-color-scheme="skyline"] {
+  --color-primary: #5e6ad2;
+  --primary: #5e6ad2;
+  --color-primary-light-1: #7170ff;
+  --color-primary-light-2: #8b95e8;
+  --color-primary-light-3: #b0b8f0;
+  --color-primary-dark-1: #3a4ab5;
+  --primary-rgb: 94, 106, 210;
+
+  --brand: #5e6ad2;
+  --brand-light: #f0f2ff;
+  --brand-hover: #7a84e0;
+  --color-brand-fill: #5e6ad2;
+  --color-brand-bg: #f0f2ff;
+
+  --aou-1: #f0f2ff;
+  --aou-2: #e2e5fc;
+  --aou-3: #c8cdf5;
+  --aou-4: #aab0ec;
+  --aou-5: #8b95e8;
+  --aou-6: #5e6ad2;
+  --aou-7: #4a55b0;
+  --aou-8: #353f8a;
+  --aou-9: #202860;
+  --aou-10: #0c1030;
+
+  --color-bg-1: #f7f8f8;
+  --bg-1: #f7f8f8;
+  --color-bg-2: #f3f4f5;
+  --bg-2: #f3f4f5;
+  --color-bg-3: #e8e9eb;
+  --bg-3: #e8e9eb;
+  --color-bg-4: #d0d6e0;
+  --bg-4: #d0d6e0;
+  --bg-base: #ffffff;
+  --bg-5: #a8aeb8;
+  --bg-6: #8a8f98;
+  --bg-8: #525560;
+  --bg-9: #202228;
+  --bg-10: #0c0d10;
+
+  --bg-hover: #eeeff5;
+  --bg-active: #e2e3eb;
+
+  --fill: #f5f6f7;
+  --color-fill: #f5f6f7;
+  --fill-0: #ffffff;
+  --fill-white-to-black: #ffffff;
+  --dialog-fill-0: #ffffff;
+  --inverse: #ffffff;
+
+  --color-text-1: #000000;
+  --text-primary: #000000;
+  --color-text-2: #4e5058;
+  --text-secondary: #454d5f;
+  --color-text-3: #8a8f98;
+  --text-disabled: #c9cdd4;
+  --text-0: #000000;
+  --text-white: #ffffff;
+
+  --color-border: #d0d6e0;
+  --color-border-1: #d0d6e0;
+  --color-border-2: #e8e9eb;
+  --border-base: #d0d6e0;
+  --border-light: #e8e9eb;
+  --border-special: var(--bg-3);
+
+  --success: #27a644;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --info: #5e6ad2;
+
+  --message-user-bg: #eeeff5;
+  --message-tips-bg: #f0f2ff;
+  --workspace-btn-bg: #e8e9eb;
+}
+
+[data-theme='dark'][data-color-scheme="skyline"] {
+  --color-primary: #7170ff;
+  --primary: #7170ff;
+  --color-primary-light-1: #5e6ad2;
+  --color-primary-light-2: #4a55b0;
+  --color-primary-light-3: #353f8a;
+  --color-primary-dark-1: #8b95e8;
+  --primary-rgb: 113, 112, 255;
+
+  --brand: #8b95e8;
+  --brand-light: #202860;
+  --brand-hover: #5e6ad2;
+  --color-brand-fill: #8b95e8;
+  --color-brand-bg: #202860;
+
+  --aou-1: #0c1030;
+  --aou-2: #202860;
+  --aou-3: #353f8a;
+  --aou-4: #4a55b0;
+  --aou-5: #5e6ad2;
+  --aou-6: #8b95e8;
+  --aou-7: #aab0ec;
+  --aou-8: #c8cdf5;
+  --aou-9: #e2e5fc;
+  --aou-10: #f0f2ff;
+
+  --color-bg-1: #08090a;
+  --bg-1: #08090a;
+  --color-bg-2: #0f1011;
+  --bg-2: #0f1011;
+  --color-bg-3: #191a1b;
+  --bg-3: #191a1b;
+  --color-bg-4: #28282c;
+  --bg-4: #28282c;
+  --bg-base: #08090a;
+  --bg-5: #3a3a40;
+  --bg-6: #525560;
+  --bg-8: #8a8f98;
+  --bg-9: #d0d6e0;
+  --bg-10: #f7f8f8;
+
+  --bg-hover: rgba(255,255,255,0.05);
+  --bg-active: rgba(255,255,255,0.08);
+
+  --fill: #0f1011;
+  --color-fill: #0f1011;
+  --fill-0: #191a1b;
+  --fill-white-to-black: #0f1011;
+  --dialog-fill-0: #191a1b;
+  --inverse: #000000;
+
+  --color-text-1: #f7f8f8;
+  --text-primary: #f7f8f8;
+  --color-text-2: #d0d6e0;
+  --text-secondary: #d0d6e0;
+  --color-text-3: #8a8f98;
+  --text-disabled: #525560;
+  --text-0: #f7f8f8;
+  --text-white: #ffffff;
+
+  --color-border: rgba(255,255,255,0.05);
+  --color-border-1: rgba(255,255,255,0.05);
+  --color-border-2: rgba(255,255,255,0.08);
+  --border-base: rgba(255,255,255,0.05);
+  --border-light: rgba(255,255,255,0.08);
+  --border-special: rgba(255,255,255,0.05);
+
+  --success: #27a644;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --info: #7170ff;
+
+  --message-user-bg: rgba(94,106,210,0.12);
+  --message-tips-bg: rgba(94,106,210,0.06);
+  --workspace-btn-bg: rgba(255,255,255,0.04);
+}

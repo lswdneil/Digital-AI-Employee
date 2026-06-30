@@ -1,0 +1,169 @@
+/* Pi Teal Theme — 基于 Pi Agent 品牌色 #5a8080 */
+:root[data-theme="light"][data-color-scheme="pi-teal"] {
+  --color-primary: #5a8080;
+  --primary: #5a8080;
+  --color-primary-light-1: #7a9a9a;
+  --color-primary-light-2: #9ab4b4;
+  --color-primary-light-3: #bacfcf;
+  --color-primary-dark-1: #4a6e6e;
+  --primary-rgb: 90, 128, 128;
+
+  --brand: #5a8080;
+  --brand-light: #e8f0f0;
+  --brand-hover: #8abebe;
+  --color-brand-fill: #5a8080;
+  --color-brand-bg: #e8f0f0;
+
+  --aou-1: #e8f0f0;
+  --aou-2: #d0e2e2;
+  --aou-3: #b0cdcd;
+  --aou-4: #8ab8b8;
+  --aou-5: #6ea3a3;
+  --aou-6: #5a8080;
+  --aou-7: #4a6e6e;
+  --aou-8: #3a5a5a;
+  --aou-9: #2a4646;
+  --aou-10: #1a3232;
+
+  --color-bg-1: #f5fafa;
+  --bg-1: #f5fafa;
+  --color-bg-2: #edf4f4;
+  --bg-2: #edf4f4;
+  --color-bg-3: #dde8e8;
+  --bg-3: #dde8e8;
+  --color-bg-4: #c8d8d8;
+  --bg-4: #c8d8d8;
+  --color-bg-5: #a8c0c0;
+  --bg-5: #a8c0c0;
+
+  --color-text-1: #1a2e2e;
+  --color-text-2: #2a4646;
+  --color-text-3: #4a6e6e;
+  --color-text-4: #6ea3a3;
+
+  --color-border: #d0e2e2;
+  --color-border-2: #b0cdcd;
+  --color-border-3: #8ab8b8;
+
+  --color-success: #5a8a5a;
+  --color-warning: #b0a050;
+  --color-error: #b06060;
+  --color-info: #5a8080;
+  --bg-base: #f5fafa;
+  --bg-6: #8ab8b8;
+  --bg-8: #4a6e6e;
+  --bg-9: #2a4646;
+  --bg-10: #1a3232;
+
+  --bg-hover: #e8f0f0;
+  --bg-active: #dde8e8;
+
+  --fill: #eaf2f2;
+  --color-fill: #eaf2f2;
+  --fill-0: #f5fafa;
+  --fill-white-to-black: #ffffff;
+  --dialog-fill-0: #ffffff;
+  --inverse: #ffffff;
+
+  --text-primary: #1a2e2e;
+  --text-secondary: #4a6e6e;
+  --text-disabled: #a8c0c0;
+  --text-0: #1a2e2e;
+  --text-white: #ffffff;
+
+  --border-base: #d0e2e2;
+  --border-light: #e8f0f0;
+  --border-special: var(--bg-3);
+
+  --success: #5a8a5a;
+  --warning: #b0a050;
+  --danger: #b06060;
+  --info: #5a8080;
+
+  --message-user-bg: #e0f0ec;
+  --message-tips-bg: #e8f4f0;
+  --workspace-btn-bg: #e0ece8;
+}
+
+:root[data-theme="dark"][data-color-scheme="pi-teal"] {
+  --color-primary: #8abebe;
+  --primary: #8abebe;
+  --color-primary-light-1: #6ea3a3;
+  --color-primary-light-2: #5a8080;
+  --color-primary-dark-1: #9ad0d0;
+  --primary-rgb: 138, 190, 190;
+
+  --brand: #8abebe;
+  --brand-light: #1a3232;
+  --brand-hover: #5a8080;
+
+  --aou-1: #1a3232;
+  --aou-2: #2a4646;
+  --aou-3: #3a5a5a;
+  --aou-4: #4a6e6e;
+  --aou-5: #5a8080;
+  --aou-6: #6ea3a3;
+  --aou-7: #8abebe;
+  --aou-8: #9ad0d0;
+  --aou-9: #b0e2e2;
+  --aou-10: #c8f0f0;
+
+  --color-bg-1: #0d1f1f;
+  --bg-1: #0d1f1f;
+  --color-bg-2: #142e2e;
+  --bg-2: #142e2e;
+  --color-bg-3: #1e4040;
+  --bg-3: #1e4040;
+  --color-bg-4: #285252;
+  --bg-4: #285252;
+  --color-bg-5: #326666;
+  --bg-5: #326666;
+
+  --color-text-1: #e0f0f0;
+  --color-text-2: #b0e2e2;
+  --color-text-3: #6ea3a3;
+  --color-text-4: #4a6e6e;
+
+  --color-border: #2a4646;
+  --color-border-2: #3a5a5a;
+  --color-border-3: #4a6e6e;
+
+  --color-success: #6aaa6a;
+  --color-warning: #c0b060;
+  --color-error: #c07070;
+  --color-info: #8abebe;
+  --bg-base: #0d1f1f;
+  --bg-6: #4a6e6e;
+  --bg-8: #6ea3a3;
+  --bg-9: #8abebe;
+  --bg-10: #9ad0d0;
+
+  --bg-hover: #1e4040;
+  --bg-active: #285252;
+
+  --fill: #1a3232;
+  --color-fill: #1a3232;
+  --fill-0: #0d1f1f;
+  --fill-white-to-black: #0d1f1f;
+  --dialog-fill-0: #142e2e;
+  --inverse: #ffffff;
+
+  --text-primary: #e0f0f0;
+  --text-secondary: #9ad0d0;
+  --text-disabled: #4a6e6e;
+  --text-0: #e0f0f0;
+  --text-white: #ffffff;
+
+  --border-base: #2a4646;
+  --border-light: #1e4040;
+  --border-special: var(--bg-3);
+
+  --success: #6aaa6a;
+  --warning: #c0b060;
+  --danger: #c07070;
+  --info: #8abebe;
+
+  --message-user-bg: #1a3a3a;
+  --message-tips-bg: #1e4040;
+  --workspace-btn-bg: #1a3a30;
+}

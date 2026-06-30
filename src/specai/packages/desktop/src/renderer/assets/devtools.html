@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPEC 1# — DevTools</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg: #1a1a2e;
+  --bg-card: #16213e;
+  --bg-hover: #1e2d50;
+  --border: #2a3a5c;
+  --text: #e0e0e0;
+  --text-dim: #8892b0;
+  --accent: #5a8080;
+  --accent-light: #7ab0b0;
+  --success: #00b42a;
+  --warn: #ffb400;
+  --error: #f53f3f;
+  --info: #4080ff;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  padding: 20px;
+  min-height: 100vh;
+}
+h1 { font-size: 20px; font-weight: 600; margin-bottom: 16px; color: var(--accent-light); }
+h2 { font-size: 14px; font-weight: 500; margin-bottom: 8px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.header h1 { margin: 0; }
+.refresh-btn {
+  background: var(--accent); color: #fff; border: none; padding: 6px 16px; border-radius: 4px;
+  cursor: pointer; font-size: 13px; transition: background 0.2s;
+}
+.refresh-btn:hover { background: var(--accent-light); }
+.auto-refresh { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-dim); }
+.stats-row { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+.stat-card {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+  padding: 12px 16px; min-width: 120px; flex: 1;
+}
+.stat-card .value { font-size: 24px; font-weight: 700; }
+.stat-card .label { font-size: 11px; color: var(--text-dim); margin-top: 4px; }
+.card {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+  padding: 16px; margin-bottom: 16px;
+}
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); color: var(--text-dim); font-weight: 500; }
+td { padding: 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+tr:hover td { background: var(--bg-hover); }
+tr.clickable { cursor: pointer; }
+.type-badge {
+  display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 600;
+}
+.type-prompt { background: #4080ff22; color: #4080ff; }
+.type-tool_call { background: #00b42a22; color: #00b42a; }
+.type-handoff { background: #ffb40022; color: #ffb400; }
+.type-guardrail { background: #f53f3f22; color: #f53f3f; }
+.status-ok { color: var(--success); }
+.status-error { color: var(--error); }
+.chain-view { margin-top: 8px; padding: 8px; background: rgba(0,0,0,0.3); border-radius: 4px; font-family: monospace; font-size: 11px; }
+.chain-view .chain-item { padding: 4px 8px; border-left: 2px solid var(--accent); margin: 4px 0; }
+.chain-view .chain-item.root { border-left-color: var(--accent-light); }
+.chain-view .chain-item .meta { color: var(--text-dim); font-size: 10px; }
+.guardrail-list { display: flex; flex-direction: column; gap: 6px; }
+.guardrail-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: rgba(0,0,0,0.2); border-radius: 4px; font-size: 12px; }
+.guardrail-item .name { font-weight: 500; }
+.guardrail-item .desc { color: var(--text-dim); font-size: 11px; }
+.toggle { position: relative; display: inline-block; width: 36px; height: 20px; cursor: pointer; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle .slider {
+  position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+  background: var(--border); border-radius: 20px; transition: 0.3s;
+}
+.toggle .slider::before {
+  content: ''; position: absolute; width: 16px; height: 16px; left: 2px; bottom: 2px;
+  background: #fff; border-radius: 50%; transition: 0.3s;
+}
+.toggle input:checked + .slider { background: var(--accent); }
+.toggle input:checked + .slider::before { transform: translateX(16px); }
+.tabs { display: flex; gap: 2px; margin-bottom: 16px; }
+.tab { padding: 8px 20px; background: var(--bg-card); border: 1px solid var(--border); cursor: pointer; font-size: 13px; color: var(--text-dim); border-radius: 6px 6px 0 0; }
+.tab.active { background: var(--bg-card); color: var(--accent-light); border-bottom-color: var(--accent); }
+.tab:hover { background: var(--bg-hover); }
+.empty { text-align: center; padding: 40px; color: var(--text-dim); font-size: 13px; }
+.error-text { color: var(--error); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🔍 SPEC 1# DevTools</h1>
+  <div style="display:flex;align-items:center;gap:12px">
+    <label class="auto-refresh">
+      <input type="checkbox" id="autoRefresh" checked onchange="toggleAutoRefresh()">
+      Auto-refresh (5s)
+    </label>
+    <button class="refresh-btn" onclick="refreshAll()">↻ Refresh</button>
+  </div>
+</div>
+
+<div class="stats-row" id="statsRow">
+  <div class="stat-card"><div class="value" id="statSpans">—</div><div class="label">Total Spans</div></div>
+  <div class="stat-card"><div class="value" id="statErrors">—</div><div class="label">Errors</div></div>
+  <div class="stat-card"><div class="value" id="statAvgDur">—</div><div class="label">Avg Duration</div></div>
+  <div class="stat-card"><div class="value" id="statTokens">—</div><div class="label">Total Tokens</div></div>
+  <div class="stat-card"><div class="value" id="statGuardrails">—</div><div class="label">Guardrails Active</div></div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('traces', this)">📋 Traces</div>
+  <div class="tab" onclick="switchTab('chain', this)">🔗 Call Chain</div>
+  <div class="tab" onclick="switchTab('guardrails', this)">🛡️ Guardrails</div>
+</div>
+
+<!-- Traces Tab -->
+<div id="tab-traces" class="tab-content">
+  <div class="card">
+    <h2>Recent Spans (last 50)</h2>
+    <div id="tracesTable"><div class="empty">No trace data yet. Send a prompt to generate traces.</div></div>
+  </div>
+</div>
+
+<!-- Call Chain Tab -->
+<div id="tab-chain" class="tab-content" style="display:none">
+  <div class="card">
+    <h2>Call Chain Lookup</h2>
+    <div style="display:flex;gap:8px;margin-bottom:12px">
+      <input type="text" id="chainInput" placeholder="Enter span ID..." style="flex:1;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:4px;font-size:12px">
+      <button class="refresh-btn" onclick="lookupChain()">Lookup</button>
+    </div>
+    <div id="chainResult"><div class="empty">Enter a span ID to see its call chain.</div></div>
+  </div>
+</div>
+
+<!-- Guardrails Tab -->
+<div id="tab-guardrails" class="tab-content" style="display:none">
+  <div class="card">
+    <h2>Guardrails</h2>
+    <div id="guardrailsList"><div class="empty">Loading...</div></div>
+  </div>
+</div>
+
+<script>
+let autoRefreshTimer = null;
+
+async function api(method, path, body = null) {
+  const opts = { method, headers: {} };
+  if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+  const r = await fetch(path, opts);
+  return r.json();
+}
+
+function timeStr(ts) {
+  const d = new Date(ts);
+  return d.toLocaleTimeString() + '.' + String(d.getMilliseconds()).padStart(3, '0');
+}
+
+function durationStr(ms) {
+  if (ms < 1) return (ms * 1000).toFixed(0) + 'µs';
+  if (ms < 1000) return ms.toFixed(1) + 'ms';
+  return (ms / 1000).toFixed(2) + 's';
+}
+
+function typeClass(type) {
+  return 'type-' + type;
+}
+
+async function refreshTraces() {
+  try {
+    const data = await api('GET', '/api/employee1/traces');
+    const summary = data.data;
+    if (!summary) return;
+
+    document.getElementById('statSpans').textContent = summary.totalSpans ?? 0;
+    document.getElementById('statErrors').textContent = summary.errorCount ?? 0;
+    document.getElementById('statAvgDur').textContent = durationStr(summary.avgDurationMs ?? 0);
+    document.getElementById('statTokens').textContent = (summary.totalTokens ?? 0).toLocaleString();
+
+    const tbody = document.getElementById('tracesTable');
+    if (!summary.recentSpans || summary.recentSpans.length === 0) {
+      tbody.innerHTML = '<div class="empty">No trace data yet. Send a prompt to generate traces.</div>';
+      return;
+    }
+
+    let html = '<table><thead><tr><th>Time</th><th>Type</th><th>Label</th><th>Duration</th><th>Tokens</th><th>Status</th></tr></thead><tbody>';
+    for (const span of summary.recentSpans) {
+      const hasError = span.error ? 'status-error' : 'status-ok';
+      const statusText = span.error ? '✗' : '✓';
+      html += `<tr class="clickable" onclick="lookupSpan('${span.id}')">
+        <td>${timeStr(span.startTime)}</td>
+        <td><span class="type-badge ${typeClass(span.type)}">${span.type}</span></td>
+        <td>${escHtml(span.label.substring(0, 60))}</td>
+        <td>${durationStr(span.durationMs)}</td>
+        <td>${span.tokens || '—'}</td>
+        <td class="${hasError}">${statusText}</td>
+      </tr>`;
+    }
+    html += '</tbody></table>';
+    tbody.innerHTML = html;
+  } catch (e) {
+    console.error('Failed to load traces:', e);
+  }
+}
+
+async function refreshGuardrails() {
+  try {
+    const data = await api('GET', '/api/employee1/guardrails');
+    const guards = data.data;
+    if (!guards || guards.length === 0) {
+      document.getElementById('guardrailsList').innerHTML = '<div class="empty">No guardrails registered.</div>';
+      return;
+    }
+
+    let active = 0;
+    let html = '<div class="guardrail-list">';
+    for (const g of guards) {
+      if (g.enabled) active++;
+      html += `<div class="guardrail-item">
+        <div><div class="name">${escHtml(g.name)}</div><div class="desc">${escHtml(g.description)} (${g.type})</div></div>
+        <label class="toggle">
+          <input type="checkbox" ${g.enabled ? 'checked' : ''} onchange="toggleGuardrail('${g.name}', this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>`;
+    }
+    html += '</div>';
+    document.getElementById('guardrailsList').innerHTML = html;
+    document.getElementById('statGuardrails').textContent = active + '/' + guards.length;
+  } catch (e) {
+    document.getElementById('guardrailsList').innerHTML = '<div class="empty error-text">Failed to load guardrails</div>';
+  }
+}
+
+async function lookupSpan(id) {
+  document.getElementById('chainInput').value = id;
+  await lookupChain();
+  switchTab('chain', document.querySelector('.tab:nth-child(2)'));
+}
+
+async function lookupChain() {
+  const id = document.getElementById('chainInput').value.trim();
+  if (!id) return;
+  try {
+    const data = await api('GET', '/api/employee1/traces/' + encodeURIComponent(id));
+    const chain = data.data;
+    if (!chain || chain.length === 0) {
+      document.getElementById('chainResult').innerHTML = '<div class="empty">No call chain found for this span ID.</div>';
+      return;
+    }
+
+    let html = '<div class="chain-view">';
+    for (const span of chain) {
+      const isRoot = !span.parentId;
+      html += `<div class="chain-item ${isRoot ? 'root' : ''}">
+        <div><span class="type-badge ${typeClass(span.type)}">${span.type}</span> <strong>${escHtml(span.label.substring(0, 80))}</strong></div>
+        <div class="meta">ID: ${span.id} ${span.parentId ? '| Parent: ' + span.parentId : '| ROOT'} | ${durationStr(span.durationMs)} | ${span.tokens || 0} tokens ${span.error ? '| ERROR: ' + escHtml(span.error) : ''}</div>
+      </div>`;
+    }
+    html += '</div>';
+    document.getElementById('chainResult').innerHTML = html;
+  } catch (e) {
+    document.getElementById('chainResult').innerHTML = '<div class="empty error-text">Error looking up chain</div>';
+  }
+}
+
+async function toggleGuardrail(name, enabled) {
+  try {
+    await api('PUT', '/api/employee1/guardrails/' + encodeURIComponent(name), { enabled });
+    await refreshGuardrails();
+  } catch (e) {
+    console.error('Failed to toggle guardrail:', e);
+  }
+}
+
+function toggleAutoRefresh() {
+  if (document.getElementById('autoRefresh').checked) {
+    startAutoRefresh();
+  } else {
+    stopAutoRefresh();
+  }
+}
+
+function startAutoRefresh() {
+  stopAutoRefresh();
+  autoRefreshTimer = setInterval(refreshAll, 5000);
+}
+
+function stopAutoRefresh() {
+  if (autoRefreshTimer) { clearInterval(autoRefreshTimer); autoRefreshTimer = null; }
+}
+
+async function refreshAll() {
+  await Promise.all([refreshTraces(), refreshGuardrails()]);
+}
+
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+  el.classList.add('active');
+  document.getElementById('tab-' + name).style.display = 'block';
+}
+
+function escHtml(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// Init
+refreshAll();
+startAutoRefresh();
+</script>
+</body>
+</html>

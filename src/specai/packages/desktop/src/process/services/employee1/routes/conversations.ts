@@ -1,0 +1,481 @@
+/**
+ * Conversation CRUD + messaging route handler.
+ */
+import { collectBody } from '../utils';
+import type http from 'http';
+import type { RouteCtx } from './registry';
+import { registerHandler } from './registry';
+import { Employee1AgentService } from "../agent-service";
+
+// Track conversations currently being processed (prevents concurrent prompts)
+const _activePrompts = new Set<string>();
+// CLI agent type-to-command mapping for conversation routing
+const CLI_AGENTS: Record<string, { cmd: string; label: string }> = {
+  acp:        { cmd: 'opencode', label: 'OpenCode' },
+  codex:      { cmd: 'codex', label: 'Codex CLI' },
+  nanobot:    { cmd: 'nanobot', label: 'Nanobot' },
+  hermes:     { cmd: 'hermes', label: 'Hermes' },
+  openclaw:   { cmd: 'openclaw', label: 'OpenClaw' },
+  claude:     { cmd: 'claude', label: 'Claude' },
+  deepseek:   { cmd: 'deepseek', label: 'DeepSeek' },
+  pi:         { cmd: 'pi', label: 'Pi' },
+};
+
+// Simple CLI agent executor: spawns subprocess, pipes prompt, collects stdout
+function execCLIAgent(cmd: string, prompt: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    try {
+      const { spawn } = require('child_process');
+      const proc = spawn(cmd, [], { stdio: ['pipe', 'pipe', 'inherit'], timeout: 120_000, shell: true });
+      let stdout = '';
+      proc.stdout.on('data', (d: Buffer) => { stdout += d.toString(); });
+      proc.on('close', (code: number) => {
+        resolve(stdout.trim() || `(process exited with code ${code})`);
+      });
+      proc.on('error', reject);
+      proc.stdin.write(prompt + '\n');
+      proc.stdin.end();
+    } catch (e: any) { reject(e); }
+  });
+}
+import { ProviderPool } from '../provider-pool';
+registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerResponse, pathname: string, url: string): boolean => {
+  const { conversations, requireAuth, generateId } = ctx;
+  // GET /api/conversations
+  if (req.method === 'GET' && pathname === '/api/conversations') {
+    const user = requireAuth(req, res);
+    if (!user) return true;
+    const parsed = new URL(url, 'http://localhost');
+    const cursor = parsed.searchParams.get('cursor');
+    const limit = parseInt(parsed.searchParams.get('limit') || '50', 10);
+    // Filter out team orchestration internal conversations (they have their own UI section)
+    const allConvs = Array.from(conversations.values()).filter(
+      (c: any) => !(c.extra?.team_orchestration === true)
+    );
+    const sorted = allConvs.sort((a: any, b: any) => (b.modified_at || b.created_at || 0) - (a.modified_at || a.created_at || 0));
+    const page = cursor ? sorted.filter((c: any) => c.id > cursor) : sorted;
+    const data = page.slice(0, limit);
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    // Return in paginated format that fromApiPaginatedConversations expects
+    const hasMore = data.length < sorted.length;
+    res.end(JSON.stringify({
+      success: true,
+      data: { items: data, total: sorted.length, has_more: hasMore },
+    }));
+    return true;
+  }
+
+  // POST /api/conversations
+  if (req.method === 'POST' && pathname === '/api/conversations') {
+    const user = requireAuth(req, res);
+    if (!user) return true;
+    collectBody(req, res, (body: string) => {
+      try {
+        const convData = JSON.parse(body);
+        const convId = generateId();
+        const conv: Record<string, any> = {
+          id: convId,
+          name: convData.name || convData.title || 'New Chat',
+          type: convData.type || 'employee1',
+          created_at: Date.now(),
+          modified_at: Date.now(),
+          messages: [],
+          extra: convData.extra || { workspace: '' },
+          model: convData.model,
+        };
+        conversations.set(conv.id, conv);
+        ctx.saveConversations();
+        console.log('[Conversations] Created:', convId, convData.type);
+        ctx.latestConversationId = conv.id;
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: true, data: conv }));
+      } catch { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Invalid JSON' })); }
+    });
+    return true;
+  }
+
+  // GET /api/conversations/active-count
+  // Frontend expects { data: { count: number } }
+  if (req.method === 'GET' && pathname === '/api/conversations/active-count') {
+    // Exclude team orchestration conversations from count
+    const userCount = Array.from(conversations.values()).filter(
+      (c: any) => !(c.extra?.team_orchestration === true)
+    ).length;
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ success: true, data: { count: userCount } }));
+    return true;
+  }
+
+  // POST /api/conversations/clone
+  // Frontend sends { conversation: { id, name, type, extra, model, ... } }
+  // (used by 'new chat' button which duplicates current conversation)
+  if (req.method === 'POST' && pathname === '/api/conversations/clone') {
+    const user = requireAuth(req, res);
+    if (!user) return true;
+    collectBody(req, res, (body: string) => {
+      try {
+        const parsed = JSON.parse(body);
+        const sourceConv = parsed.conversation || {};
+        const sourceId = sourceConv.id || parsed.source_id;
+        let source: Record<string, any> | undefined;
+        if (sourceId) {
+          source = conversations.get(sourceId);
+        }
+        if (!source) {
+          // No source conversation (new chat from empty state) — create blank
+          const clone: Record<string, any> = {
+            id: generateId(),
+            name: sourceConv.name || 'New Chat',
+            type: sourceConv.type || 'employee1',
+            created_at: Date.now(),
+            modified_at: Date.now(),
+            messages: [],
+            extra: sourceConv.extra || { workspace: '' },
+            model: sourceConv.model,
+          };
+          conversations.set(clone.id, clone);
+          ctx.saveConversations();
+          console.log('[Conversations] Cloned (new):', clone.id);
+          ctx.latestConversationId = clone.id;
+          res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true, data: clone }));
+          return;
+        }
+        // Deep clone with new ID — must deep-copy messages array, not share by reference
+        const clone: Record<string, any> = {
+          ...source,
+          id: generateId(),
+          name: (source.name || 'Chat') + ' (copy)',
+          created_at: Date.now(),
+          modified_at: Date.now(),
+          messages: Array.isArray(source.messages) ? source.messages.map((m: any) => ({ ...m })) : [],
+        };
+        conversations.set(clone.id, clone);
+        ctx.saveConversations();
+        console.log('[Conversations] Cloned (from):', source.id, '→', clone.id);
+        res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true, data: clone }));
+      } catch { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Invalid JSON' })); }
+    });
+    return true;
+  }
+
+  // PATCH /api/conversations/:id
+  // Use a permissive regex that accepts any conversation ID (UUID, numeric, etc.)
+  const patchMatch = pathname.match(/^\/api\/conversations\/([^/]+)$/);
+  if (req.method === 'PATCH' && patchMatch) {
+    const user = requireAuth(req, res);
+    if (!user) return true;
+    const conv = conversations.get(patchMatch[1]);
+    if (!conv) { res.writeHead(404, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Not found' })); return true; }
+    collectBody(req, res, (body: string) => {
+      try { Object.assign(conv, JSON.parse(body)); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true, data: true })); }
+      catch { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Invalid JSON' })); }
+    });
+    return true;
+  }
+
+  // DELETE /api/conversations/:id
+  if (req.method === 'DELETE' && patchMatch) {
+    const user = requireAuth(req, res);
+    if (!user) return true;
+    const convId = patchMatch[1];
+    if (!conversations.has(convId)) {
+      console.warn('[Conversations] DELETE: conversation not found:', convId);
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: false, error: 'Not found' }));
+      return true;
+    }
+    conversations.delete(convId);
+    try {
+      ctx.saveConversations();
+    } catch (e) {
+      console.error('[Conversations] DELETE: save failed:', e);
+    }
+    console.log('[Conversations] Deleted:', convId);
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ success: true, data: true }));
+    return true;
+  }
+
+  // GET /api/conversations/:id
+  if (req.method === 'GET' && patchMatch) {
+    const conv = conversations.get(patchMatch[1]);
+    if (!conv) { res.writeHead(404, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Not found' })); return true; }
+    // Ensure name exists for frontend display
+    if (!conv.name) conv.name = conv.title || 'Chat';
+    res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true, data: conv }));
+    return true;
+  }
+
+  // POST /api/conversations/:id/messages
+  // Store the message AND trigger LLM processing via agentService
+  const msgMatch = pathname.match(/^\/api\/conversations\/([^/]+)\/messages$/);
+  if (req.method === 'POST' && msgMatch) {
+    const user = requireAuth(req, res);
+    if (!user) return true;
+    const conv = conversations.get(msgMatch[1]);
+    if (!conv) { res.writeHead(404, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Not found' })); return true; }
+    collectBody(req, res, async (body: string) => {
+      try {
+        const msg = JSON.parse(body);
+        const now = Date.now();
+        const message = { id: generateId(), role: 'user', content: msg.content || '', created_at: now, ...msg };
+        conv.messages = conv.messages || [];
+        conv.messages.push(message);
+        conv.modified_at = now;
+        ctx.saveConversations();
+        // Acknowledge receipt immediately — MUST include msg_id for AionrsSendBox
+        // and Content-Type header so httpBridge.httpRequest() returns the data.
+        const ackMsgId = generateId();
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: true, data: { msg_id: ackMsgId } }));
+        // Initialize agent session if needed, then trigger LLM
+        (async () => {
+          try {
+            const convType: string = (conv as any).type || 'employee1';
+            const backend: string = ((conv as any).extra?.backend as string) || convType;
+            
+            // Route to Pi SDK for native employee1/aionrs conversations
+            if (convType === 'employee1' || convType === 'aionrs') {
+              // Check if the model needs refreshing
+              const state = ctx.agentService.getState();
+              const { ProviderPool } = await import('../provider-pool');
+              const pool = await ProviderPool.getInstance();
+              const model = pool.getCurrentModel();
+              // Only re-initialize when model actually changed (new provider or different model)
+              const needsRefresh = !state.modelProvider || !state.currentModelName
+                || state.modelProvider !== (model?.provider || '')
+                || state.currentModelName !== (model?.id || '');
+              if (model && needsRefresh) {
+                await ctx.agentService.initialize({ model });
+              }
+              // Guard: skip if a prompt for this conversation is already in progress
+              if (_activePrompts.has(conv.id)) {
+                console.log(`[Conversations] Skipping prompt for ${conv.id}: already processing`);
+                return;
+              }
+              _activePrompts.add(conv.id);
+              ctx.agentService.setConversationId(conv.id);
+              try {
+                await Promise.race([
+                  ctx.agentService.prompt(msg.content || ''),
+                  new Promise((_, reject) =>
+                    setTimeout(() => reject(new Error('Prompt timed out after 120s')), 120_000)
+                  ),
+                ]);
+                const sessionMsgs = (ctx.agentService as any).session?.messages || [];
+                for (let i = sessionMsgs.length - 1; i >= 0; i--) {
+                  const m = sessionMsgs[i];
+                  if (m.role === 'assistant' && m.content) {
+                    const text = typeof m.content === 'string' ? m.content :
+                      Array.isArray(m.content) ? m.content.filter((c: any) => c?.type === 'text').map((c: any) => c.text).join('') :
+                      String(m.content);
+                    if (text && text.length > 0) {
+                      conv.messages.push({ id: generateId(), role: 'assistant', content: text, created_at: Date.now() });
+                      ctx.saveConversations();
+                      if (Employee1AgentService.wsBroadcast) {
+                        Employee1AgentService.wsBroadcast('message.stream', {
+                          type: 'content',
+                          conversation_id: conv.id,
+                          msg_id: ackMsgId,
+                          data: text,
+                        });
+                        Employee1AgentService.wsBroadcast('message.stream', {
+                          type: 'finish',
+                          conversation_id: conv.id,
+                          msg_id: ackMsgId,
+                          data: {},
+                        });
+                      }
+                    }
+                    break;
+                  }
+                }
+              } finally {
+                _activePrompts.delete(conv.id);
+              }
+            } else {
+              // Route to CLI agent via subprocess
+              const agentKey = CLI_AGENTS[backend] ? backend : CLI_AGENTS[convType] ? convType : null;
+              if (!agentKey) {
+                conv.messages.push({ id: generateId(), role: 'assistant', content: `Unsupported agent type: ${convType}. Please use the built-in Employee #1 agent.`, created_at: Date.now() });
+                ctx.saveConversations();
+                return;
+              }
+              const agent = CLI_AGENTS[agentKey];
+              // Check if CLI is installed
+              let available = false;
+              try {
+                const { execSync } = require('child_process');
+                const probeCmd = process.platform === 'win32' ? 'where ' + agent.cmd : 'which ' + agent.cmd;
+                execSync(probeCmd, { stdio: 'ignore', timeout: 5000 });
+                available = true;
+              } catch {}
+              if (!available) {
+                conv.messages.push({ id: generateId(), role: 'assistant', content: `${agent.label} CLI not found on PATH. Please install it or switch to the built-in agent.`, created_at: Date.now() });
+                ctx.saveConversations();
+                return;
+              }
+              const reply = await execCLIAgent(agent.cmd, msg.content || '');
+              if (reply) {
+                conv.messages.push({ id: generateId(), role: 'assistant', content: reply, created_at: Date.now() });
+                ctx.saveConversations();
+              }
+            }
+          } catch (err: any) {
+            console.error('[Conversations] Prompt failed:', err.message);
+            // Error fallback — save error message so frontend gets a response
+            if (!conv.messages.some((m: any) => m.role === 'assistant' && m.created_at > Date.now() - 5000)) {
+              const errorText = `Error: ${err.message || 'Unknown error'}`;
+              conv.messages.push({ id: generateId(), role: 'assistant', content: errorText, created_at: Date.now() });
+              ctx.saveConversations();
+              if (Employee1AgentService.wsBroadcast) {
+                Employee1AgentService.wsBroadcast('message.stream', {
+                  type: 'error',
+                  conversation_id: conv.id,
+                        msg_id: ackMsgId,
+                  data: errorText,
+                });
+              }
+            }
+          }
+        })();
+      } catch { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Invalid JSON' })); }
+    });
+    return true;
+  }
+
+  // GET /api/conversations/:id/messages
+  if (req.method === 'GET' && msgMatch) {
+    const conv = conversations.get(msgMatch[1]);
+    if (!conv) { res.writeHead(404, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Not found' })); return true; }
+    const parsed = new URL(url, 'http://localhost');
+    // Accept both 'page_size' (frontend) and 'limit' (legacy)
+    const page = Math.max(1, parseInt(parsed.searchParams.get('page') || '1', 10));
+    const limit = Math.min(100, parseInt(parsed.searchParams.get('page_size') || parsed.searchParams.get('limit') || '50', 10));
+    const convId = msgMatch[1];
+    const msgs = conv.messages || [];
+    const sliced = msgs.slice((page - 1) * limit, page * limit);
+    // Transform Employee1 message format to frontend TMessage format
+    // Employee1 stores: { id, role, content, created_at }
+    // Frontend expects: { id, type: 'text', content: { content: string }, conversation_id, position, status }
+    const items = sliced.map((m: any) => ({
+      id: m.id,
+      type: 'text' as const,
+      content: { content: typeof m.content === 'string' ? m.content : JSON.stringify(m.content) },
+      conversation_id: convId,
+      created_at: m.created_at,
+      position: m.role === 'assistant' ? 'left' as const : 'right' as const,
+      status: 'finish' as const,
+    }));
+    // Return format expected by frontend: { items, total } (httpRequest unwraps outer { success, data })
+    res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({
+      success: true,
+      data: { items, total: msgs.length, has_more: msgs.length > page * limit },
+    }));
+    return true;
+  }
+
+  // POST /api/conversations/:id/reset
+  const resetMatch = pathname.match(/^\/api\/conversations\/([^/]+)\/reset$/);
+  if (req.method === 'POST' && resetMatch) {
+    const conv = conversations.get(resetMatch[1]);
+    if (conv) conv.messages = [];
+    res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true, data: null }));
+    return true;
+  }
+
+  // POST /api/conversations/:id/cancel — abort current agent session
+  const cancelMatch = pathname.match(/^\/api\/conversations\/([^/]+)\/cancel$/);
+  if (req.method === 'POST' && cancelMatch) {
+    ctx.agentService.abort().catch(() => {});
+    res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true, data: null }));
+    return true;
+  }
+
+  // GET /api/conversations/:id/mode — return session mode from agent state
+  const modeMatch = pathname.match(/^\/api\/conversations\/([^/]+)\/mode$/);
+  if (modeMatch && req.method === 'GET') {
+    const state = ctx.agentService.getState();
+    const initialized = !!state.sessionId;
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ success: true, data: { mode: 'default', initialized } }));
+    return true;
+  }
+  if (modeMatch && req.method === 'PUT') {
+    // Mode is fixed to 'default' for Employee1 — accept but ignore
+    res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true, data: null }));
+    return true;
+  }
+
+  // GET/PUT /api/conversations/:id/model — return current model from agent state
+  const modelMatch = pathname.match(/^\/api\/conversations\/([^/]+)\/model$/);
+  if (modelMatch && req.method === 'GET') {
+    const state = ctx.agentService.getState();
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({
+      success: true,
+      data: state.model
+        ? { model_info: { id: state.model, provider: state.modelProvider, name: state.currentModelName } }
+        : { model_info: null },
+    }));
+    return true;
+  }
+  if (modelMatch && req.method === 'PUT') {
+    // Model is auto-detected by ProviderPool; accept but ignore PUT
+    res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true, data: null }));
+    return true;
+  }
+
+  // POST /api/conversations/:id/warmup — initialize agent session
+  const warmupMatch = pathname.match(/^\/api\/conversations\/([^/]+)\/warmup$/);
+  if (req.method === 'POST' && warmupMatch) {
+    (async () => {
+      try {
+        // Always refresh model from available providers
+        const { ProviderPool } = await import('../provider-pool');
+        const pool = new ProviderPool({ autoDetect: true });
+        await pool.initialize();
+        const model = pool.getCurrentModel();
+        if (model) {
+          await ctx.agentService.initialize({ model });
+        }
+      } catch (e: any) {
+        console.warn('[Warmup] failed:', e.message);
+      }
+    })();
+    res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true, data: null }));
+    return true;
+  }
+
+  // GET /api/conversations/:id/slash-commands — return available commands
+  const slashMatch = pathname.match(/^\/api\/conversations\/([^/]+)\/slash-commands$/);
+  if (req.method === 'GET' && slashMatch) {
+    res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true, data: [] }));
+    return true;
+  }
+
+  // POST /api/conversations/:id/side-question — placeholder
+  const sideMatch = pathname.match(/^\/api\/conversations\/([^/]+)\/side-question$/);
+  if (req.method === 'POST' && sideMatch) { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true, data: null })); return true; }
+
+  // GET /api/conversations/:id/confirmations — return pending confirmations
+  const confMatch = pathname.match(/^\/api\/conversations\/([^/]+)\/confirmations$/);
+  if (req.method === 'GET' && confMatch) { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true, data: [] })); return true; }
+
+  // GET /api/settings/client
+  if (req.method === "GET" && pathname === "/api/settings/client") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ success: true, data: {} }));
+    return true;
+  }
+
+  // PUT /api/settings/client
+  if (req.method === "PUT" && pathname === "/api/settings/client") {
+    collectBody(req, res, (body: string) => {
+      try { Object.assign(ctx.settingsStore, JSON.parse(body)); } catch { /* ignore */ }
+      res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true, data: {} }));
+    });
+    return true;
+  }
+  return false;
+});

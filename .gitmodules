@@ -1,6 +1,0 @@
-[submodule "src/specai"]
-	path = src/specai
-	url = https://github.com/iOfficeAI/AionUi.git
-[submodule "src/pi"]
-	path = src/pi
-	url = https://github.com/earendil-works/pi.git

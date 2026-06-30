@@ -1,0 +1,161 @@
+/**
+ * Employee1 CronScheduler — Unit Tests
+ *
+ * Tests the production CronScheduler with real intervals.
+ * Bun's vitest doesn't support vi.advanceTimersByTimeAsync, so
+ * we use very short intervals and real async timing.
+ * Each test is self-contained with its own scheduler instance.
+ */
+
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+import { CronScheduler, CronTask } from '@process/services/employee1/channels/cron-scheduler';
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+describe('CronScheduler', () => {
+  let scheduler: CronScheduler;
+
+  beforeEach(() => {
+    scheduler = new CronScheduler();
+  });
+
+  afterEach(() => {
+    scheduler.stopAll();
+  });
+
+  describe('CRUD', () => {
+    it('addTask and getTasks return the task', () => {
+      const task: CronTask = { id: 't1', name: 'Test', task: 'echo hi', intervalMs: 1000, enabled: false };
+      scheduler.addTask(task);
+      const tasks = scheduler.getTasks();
+      expect(tasks).toHaveLength(1);
+      expect(tasks[0].id).toBe('t1');
+    });
+
+    it('getTask returns a single task by id', () => {
+      const task: CronTask = { id: 't1', name: 'Test', task: 'echo hi', intervalMs: 1000, enabled: false };
+      scheduler.addTask(task);
+      expect(scheduler.getTask('t1')?.name).toBe('Test');
+      expect(scheduler.getTask('nonexistent')).toBeUndefined();
+    });
+
+    it('removeTask removes the task', () => {
+      scheduler.addTask({ id: 't1', name: 'Test', task: 'echo', intervalMs: 1000, enabled: false });
+      scheduler.removeTask('t1');
+      expect(scheduler.getTasks()).toHaveLength(0);
+    });
+
+    it('enable sets enabled flag', () => {
+      scheduler.addTask({ id: 't1', name: 'Test', task: 'echo', intervalMs: 1000, enabled: false });
+      scheduler.enable('t1');
+      expect(scheduler.getTask('t1')?.enabled).toBe(true);
+    });
+
+    it('disable sets enabled flag to false and stops timer', () => {
+      scheduler.addTask({ id: 't1', name: 'Test', task: 'echo', intervalMs: 1000, enabled: true });
+      scheduler.onTask(vi.fn(async () => 'ok'));
+      scheduler.startAll();
+      expect(scheduler.hasActiveTimers()).toBe(true);
+      scheduler.disable('t1');
+      expect(scheduler.getTask('t1')?.enabled).toBe(false);
+      expect(scheduler.hasActiveTimers()).toBe(false);
+    });
+  });
+
+  describe('timer execution', () => {
+    it('onTask handler is called on timer tick', async () => {
+      const handler = vi.fn(async (_task: CronTask) => 'done');
+      scheduler.onTask(handler);
+      scheduler.addTask({ id: 't1', name: 'Test', task: 'echo', intervalMs: 20, enabled: true });
+      scheduler.startAll();
+
+      await sleep(30);
+      expect(handler).toHaveBeenCalledOnce();
+      expect(handler).toHaveBeenCalledWith(expect.objectContaining({ id: 't1' }));
+    });
+
+    it('handler is called repeatedly at interval', async () => {
+      const handler = vi.fn(async (_task: CronTask) => 'done');
+      scheduler.onTask(handler);
+      scheduler.addTask({ id: 't1', name: 'Test', task: 'echo', intervalMs: 20, enabled: true });
+      scheduler.startAll();
+
+      await sleep(55);
+      expect(handler.mock.calls.length).toBeGreaterThanOrEqual(2);
+    });
+
+    it('disabled tasks do not fire handler', async () => {
+      const handler = vi.fn(async (_task: CronTask) => 'done');
+      scheduler.onTask(handler);
+      scheduler.addTask({ id: 't1', name: 'Test', task: 'echo', intervalMs: 20, enabled: false });
+      scheduler.startAll();
+
+      await sleep(50);
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('multiple tasks each fire their own handler', async () => {
+      const handler = vi.fn(async (_task: CronTask) => 'done');
+      scheduler.onTask(handler);
+      scheduler.addTask({ id: 'a', name: 'A', task: 'task-a', intervalMs: 20, enabled: true });
+      scheduler.addTask({ id: 'b', name: 'B', task: 'task-b', intervalMs: 30, enabled: true });
+      scheduler.startAll();
+
+      await sleep(60);
+      expect(handler.mock.calls.length).toBeGreaterThanOrEqual(3);
+    });
+  });
+
+  describe('lifecycle', () => {
+    it('startAll starts all enabled tasks', () => {
+      const handler = vi.fn(async () => 'ok');
+      scheduler.onTask(handler);
+      scheduler.addTask({ id: 'a', name: 'A', task: 'a', intervalMs: 1000, enabled: true });
+      scheduler.addTask({ id: 'b', name: 'B', task: 'b', intervalMs: 1000, enabled: false });
+
+      scheduler.startAll();
+      expect(scheduler.hasActiveTimers()).toBe(true);
+    });
+
+    it('stopAll stops all timers', () => {
+      const handler = vi.fn(async () => 'ok');
+      scheduler.onTask(handler);
+      scheduler.addTask({ id: 'a', name: 'A', task: 'a', intervalMs: 1000, enabled: true });
+      scheduler.startAll();
+      expect(scheduler.hasActiveTimers()).toBe(true);
+
+      scheduler.stopAll();
+      expect(scheduler.hasActiveTimers()).toBe(false);
+    });
+
+    it('hasActiveTimers returns false when no tasks', () => {
+      expect(scheduler.hasActiveTimers()).toBe(false);
+    });
+
+    it('task lastRun and lastResult are updated after execution', async () => {
+      const handler = vi.fn(async (_task: CronTask) => 'result-ok');
+      scheduler.onTask(handler);
+      scheduler.addTask({ id: 't1', name: 'Test', task: 'echo', intervalMs: 20, enabled: true });
+      scheduler.startAll();
+
+      await sleep(30);
+      const task = scheduler.getTask('t1');
+      expect(task?.lastRun).toBeTruthy();
+      expect(task?.lastResult).toBe('result-ok');
+    });
+
+    it('task lastError is set when handler throws', async () => {
+      const handler = vi.fn(async () => { throw new Error('oops'); });
+      scheduler.onTask(handler);
+      scheduler.addTask({ id: 't1', name: 'Test', task: 'echo', intervalMs: 20, enabled: true });
+      scheduler.startAll();
+
+      await sleep(30);
+      const task = scheduler.getTask('t1');
+      expect(task?.lastError).toBe('oops');
+    });
+  });
+});

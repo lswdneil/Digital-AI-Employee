@@ -1,0 +1,15 @@
+{
+  "displayName": "Расширение Star Office",
+  "description": "Визуализация активности в стиле Star Office для всех агентов.",
+  "settingsTabs": {
+    "star-office": {
+      "name": "Star Office"
+    },
+    "specai-home": {
+      "name": "Домашняя specai"
+    },
+    "specai-issues": {
+      "name": "Задачи specai"
+    }
+  }
+}

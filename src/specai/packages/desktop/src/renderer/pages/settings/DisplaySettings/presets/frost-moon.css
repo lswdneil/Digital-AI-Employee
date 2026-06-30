@@ -1,0 +1,152 @@
+/* 霜月 Frost Moon — Inspired by frost/ice aesthetic */
+/* Cold blue-white, crisp and clean, icy minimalism */
+
+:root[data-theme="light"][data-color-scheme="frost-moon"] {
+  --color-primary: #3a5a8a;
+  --primary: #3a5a8a;
+  --color-primary-light-1: #5a8ab8;
+  --color-primary-light-2: #7ab0d4;
+  --color-primary-light-3: #c8e0f0;
+  --color-primary-dark-1: #1a2a4a;
+  --primary-rgb: 58, 90, 138;
+
+  --brand: #5a8ab8;
+  --brand-light: #eaf4fc;
+  --brand-hover: #7ab0d4;
+  --color-brand-fill: #5a8ab8;
+  --color-brand-bg: #eaf4fc;
+
+  --aou-1: #f4f8fc;
+  --aou-2: #e8f0f8;
+  --aou-3: #d0e4f0;
+  --aou-4: #b0d0e5;
+  --aou-5: #8ab8d8;
+  --aou-6: #5a8ab8;
+  --aou-7: #4a70a0;
+  --aou-8: #3a5a8a;
+  --aou-9: #2a406a;
+  --aou-10: #1a2a4a;
+
+  --color-bg-1: #f8fafc;
+  --bg-1: #f8fafc;
+  --color-bg-2: #f1f5f9;
+  --bg-2: #f1f5f9;
+  --color-bg-3: #e2e8f0;
+  --bg-3: #e2e8f0;
+  --color-bg-4: #cbd5e1;
+  --bg-4: #cbd5e1;
+  --bg-base: #ffffff;
+  --bg-5: #94a3b8;
+  --bg-6: #64748b;
+  --bg-8: #475569;
+  --bg-9: #1e293b;
+  --bg-10: #0f172a;
+
+  --bg-hover: #f1f5f9;
+  --bg-active: #e2e8f0;
+  --fill: #f8fafc;
+  --fill-0: #ffffff;
+  --fill-white-to-black: #ffffff;
+  --dialog-fill-0: #ffffff;
+  --inverse: #ffffff;
+
+  --color-text-1: #0f172a;
+  --text-primary: #0f172a;
+  --color-text-2: #334155;
+  --text-secondary: #475569;
+  --color-text-3: #64748b;
+  --text-disabled: #94a3b8;
+  --text-0: #0f172a;
+  --text-white: #ffffff;
+
+  --color-border: #d0e4f0;
+  --color-border-1: #d0e4f0;
+  --color-border-2: #e8f0f8;
+  --border-base: #d0e4f0;
+  --border-light: #e8f0f8;
+  --border-special: var(--bg-3);
+
+  --success: #0d9488;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --info: #3a5a8a;
+
+  --message-user-bg: #e8f0f8;
+  --message-tips-bg: #f4f8fc;
+  --workspace-btn-bg: #f1f5f9;
+}
+
+[data-theme='dark'][data-color-scheme="frost-moon"] {
+  --color-primary: #7ab0d4;
+  --primary: #7ab0d4;
+  --color-primary-light-1: #5a8ab8;
+  --color-primary-light-2: #3a5a8a;
+  --color-primary-dark-1: #b0d0e5;
+  --primary-rgb: 122, 176, 212;
+
+  --brand: #8ab8d8;
+  --brand-light: #2a406a;
+  --brand-hover: #5a8ab8;
+  --color-brand-fill: #8ab8d8;
+  --color-brand-bg: #2a406a;
+
+  --aou-1: #1a2a4a;
+  --aou-2: #2a406a;
+  --aou-3: #3a5a8a;
+  --aou-4: #4a70a0;
+  --aou-5: #5a8ab8;
+  --aou-6: #8ab8d8;
+  --aou-7: #b0d0e5;
+  --aou-8: #d0e4f0;
+  --aou-9: #e8f0f8;
+  --aou-10: #f4f8fc;
+
+  --color-bg-1: #0f172a;
+  --bg-1: #0f172a;
+  --color-bg-2: #1a2a4a;
+  --bg-2: #1a2a4a;
+  --color-bg-3: #2a406a;
+  --bg-3: #2a406a;
+  --color-bg-4: #3a5a8a;
+  --bg-4: #3a5a8a;
+  --bg-base: #0f172a;
+  --bg-5: #4a70a0;
+  --bg-6: #5a8ab8;
+  --bg-8: #8ab8d8;
+  --bg-9: #b0d0e5;
+  --bg-10: #e8f0f8;
+
+  --bg-hover: rgba(255,255,255,0.05);
+  --bg-active: rgba(255,255,255,0.08);
+
+  --fill: #1a2a4a;
+  --fill-0: #2a406a;
+  --fill-white-to-black: #1a2a4a;
+  --dialog-fill-0: #2a406a;
+  --inverse: #0f172a;
+
+  --color-text-1: #e8f0f8;
+  --text-primary: #e8f0f8;
+  --color-text-2: #d0e4f0;
+  --text-secondary: #b0d0e5;
+  --color-text-3: #8ab8d8;
+  --text-disabled: #5a8ab8;
+  --text-0: #e8f0f8;
+  --text-white: #ffffff;
+
+  --color-border: rgba(255,255,255,0.05);
+  --color-border-1: rgba(255,255,255,0.05);
+  --color-border-2: rgba(255,255,255,0.08);
+  --border-base: rgba(255,255,255,0.05);
+  --border-light: rgba(255,255,255,0.08);
+  --border-special: rgba(255,255,255,0.05);
+
+  --success: #2dd4bf;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --info: #7ab0d4;
+
+  --message-user-bg: rgba(58,90,138,0.12);
+  --message-tips-bg: rgba(58,90,138,0.06);
+  --workspace-btn-bg: rgba(255,255,255,0.04);
+}

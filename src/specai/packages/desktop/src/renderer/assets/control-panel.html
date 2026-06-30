@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPEC 1# — Control Panel</title>
+<style>
+/* ── SPEC 1# Design System ── */
+:root {
+  /* Brand colors (from specai default-color-scheme.css) */
+  --brand: #7583b2;
+  --brand-light: #eff0f6;
+  --brand-hover: #596590;
+
+  /* Backgrounds */
+  --bg-base: #ffffff;
+  --bg-1: #f9fafb;
+  --bg-2: #f2f3f5;
+  --bg-3: #e5e6eb;
+  --bg-hover: #f3f4f6;
+
+  /* Text */
+  --text-primary: #000000;
+  --text-secondary: #454d5f;
+  --text-disabled: #c9cdd4;
+
+  /* Semantic */
+  --status-running: #00b42a;
+  --status-idle: #86909c;
+  --status-error: #f53f3f;
+  --primary: #165dff;
+
+  /* Border */
+  --border-base: #e5e6eb;
+
+  /* Radius */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* Font */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+}
+
+/* ── Reset + Base ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; -webkit-font-smoothing: antialiased; }
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-1);
+  color: var(--text-primary);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+/* ── Layout ── */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Top bar — matches specai titlebar */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  padding: 0 20px;
+  background: var(--bg-base);
+  border-bottom: 1px solid var(--border-base);
+  flex-shrink: 0;
+}
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--text-primary);
+}
+.topbar-brand svg { flex-shrink: 0; }
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.topbar-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.status-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--status-running);
+}
+
+/* Main content */
+.main {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* Sidebar — matches specai Sider */
+.sidebar {
+  width: 220px;
+  background: var(--bg-base);
+  border-right: 1px solid var(--border-base);
+  padding: 12px 0;
+  flex-shrink: 0;
+  overflow-y: auto;
+}
+.sidebar-section { margin-bottom: 4px; }
+.sidebar-label {
+  padding: 6px 16px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-disabled);
+}
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 13px;
+  border-left: 2px solid transparent;
+  transition: all 120ms ease;
+}
+.sidebar-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+.sidebar-item.active {
+  background: var(--brand-light);
+  color: var(--brand);
+  border-left-color: var(--brand);
+  font-weight: 500;
+}
+.sidebar-item svg { flex-shrink: 0; opacity: 0.7; }
+.sidebar-item.active svg { opacity: 1; }
+
+/* Content area */
+.content {
+  flex: 1;
+  padding: 24px;
+  overflow-y: auto;
+  background: var(--bg-1);
+}
+
+/* ── Page header ── */
+.page-header {
+  margin-bottom: 24px;
+}
+.page-header h1 {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+.page-header p {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* ── Stat cards (flat top, no left-border accent — OD craft rule #5) ── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: var(--bg-base);
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  /* OD craft rule #5: NO rounded card with left-border accent */
+  border-top: 2px solid transparent;
+}
+.stat-card.running { border-top-color: var(--status-running); }
+.stat-card.idle { border-top-color: var(--status-idle); }
+.stat-card.error { border-top-color: var(--status-error); }
+.stat-card.total { border-top-color: var(--brand); }
+.stat-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+.stat-value {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.stat-value.running { color: var(--status-running); }
+.stat-value.idle { color: var(--status-idle); }
+.stat-value.error { color: var(--status-error); }
+.stat-value.total { color: var(--brand); }
+
+/* ── Agent table ── */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.section-header h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.badge-running { background: #e8f8ee; color: #009a24; }
+.badge-idle { background: #f2f3f5; color: #4e5969; }
+.badge-error { background: #ffece8; color: #d63026; }
+
+/* Table — matches specai table style */
+.table-wrap {
+  background: var(--bg-base);
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th {
+  text-align: left;
+  padding: 10px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--border-base);
+}
+td {
+  padding: 10px 16px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--bg-2);
+  vertical-align: middle;
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--bg-hover); }
+
+/* Agent name cell */
+.agent-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.agent-icon {
+  width: 28px; height: 28px; border-radius: 6px;
+  background: var(--brand-light);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.agent-icon svg { color: var(--brand); }
+.agent-name { font-weight: 500; }
+.agent-type { font-size: 11px; color: var(--text-disabled); }
+
+/* Status indicator */
+.status-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.status-bullet {
+  width: 6px; height: 6px; border-radius: 50%;
+}
+.status-bullet.running { background: var(--status-running); }
+.status-bullet.idle { background: var(--status-idle); }
+.status-bullet.error { background: var(--status-error); }
+
+/* Mono numbers */
+.mono { font-family: var(--font-mono); font-size: 12px; }
+
+/* Inline SVG icons — OD craft rule #3: NO emoji, use monoline SVG */
+.icon-svg {
+  width: 16px; height: 16px;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+/* ── Conversations list ── */
+.conv-list { margin-bottom: 24px; }
+.conv-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-sm);
+  margin-bottom: 6px;
+  transition: border-color 120ms;
+}
+.conv-item:hover { border-color: var(--brand); }
+.conv-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.conv-title { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conv-meta { font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+.conv-count { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); }
+
+/* ── Loading / Error ── */
+.loading-state, .error-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-secondary);
+}
+.error-state { color: var(--status-error); }
+.spinner {
+  display: inline-block;
+  width: 20px; height: 20px;
+  border: 2px solid var(--bg-3);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  margin-bottom: 12px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .content { padding: 16px; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="app-shell" id="app">
+  <!-- Top bar -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <svg width="20" height="20" viewBox="0 0 32 32" fill="none">
+        <rect x="2" y="2" width="28" height="28" rx="6" stroke="var(--brand)" stroke-width="2.5"/>
+        <text x="16" y="21" text-anchor="middle" fill="var(--brand)" font-size="16" font-weight="700" font-family="var(--font-sans)">E1</text>
+      </svg>
+      Employee <span style="color:var(--brand);font-weight:700;">#1</span>
+    </div>
+    <div class="topbar-right">
+      <span class="topbar-status">
+        <span class="status-dot" id="serverDot"></span>
+        <span id="serverStatus">Connecting...</span>
+      </span>
+    </div>
+  </header>
+
+  <div class="main">
+    <!-- Sidebar -->
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Overview</div>
+        <div class="sidebar-item active" data-page="dashboard" onclick="switchPage('dashboard')">
+          <svg class="icon-svg" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Dashboard
+        </div>
+        <div class="sidebar-item" data-page="conversations" onclick="switchPage('conversations')">
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Conversations
+        </div>
+        <div class="sidebar-item" data-page="providers" onclick="switchPage('providers')">
+          <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33"/><path d="M15 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06"/><path d="M9 4.6a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 9 5.4"/></svg>
+          Providers
+        </div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">System</div>
+        <div class="sidebar-item" data-page="system" onclick="switchPage('system')">
+          <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          System Info
+        </div>
+      </div>
+    </nav>
+
+    <!-- Content -->
+    <main class="content" id="content">
+      <!-- Rendered by JS -->
+    </main>
+  </div>
+</div>
+
+<script>
+// ── API base ──
+const API = window.location.origin;
+
+// ── Navigation ──
+function switchPage(page) {
+  document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
+  document.querySelector(`[data-page="${page}"]`)?.classList.add('active');
+  renderPage(page);
+}
+
+// ── Render helpers ──
+function icon(name) {
+  const icons = {
+    cpu: '<path d="M9 9h6v6H9z"/><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 2v3M19 2v3M5 19v3M19 19v3"/>',
+    chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    bolt: '<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>',
+    user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    activity: '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
+    db: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>',
+    model: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33"/><path d="M15 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06"/>',
+  };
+  return `<svg class="icon-svg" viewBox="0 0 24 24">${icons[name] || icons.activity}</svg>`;
+}
+
+function statusBadge(status) {
+  const s = (status || 'idle').toLowerCase();
+  const cls = s === 'running' || s === 'ready' ? 'badge-running' : s === 'error' ? 'badge-error' : 'badge-idle';
+  const label = s === 'running' || s === 'ready' ? 'Running' : s === 'error' ? 'Error' : 'Idle';
+  return `<span class="badge ${cls}"><span class="status-bullet ${s === 'running' || s === 'ready' ? 'running' : s === 'error' ? 'error' : 'idle'}"></span>${label}</span>`;
+}
+
+// ── Data fetching ──
+async function api(path) {
+  const res = await fetch(`${API}${path}`);
+  const json = await res.json();
+  return json.success ? json.data : [];
+}
+
+// ── Dashboard page ──
+async function renderDashboard() {
+  const [agents, convs, providers, sysInfo] = await Promise.all([
+    api('/api/agents'),
+    api('/api/conversations?limit=50'),
+    api('/api/providers'),
+    api('/api/system/info'),
+  ]);
+
+  const running = agents.filter(a => a.available !== false).length;
+  const idle = agents.filter(a => a.available === false).length;
+  const errCount = 0;
+  const activeConvs = Array.isArray(convs) ? convs.filter(c => c.messages?.length > 0) : (convs?.items || []).filter(c => c.messages?.length > 0);
+
+  document.getElementById('content').innerHTML = `
+    <div class="page-header">
+      <h1>Dashboard</h1>
+      <p>${sysInfo?.platform || 'unknown'} · v${sysInfo?.version || '?'}</p>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card running">
+        <div class="stat-label">Active Agents</div>
+        <div class="stat-value running">${running}</div>
+      </div>
+      <div class="stat-card idle">
+        <div class="stat-label">Active Conversations</div>
+        <div class="stat-value idle">${activeConvs.length}</div>
+      </div>
+      <div class="stat-card total">
+        <div class="stat-label">Total Providers</div>
+        <div class="stat-value total">${providers.length}</div>
+      </div>
+      <div class="stat-card idle">
+        <div class="stat-label">Total Agents</div>
+        <div class="stat-value idle">${agents.length}</div>
+      </div>
+    </div>
+
+    <div class="section-header"><h2>Agents</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Agent</th>
+          <th>Status</th>
+          <th>Backend</th>
+          <th>Type</th>
+        </tr></thead>
+        <tbody>
+          ${Array.isArray(agents) && agents.length ? agents.map(a => `
+            <tr>
+              <td><div class="agent-cell">
+                <div class="agent-icon">${icon('user')}</div>
+                <div><div class="agent-name">${a.name || a.id || 'Unknown'}</div>
+                <div class="agent-type">${a.id || ''}</div></div>
+              </div></td>
+              <td>${statusBadge(a.available !== false ? 'ready' : 'idle')}</td>
+              <td><span class="mono">${a.backend || '-'}</span></td>
+              <td>${a.agent_type || '-'}</td>
+            </tr>
+          `).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--text-secondary);padding:20px;">No agents detected</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section-header"><h2>Recent Conversations</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Title</th><th>Type</th><th>Messages</th><th>Created</th></tr></thead>
+        <tbody>
+          ${activeConvs.length ? activeConvs.slice(0, 10).map(c => `
+            <tr>
+              <td><div class="agent-cell">${icon('chat')}<span>${c.title || 'New Chat'}</span></div></td>
+              <td>${c.type || '-'}</td>
+              <td><span class="mono">${c.messages?.length || 0}</span></td>
+              <td class="mono">${c.created_at ? new Date(c.created_at).toLocaleDateString() : '-'}</td>
+            </tr>
+          `).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--text-secondary);padding:20px;">No conversations yet</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section-header"><h2>LLM Providers</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Name</th><th>Platform</th><th>Models</th><th>Status</th></tr></thead>
+        <tbody>
+          ${Array.isArray(providers) && providers.length ? providers.map(p => `
+            <tr>
+              <td><div class="agent-cell">${icon('model')}<span>${p.name || p.id}</span></div></td>
+              <td>${p.platform || '-'}</td>
+              <td><span class="mono">${Array.isArray(p.models) ? p.models.join(', ') : '-'}</span></td>
+              <td>${statusBadge('ready')}</td>
+            </tr>
+          `).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--text-secondary);padding:20px;">No providers configured</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+// ── Conversations page ──
+async function renderConversations() {
+  const data = await api('/api/conversations?limit=100');
+  const convs = Array.isArray(data) ? data : (data?.items || []);
+
+  document.getElementById('content').innerHTML = `
+    <div class="page-header">
+      <h1>Conversations</h1>
+      <p>${convs.length} total conversations</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Title</th><th>Type</th><th>Messages</th><th>Created</th></tr></thead>
+        <tbody>
+          ${convs.length ? convs.map(c => `
+            <tr>
+              <td><div class="agent-cell">${icon('chat')}<span>${c.title || 'New Chat'}</span></div></td>
+              <td>${c.type || '-'}</td>
+              <td><span class="mono">${c.messages?.length || 0}</span></td>
+              <td class="mono">${c.created_at ? new Date(c.created_at).toLocaleString() : '-'}</td>
+            </tr>
+          `).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--text-secondary);padding:20px;">No conversations</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+// ── Providers page ──
+async function renderProviders() {
+  const providers = await api('/api/providers');
+
+  document.getElementById('content').innerHTML = `
+    <div class="page-header">
+      <h1>LLM Providers</h1>
+      <p>${providers.length} provider(s) configured</p>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card total"><div class="stat-label">Total</div><div class="stat-value total">${providers.length}</div></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Name</th><th>Platform</th><th>Models</th></tr></thead>
+        <tbody>
+          ${providers.length ? providers.map(p => `
+            <tr>
+              <td><div class="agent-cell">${icon('model')}<span>${p.name || p.id}</span></div></td>
+              <td><span class="mono">${p.platform || '-'}</span></td>
+              <td><span class="mono">${Array.isArray(p.models) ? p.models.join(', ') : '-'}</span></td>
+            </tr>
+          `).join('') : '<tr><td colspan="3" style="text-align:center;color:var(--text-secondary);padding:20px;">No providers configured. Add one in Settings.</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+// ── System page ──
+async function renderSystem() {
+  const sysInfo = await api('/api/system/info');
+  document.getElementById('content').innerHTML = `
+    <div class="page-header">
+      <h1>System Info</h1>
+      <p>SPEC 1# runtime details</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Key</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td><div class="agent-cell">${icon('cpu')}Version</div></td><td class="mono">${sysInfo?.version || '-'}</td></tr>
+          <tr><td><div class="agent-cell">${icon('cpu')}Platform</div></td><td class="mono">${sysInfo?.platform || '-'}</td></tr>
+          <tr><td><div class="agent-cell">${icon('bolt')}Server</div></td><td class="mono">SPEC 1# (Pi SDK)</td></tr>
+          <tr><td><div class="agent-cell">${icon('activity')}API Base</div></td><td class="mono">${API}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+// ── Page router ──
+async function renderPage(page) {
+  const el = document.getElementById('content');
+  el.innerHTML = '<div class="loading-state"><div class="spinner"></div><div>Loading...</div></div>';
+  try {
+    if (page === 'dashboard') await renderDashboard();
+    else if (page === 'conversations') await renderConversations();
+    else if (page === 'providers') await renderProviders();
+    else if (page === 'system') await renderSystem();
+  } catch (e) {
+    el.innerHTML = `<div class="error-state"><div style="font-size:28px;margin-bottom:8px;">⚠</div><div>Failed to load: ${e.message}</div></div>`;
+  }
+}
+
+// ── Health check polling ──
+async function checkHealth() {
+  try {
+    const res = await fetch(`${API}/api/agents/health-check`, { method: 'POST' });
+    const json = await res.json();
+    const dot = document.getElementById('serverDot');
+    const label = document.getElementById('serverStatus');
+    if (json.success) {
+      dot.style.background = 'var(--status-running)';
+      label.textContent = 'Connected';
+    } else {
+      dot.style.background = 'var(--status-error)';
+      label.textContent = 'Error';
+    }
+  } catch {
+    document.getElementById('serverDot').style.background = 'var(--status-error)';
+    document.getElementById('serverStatus').textContent = 'Disconnected';
+  }
+}
+
+// ── Init ──
+renderPage('dashboard');
+checkHealth();
+setInterval(checkHealth, 10000);
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "sider": {
+    "title": "通讯",
+    "lark": "飞书/Lark",
+    "wecom": "企业微信",
+    "telegram": "Telegram",
+    "dingtalk": "钉钉",
+    "weixin": "微信"
+  }
+}
