@@ -37,12 +37,19 @@ function isSafeFsPath(filePath: string): boolean {
 // ---------------------------------------------------------------------------
 
 function findLogosDir(): string {
+  const resPath = (process as any).resourcesPath;
   const candidates = [
+    // Development paths
     path.resolve(__dirname, '../../src/renderer/assets/logos'),
     path.resolve(__dirname, '../../../src/renderer/assets/logos'),
     path.resolve(process.cwd(), 'packages/desktop/src/renderer/assets/logos'),
     path.resolve(process.cwd(), 'src/renderer/assets/logos'),
     path.resolve(process.cwd(), 'resources'),
+    // Production paths (electron-builder maps out/main/static → static)
+    path.resolve(__dirname, '..', 'static', 'images'),
+    path.resolve(__dirname, '..', '..', 'static', 'images'),
+    resPath ? path.resolve(resPath, 'static', 'images') : '',
+    resPath ? path.resolve(resPath, 'assets', 'logos') : '',
   ];
   for (const candidate of candidates) {
     if (fs.existsSync(candidate)) return candidate;
