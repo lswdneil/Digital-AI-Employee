@@ -283,11 +283,13 @@ const AionrsSendBox: React.FC<{
     onExecute: executeCommand,
   });
 
-  // Handle initial message from Guid page — send immediately.
-  // Employee1 conversations don't set a model upfront (backend auto-detects
-  // via ProviderPool), so don't block on current_model.use_model.
+  // Handle initial message from Guid page — send after a brief delay to allow
+  // WebSocket connection and conversation state to initialize. This prevents
+  // a race where the Pi SDK prompt is called before the backend ProviderPool
+  // has been picked up by the agent service.
+  const initialSentRef = useRef(false);
   useEffect(() => {
-    if (!conversation_id) return;
+    if (!conversation_id || initialSentRef.current) return;
 
     const storageKey = `aionrs_initial_message_${conversation_id}`;
     const processedKey = `aionrs_initial_processed_${conversation_id}`;
@@ -299,13 +301,17 @@ const AionrsSendBox: React.FC<{
 
       sessionStorage.setItem(processedKey, '1');
       sessionStorage.removeItem(storageKey);
+      initialSentRef.current = true;
 
       try {
+        // Small delay to let backend WS + provider pool settle
+        await new Promise(r => setTimeout(r, 300));
         const { input, files: initialFiles } = JSON.parse(storedMessage);
         await executeCommand({ input, files: initialFiles || [] });
       } catch (error) {
         console.error('[AionrsSendBox] Failed to send initial message:', error);
         sessionStorage.removeItem(processedKey);
+        initialSentRef.current = false;
       }
     };
 
