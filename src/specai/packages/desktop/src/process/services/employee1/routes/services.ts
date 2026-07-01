@@ -50,10 +50,12 @@ function findLogosDir(): string {
     // The logos from viteStaticCopy → electron-builder remap end up at:
     //   app.asar/static/images/brand/employee1.svg
     // From __dirname (out/main/chunks/), we need ../../../static/images/
+    // __dirname in bundled code:
+    //   - If inlined into index.js: out/main/ → ../../static/images/
+    //   - If in separate chunk:    out/main/chunks/ → ../../../static/images/
+    path.resolve(__dirname, '..', '..', 'static', 'images'),
     path.resolve(__dirname, '..', '..', '..', 'static', 'images'),
-    // If bundled as separate chunk inside out/main/: out/main/chunks/ → static/images
-    path.resolve(__dirname, '..', '..', '..', '..', 'static', 'images'),
-    // If __dirname is out/main/ directly: 
+    // __dirname might be out/main/ when bundler doesn't split chunks
     path.resolve(__dirname, '..', 'static', 'images'),
     // Electron resources path (outside ASAR — check if logos were unpacked)
     ...(resPath ? [
