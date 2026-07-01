@@ -37,19 +37,30 @@ function isSafeFsPath(filePath: string): boolean {
 // ---------------------------------------------------------------------------
 
 function findLogosDir(): string {
-  const resPath = (process as any).resourcesPath;
-  const candidates = [
-    // Development paths
+  const resPath: string | undefined = (process as any).resourcesPath;
+  const candidates: string[] = [
+    // Development paths (relative to src directory when running from Vite)
     path.resolve(__dirname, '../../src/renderer/assets/logos'),
     path.resolve(__dirname, '../../../src/renderer/assets/logos'),
     path.resolve(process.cwd(), 'packages/desktop/src/renderer/assets/logos'),
     path.resolve(process.cwd(), 'src/renderer/assets/logos'),
     path.resolve(process.cwd(), 'resources'),
-    // Production paths (electron-builder maps out/main/static → static)
+    // Production / ASAR paths
+    // __dirname is inside app.asar/out/main/chunks/ (or out/main/).
+    // The logos from viteStaticCopy → electron-builder remap end up at:
+    //   app.asar/static/images/brand/employee1.svg
+    // From __dirname (out/main/chunks/), we need ../../../static/images/
+    path.resolve(__dirname, '..', '..', '..', 'static', 'images'),
+    // If bundled as separate chunk inside out/main/: out/main/chunks/ → static/images
+    path.resolve(__dirname, '..', '..', '..', '..', 'static', 'images'),
+    // If __dirname is out/main/ directly: 
     path.resolve(__dirname, '..', 'static', 'images'),
-    path.resolve(__dirname, '..', '..', 'static', 'images'),
-    resPath ? path.resolve(resPath, 'static', 'images') : '',
-    resPath ? path.resolve(resPath, 'assets', 'logos') : '',
+    // Electron resources path (outside ASAR — check if logos were unpacked)
+    ...(resPath ? [
+      path.resolve(resPath, 'app.asar', 'static', 'images'),
+      path.resolve(resPath, 'static', 'images'),
+      path.resolve(resPath, 'images'),
+    ] : []),
   ];
   for (const candidate of candidates) {
     if (fs.existsSync(candidate)) return candidate;
