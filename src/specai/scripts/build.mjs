@@ -15,7 +15,7 @@ const root = resolve(__dirname, '..');
 const config = resolve(root, 'packages/desktop/electron.vite.config.ts');
 
 const EXECUTABLE = process.platform === 'win32'
-  ? resolve(root, 'node_modules/.bin/electron-vite.cmd')
+  ? resolve(root, 'node_modules/.bin/electron-vite')
   : resolve(root, 'node_modules/.bin/electron-vite');
 
 async function build() {
