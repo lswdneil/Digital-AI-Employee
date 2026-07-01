@@ -38,31 +38,28 @@ function isSafeFsPath(filePath: string): boolean {
 
 function findLogosDir(): string {
   const resPath: string | undefined = (process as any).resourcesPath;
+  // Logos are also bundled as extraResource by electron-builder (resources/logos/)
+  // and copied to out/main/static/images/ by viteStaticCopy.
+  const cwd = process.cwd();
   const candidates: string[] = [
-    // Development paths (relative to src directory when running from Vite)
-    path.resolve(__dirname, '../../src/renderer/assets/logos'),
-    path.resolve(__dirname, '../../../src/renderer/assets/logos'),
-    path.resolve(process.cwd(), 'packages/desktop/src/renderer/assets/logos'),
-    path.resolve(process.cwd(), 'src/renderer/assets/logos'),
-    path.resolve(process.cwd(), 'resources'),
-    // Production / ASAR paths
-    // __dirname is inside app.asar/out/main/chunks/ (or out/main/).
-    // The logos from viteStaticCopy → electron-builder remap end up at:
-    //   app.asar/static/images/brand/employee1.svg
-    // From __dirname (out/main/chunks/), we need ../../../static/images/
-    // __dirname in bundled code:
-    //   - If inlined into index.js: out/main/ → ../../static/images/
-    //   - If in separate chunk:    out/main/chunks/ → ../../../static/images/
+    // Production: extraResource → outside ASAR at resources/logos/
+    ...(resPath ? [path.resolve(resPath, 'logos')] : []),
+    // Production: standalone — cwd/resources/logos/
+    path.resolve(cwd, 'resources', 'logos'),
+    // Production: ASAR — viteStaticCopy → out/main/static/images/
     path.resolve(__dirname, '..', '..', 'static', 'images'),
     path.resolve(__dirname, '..', '..', '..', 'static', 'images'),
-    // __dirname might be out/main/ when bundler doesn't split chunks
     path.resolve(__dirname, '..', 'static', 'images'),
-    // Electron resources path (outside ASAR — check if logos were unpacked)
     ...(resPath ? [
       path.resolve(resPath, 'app.asar', 'static', 'images'),
       path.resolve(resPath, 'static', 'images'),
-      path.resolve(resPath, 'images'),
     ] : []),
+    // Development
+    path.resolve(cwd, 'packages/desktop/src/renderer/assets/logos'),
+    path.resolve(__dirname, '../../src/renderer/assets/logos'),
+    path.resolve(__dirname, '../../../src/renderer/assets/logos'),
+    path.resolve(cwd, 'src/renderer/assets/logos'),
+    path.resolve(cwd, 'resources'),
   ];
   for (const candidate of candidates) {
     if (fs.existsSync(candidate)) return candidate;

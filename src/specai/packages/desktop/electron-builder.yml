@@ -109,6 +109,8 @@ extraResources:
     to: .
   - from: resources/app.png
     to: app.png
+  - from: resources/logos
+    to: logos
   - from: resources/hub
     to: hub
 win:
