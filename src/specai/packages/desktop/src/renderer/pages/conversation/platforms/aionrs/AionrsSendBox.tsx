@@ -3,17 +3,17 @@
  * Copyright 2025 specai (specai.com)
  * SPDX-License-Identifier: Apache-2.0
  */
-
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ipcBridge } from '@/common';
+import CommandQueuePanel from '@renderer/components/chat/CommandQueuePanel';
 import AgentModeSelector from '@/renderer/components/agent/AgentModeSelector';
-import CommandQueuePanel from '@/renderer/components/chat/CommandQueuePanel';
+import ThoughtDisplay from '@/renderer/components/chat/ThoughtDisplay';
 import MobileActionSheet, {
   type MobileActionSheetEntry,
   type MobileActionSheetOption,
   useAttachEntry,
 } from '@/renderer/components/chat/MobileActionSheet';
 import SendBox from '@/renderer/components/chat/SendBox';
-import ThoughtDisplay from '@/renderer/components/chat/ThoughtDisplay';
 import FileAttachButton from '@/renderer/components/media/FileAttachButton';
 import FilePreview from '@/renderer/components/media/FilePreview';
 import HorizontalFileList from '@/renderer/components/media/HorizontalFileList';
@@ -42,7 +42,7 @@ import { buildDisplayMessage, collectSelectedFiles } from '@/renderer/utils/file
 import { mergeWithCapabilities, type AgentModeOption } from '@/renderer/utils/model/agentModes';
 import { Message, Tag } from '@arco-design/web-react';
 import { Brain, MagicHat, Shield } from '@icon-park/react';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAionrsMessage } from './useAionrsMessage';
 import type { AionrsModelSelection } from './useAionrsModelSelection';
