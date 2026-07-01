@@ -9,6 +9,8 @@ import { Employee1AgentService } from "../agent-service";
 
 // Track conversations currently being processed (prevents concurrent prompts)
 const _activePrompts = new Set<string>();
+// Track recently broadcast msg_ids to prevent duplicate broadcasts
+const _recentlyBroadcasted = new Set<string>();
 // CLI agent type-to-command mapping for conversation routing
 const CLI_AGENTS: Record<string, { cmd: string; label: string }> = {
   acp:        { cmd: 'opencode', label: 'OpenCode' },
@@ -270,6 +272,13 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
                       Array.isArray(m.content) ? m.content.filter((c: any) => c?.type === 'text').map((c: any) => c.text).join('') :
                       String(m.content);
                     if (text && text.length > 0) {
+                      // Dedup: skip broadcast if we already sent content for this msg_id
+                      const broadcastKey = conv.id + ':' + ackMsgId;
+                      if (_recentlyBroadcasted.has(broadcastKey)) {
+                        console.log('[Conversations] Skipping duplicate broadcast for', broadcastKey);
+                        break;
+                      }
+                      _recentlyBroadcasted.add(broadcastKey);
                       conv.messages.push({ id: generateId(), role: 'assistant', content: text, created_at: Date.now() });
                       ctx.saveConversations();
                       if (Employee1AgentService.wsBroadcast) {
