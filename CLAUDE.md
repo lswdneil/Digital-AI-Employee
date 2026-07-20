@@ -1,111 +1,78 @@
-# 1号员工 (Employee #1) — Project Context
+# Digital AI Employee 1# (SPEC 1# 数字员工) — Project Context
 
 ## 概述
 
-**1号员工** 是一个内嵌 AI 编码助手的桌面应用。它使用 Pi SDK 作为智能引擎，
-独立运行，不依赖任何外部后端服务（已完全替换 aioncore）。
+**1号员工** 是一个自包含的 AI 编码助手桌面应用，基于 Electron + React + Pi SDK 构建。
+已完全脱离 AionUi/specai，是独立项目。
 
-基于 Electron 桌面 GUI 框架，但已深度定制——不再是 specai，而是 **1号员工**。
-
-## Source Code Location
+## 仓库结构
 
 ```
 C:\Users\wd_al\workspace.neil\opc-employee-1-v3\
 ├── src/
-│   ├── specai/          ← Electron 桌面应用根目录 (分支 fix/employee1-team-bugs)
-│   │   └── packages/desktop/src/
-│   │       ├── common/           # Types, adapter, config (both process & renderer)
-│   │       ├── process/          # Electron main process
-│   │       │   ├── services/     # Service modules (database, etc.)
-│   │       │   │   └── employee1/ # Employee1 核心: agent-service, server, provider-pool, guardrails, tracing
-│   │       │   │       └── routes/  # teams.ts, providers.ts, sessions.ts 等
-│   │       │   │       └── orchestration/ # 5 策略引擎, MessageBus, SubAgentSession, TaskSystem
-│   │       │   ├── bridge/       # IPC bridge handlers
-│   │       │   └── backend/      # Backend binary management
-│   │       ├── renderer/         # React UI (MultiAgentOrchestrator, ChatHistory 等)
-│   │       └── index.ts          # Main entry point
-│   └── pi/              ← Forked from earendil-works/pi v0.78.0 (Coding Agent SDK)
-│       └── packages/
-│           ├── coding-agent/src/ # AgentSession, SDK, tools
-│           ├── ai/src/           # LLM providers
-│           ├── agent/src/        # AgentLoop core
-│           └── tui/src/          # Terminal UI (unused)
-├── refer/              ← Original forks (read-only reference)
-├── bug/                ← Code Review & Bug 分析报告
-├── docs/               ← Architecture & technical documents (25+ 文件)
-├── PRD.md              ← Product Requirements Document v3.4.0
-├── HANDOFF.md          ← 交接文档
-├── CLAUDE.md           ← 本文件（项目上下文）
-└── hermes_test_solution/ ← 自动化测试方案 v2.0
+│   ├── specai/              ← Electron 桌面应用 (核心代码)
+│   │   ├── packages/desktop/src/
+│   │   │   ├── renderer/    ← React 前端 (UnoCSS + Arco Design)
+│   │   │   ├── process/     ← Electron 主进程
+│   │   │   │   ├── services/employee1/ = Employee1 后端
+│   │   │   │   └── ...
+│   │   │   ├── common/      ← 前后端共享代码
+│   │   │   └── index.ts     ← 入口
+│   │   └── packages/pi-multi-agent/ ← Multi-Agent 适配层
+│   └── pi/                  ← Pi SDK 源码 (内联)
+├── docs/                    ← 架构/技术文档
+├── PRD.md                   ← 产品需求文档 v3.5.0
+├── HANDOFF.md               ← 交接文档
+└── CLAUDE.md                ← 本文件
 ```
 
-## Integration Approach
+## 技术栈
 
-Pi SDK is embedded **in-process** into 1号员工's Electron main process.
-No subprocess. No RPC. Direct SDK import via `createAgentSession()`.
+| 层 | 技术 |
+|-------|-------|
+| 桌面 FRAMEWORK | Electron 37+ |
+| UI | React 18 + UnoCSS + Arco Design |
+| 构建工具 | electron-vite + bun |
+| Agent SDK | @earendil-works/pi-coding-agent (v0.78.0, 内联) |
+| LLM Provider | Pi AI (13 providers + 动态发现) |
+| 数据库 | SQLite (better-sqlite3) + JSONL |
+| Office 引擎 | OfficeCLI (.NET binary, bundled) |
+| 打包 | electron-builder + NSIS |
 
-New `employee1` AgentKind sits alongside other agent types in the
-DetectedAgent system. Replaces `aionrs` as the default fallback agent.
-
-## Architecture
-
-```
-Renderer (React+UnoCSS) ← IPC Bridge → Main Process
-                                           │
-                                    Employee1AgentService
-                                           │
-                                    @earendil-works/pi-coding-agent
-                                           │
-                                    AgentSession (in-process)
-                                           │
-                                    LLM Providers (Pi AI)
-```
-
-## Key Files to Create/Modify
-
-### Core Employee1 文件
-- `packages/desktop/src/process/services/employee1/agent-service.ts` — Pi SDK 包装器 + 事件翻译
-- `packages/desktop/src/process/services/employee1/provider-pool.ts` — LLM provider 池
-- `packages/desktop/src/process/services/employee1/server.ts` — HTTP+WS 服务 (75+ routes)
-- `packages/desktop/src/process/services/employee1/guardrails.ts` — 输入/输出护栏
-- `packages/desktop/src/process/services/employee1/tracing.ts` — 调用链追踪
-- `packages/desktop/src/process/services/employee1/routes/` — 路由模块 (teams, providers, sessions 等)
-- `packages/desktop/src/process/services/employee1/orchestration/` — 5 种策略引擎 + MessageBus + TaskSystem
-- `packages/desktop/src/process/bridge/employee1Bridge.ts` — IPC handlers
-- `packages/desktop/src/test-util/create-employee1-harness.ts` — Test Harness (Mock LLM 标准化)
-- `packages/desktop/src/renderer/pages/conversation/MultiAgentOrchestrator.tsx` — 编排面板 (450+ 行)
-
-## Build & Run
+## 构建与运行
 
 ```bash
-cd C:\Users\wd_al\workspace.neil\opc-employee-1-v3\src\specai
-bun install              # Install deps (including Pi SDK)
-npm run build            # electron-vite build
-npm run dev              # electron-vite dev
+cd src/specai
+
+# 开发模式
+npx electron-vite dev --config packages/desktop/electron.vite.config.ts
+
+# 生产打包 (需清理 bun shim)
+export PATH="/c/Program Files/nodejs:/c/Windows/System32:/c/Windows:$PATH"
+"C:\Program Files\nodejs\node.exe" node_modules/electron-builder/cli.js --config packages/desktop/electron-builder.yml --win nsis --x64
+
+# 测试
+npx vitest run  # 1154+ tests passed
 ```
 
-## Test
+## 关于 `pi-natives:command` 错误
+
+Bun 在 `~/.local/bin/node` 安装了一个损坏的 bash 脚本作为 Node.js shim。当任何命令解析到该脚本时，报 `pi-natives:command: unterminated double quote`。解决：
 
 ```bash
-# 全量测试 (当前基线: 1154 passed, 0 failed)
-npx vitest run
-
-# 覆盖率 (门禁: statements:14, branches:11, functions:12, lines:15)
-npx vitest run --coverage
-
-# Eval 测试层 (10 核心场景, 需 DEEPSEEK_KEY)
-npm run test:eval
-
-# 团队 API 合约测试
-npx vitest run tests/unit/employee1/server.test.ts
+mv ~/.local/bin/node ~/.local/bin/node.bak
+export PATH="/c/Program Files/nodejs:/c/Windows/System32:/c/Windows:$PATH"
 ```
 
-Pi SDK is published as: `@earendil-works/pi-coding-agent`, `@earendil-works/pi-ai`
+## 打包注意
 
-## IMPORTANT RULES
+- 使用 `C:\Program Files\nodejs\node.exe` 裸 Node.js (不要用 PATH 中的 `node`)
+- electron-builder 使用自身缓存的 NSIS，不需要系统安装 `makensis`
+- Logo 通过 `extraResources` 打包到 `resources/logos/`
+- 自签名证书在 `resources/specai-dev-cert.pfx` (密码: specai-dev-2026)
 
-1. Do NOT modify `refer/` — it's a read-only reference copy
-2. All work goes in `src/specai/` and `src/pi/`
-3. Never remove or disable existing specai functionality — just add employee1 alongside
-4. Keep aionrs optional (don't delete its code, just allow bypassing it)
-5. TypeScript strict mode, no `any` types
+## 文档
+
+- `docs/session-memory.md` — 完整 session 记忆
+- `PRD.md` — 产品需求
+- `~/.claude/skills/ce-package-exe/SKILL.md` — 打包技能
