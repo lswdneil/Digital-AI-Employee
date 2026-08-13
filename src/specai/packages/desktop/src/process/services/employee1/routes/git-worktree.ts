@@ -11,7 +11,7 @@
  *   3. Merge worktree branch back to main (or create PR)
  *   4. Remove worktree
  */
-import { execSync, exec } from 'child_process';
+import { execFileSync } from 'child_process';
 import * as path from 'path';
 import * as fs from 'fs';
 
@@ -50,7 +50,9 @@ function runGit(args: string[], cwd?: string): string {
     encoding: 'utf-8',
   };
   if (cwd) opts.cwd = cwd;
-  return execSync(`git ${args.join(' ')}`, opts).toString().trim();
+  // execFileSync (no shell) so user-controlled args like branch names, commit
+  // messages and repo paths can never be interpreted as shell commands.
+  return execFileSync('git', args, opts).toString().trim();
 }
 
 /** Sanitize a string for use as a git branch name. */

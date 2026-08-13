@@ -32,6 +32,23 @@ function errMsg(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
+/**
+ * The WeChat bridge is a local process; only allow loopback URLs so a caller
+ * cannot turn httpPostJson into an SSRF probe against internal services.
+ */
+function resolveBridgeUrl(candidate: unknown): string {
+  const raw = (typeof candidate === 'string' && candidate) || process.env.WEIXIN_BRIDGE_URL || 'http://127.0.0.1:18790/api/v1/admin/rpc';
+  try {
+    const u = new URL(raw);
+    if (u.protocol === 'http:' || u.protocol === 'https:') {
+      if (u.hostname === '127.0.0.1' || u.hostname === 'localhost' || u.hostname === '::1') {
+        return raw;
+      }
+    }
+  } catch { /* fall through to default below */ }
+  return 'http://127.0.0.1:18790/api/v1/admin/rpc';
+}
+
 /** Response shape of the Lark/Feishu OAuth device-flow endpoints. */
 interface LarkOAuthResult {
   verification_uri_complete?: string;
@@ -219,11 +236,16 @@ function buildSessions(plugin: ChannelPlugin): IChannelSession[] {
 function parseBody(req: http.IncomingMessage): Promise<unknown> {
   return new Promise((resolve) => {
     let body = '';
-    req.on('data', (chunk: Buffer) => { body += chunk.toString(); if (body.length > 65536) req.destroy(); });
-    req.on('end', () => {
+    const finish = () => {
       try { resolve(body ? JSON.parse(body) : null); }
       catch { resolve(null); }
-    });
+    };
+    req.on('data', (chunk: Buffer) => { body += chunk.toString(); if (body.length > 65536) req.destroy(); });
+    req.on('end', finish);
+    // req.destroy() (oversized body) or a client abort must not leave the
+    // awaiting handler hanging forever.
+    req.on('error', () => resolve(null));
+    req.on('close', () => { if (body.length > 65536) resolve(null); });
   });
 }
 
@@ -431,7 +453,7 @@ export async function handleChannelRoute(
           // 微信 (Personal WeChat) — 通过 bridge JSON-RPC 协议生成二维码
           // 默认 bridge 地址: http://127.0.0.1:18790/api/v1/admin/rpc
           // 与 DeepSeek-GUI 的 openclaw-gateway 协议完全兼容
-          const bridgeUrl = (body?.bridgeUrl as string) || process.env.WEIXIN_BRIDGE_URL || 'http://127.0.0.1:18790/api/v1/admin/rpc';
+          const bridgeUrl = resolveBridgeUrl(body?.bridgeUrl);
           const uuid = crypto.randomUUID();
           const rpcBody = JSON.stringify({
             jsonrpc: '2.0',
@@ -525,7 +547,7 @@ export async function handleChannelRoute(
           }
         } else if (provider === 'weixin') {
           // 微信 poll — 调用 bridge web.login.wait
-          const bridgeUrl = (body?.bridgeUrl as string) || process.env.WEIXIN_BRIDGE_URL || 'http://127.0.0.1:18790/api/v1/admin/rpc';
+          const bridgeUrl = resolveBridgeUrl(body?.bridgeUrl);
           const rpcBody = JSON.stringify({
             jsonrpc: '2.0',
             id: crypto.randomUUID(),

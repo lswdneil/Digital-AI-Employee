@@ -276,7 +276,12 @@ export function handleFsEndpoint(req: http.IncomingMessage, res: http.ServerResp
 export function handleShellEndpoint(req: http.IncomingMessage, res: http.ServerResponse, pathname: string): void {
   const send = (data: unknown) => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true, data })); };
   const bodyReader = (cb: (body: string) => void) => {
-    let body = ''; req.on('data', (chunk: Buffer) => { body += chunk; if (body.length > 65536) req.destroy(); }); req.on('end', () => cb(body));
+    let body = ''; let oversized = false;
+    req.on('data', (chunk: Buffer) => { body += chunk; if (body.length > 65536) { oversized = true; req.destroy(); } });
+    req.on('end', () => { if (!oversized) cb(body); });
+    // req.destroy() (oversized body) or client abort must not leave the handler hanging.
+    req.on('error', () => { if (oversized) cb(''); });
+    req.on('close', () => { if (oversized) cb(''); });
   };
 
   if (pathname === '/api/shell/open-file' && req.method === 'POST') {
