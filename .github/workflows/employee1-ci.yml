@@ -45,8 +45,7 @@ jobs:
             packages/desktop/src/process/services/employee1/routes/*.ts \
             packages/desktop/src/process/services/employee1/orchestration/*.ts \
             packages/desktop/src/process/services/employee1/channels/*.ts \
-            packages/desktop/src/process/services/employee1/auth/*.ts \
-            2>&1 | head -30 || true
+            packages/desktop/src/process/services/employee1/auth/*.ts
 
   # -- Unit tests (fast, no API keys needed) --------------------------------
   unit:
@@ -66,7 +65,9 @@ jobs:
         run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Run Employee #1 unit tests
-        run: bun test --filter employee1
+        # vitest 4 has no `--filter` option (it was a bun-only flag). Run the
+        # employee1 test directory via a positional path filter instead.
+        run: npx vitest run tests/unit/employee1
 
       - name: Upload test results (JUnit)
         if: always()
@@ -95,7 +96,6 @@ jobs:
 
       - name: Build check (electron-vite compile)
         run: npm run package 2>&1 | tail -20
-        continue-on-error: true
 
   # -- E2E orchestration demo (requires API keys, manual trigger) -----------
   e2e-orchestration:

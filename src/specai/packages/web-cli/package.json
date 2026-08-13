@@ -1,6 +1,6 @@
 {
   "name": "@specai/web-cli",
-  "version": "1.9.26",
+  "version": "1.1.3",
   "private": true,
   "description": "specai WebUI CLI - standalone web runtime (no Electron)",
   "bin": {
