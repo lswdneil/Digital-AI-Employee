@@ -3,14 +3,18 @@
  */
 import { collectBody } from '../utils';
 import type http from 'http';
-import type { RouteCtx } from './registry';
+import type { RouteCtx, ConversationStub, ConversationMessage } from './registry';
 import { registerHandler } from './registry';
 import { Employee1AgentService } from "../agent-service";
 
 // Track conversations currently being processed (prevents concurrent prompts)
 const _activePrompts = new Set<string>();
 // Track recently broadcast msg_ids to prevent duplicate broadcasts
-const _recentlyBroadcasted = new Set<string>();
+// Dedup set for broadcast message ids. Bounded: entries older than
+// BROADCAST_DEDUP_TTL_MS are pruned so the set does not grow unbounded
+// during long-running sessions.
+const BROADCAST_DEDUP_TTL_MS = 30 * 60 * 1000; // 30 minutes
+const _recentlyBroadcasted = new Map<string, number>();
 // CLI agent type-to-command mapping for conversation routing
 const CLI_AGENTS: Record<string, { cmd: string; label: string }> = {
   acp:        { cmd: 'opencode', label: 'OpenCode' },
@@ -37,10 +41,16 @@ function execCLIAgent(cmd: string, prompt: string): Promise<string> {
       proc.on('error', reject);
       proc.stdin.write(prompt + '\n');
       proc.stdin.end();
-    } catch (e: any) { reject(e); }
+    } catch (e: unknown) { reject(e); }
   });
 }
 import { ProviderPool } from '../provider-pool';
+
+
+/** Extract a safe error message from an unknown catch value. */
+function errMsg(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
 registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerResponse, pathname: string, url: string): boolean => {
   const { conversations, requireAuth, generateId } = ctx;
   // GET /api/conversations
@@ -52,10 +62,10 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
     const limit = parseInt(parsed.searchParams.get('limit') || '50', 10);
     // Filter out team orchestration internal conversations (they have their own UI section)
     const allConvs = Array.from(conversations.values()).filter(
-      (c: any) => !(c.extra?.team_orchestration === true)
+      (c) => !(c.extra?.team_orchestration === true)
     );
-    const sorted = allConvs.sort((a: any, b: any) => (b.modified_at || b.created_at || 0) - (a.modified_at || a.created_at || 0));
-    const page = cursor ? sorted.filter((c: any) => c.id > cursor) : sorted;
+    const sorted = allConvs.sort((a, b) => (b.modified_at ?? b.created_at ?? 0) - (a.modified_at ?? a.created_at ?? 0));
+    const page = cursor ? sorted.filter((c) => c.id > cursor) : sorted;
     const data = page.slice(0, limit);
     res.writeHead(200, { 'Content-Type': 'application/json' });
     // Return in paginated format that fromApiPaginatedConversations expects
@@ -75,7 +85,7 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
       try {
         const convData = JSON.parse(body);
         const convId = generateId();
-        const conv: Record<string, any> = {
+        const conv: ConversationStub = {
           id: convId,
           name: convData.name || convData.title || 'New Chat',
           type: convData.type || 'employee1',
@@ -101,7 +111,7 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
   if (req.method === 'GET' && pathname === '/api/conversations/active-count') {
     // Exclude team orchestration conversations from count
     const userCount = Array.from(conversations.values()).filter(
-      (c: any) => !(c.extra?.team_orchestration === true)
+      (c) => !(c.extra?.team_orchestration === true)
     ).length;
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ success: true, data: { count: userCount } }));
@@ -119,13 +129,13 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
         const parsed = JSON.parse(body);
         const sourceConv = parsed.conversation || {};
         const sourceId = sourceConv.id || parsed.source_id;
-        let source: Record<string, any> | undefined;
+        let source: ConversationStub | undefined;
         if (sourceId) {
           source = conversations.get(sourceId);
         }
         if (!source) {
           // No source conversation (new chat from empty state) — create blank
-          const clone: Record<string, any> = {
+          const clone: ConversationStub = {
             id: generateId(),
             name: sourceConv.name || 'New Chat',
             type: sourceConv.type || 'employee1',
@@ -143,13 +153,13 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
           return;
         }
         // Deep clone with new ID — must deep-copy messages array, not share by reference
-        const clone: Record<string, any> = {
+        const clone: ConversationStub = {
           ...source,
           id: generateId(),
           name: (source.name || 'Chat') + ' (copy)',
           created_at: Date.now(),
           modified_at: Date.now(),
-          messages: Array.isArray(source.messages) ? source.messages.map((m: any) => ({ ...m })) : [],
+          messages: Array.isArray(source.messages) ? source.messages.map((m) => ({ ...m })) : [],
         };
         conversations.set(clone.id, clone);
         ctx.saveConversations();
@@ -233,8 +243,8 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
         // Initialize agent session if needed, then trigger LLM
         (async () => {
           try {
-            const convType: string = (conv as any).type || 'employee1';
-            const backend: string = ((conv as any).extra?.backend as string) || convType;
+            const convType: string = conv.type || 'employee1';
+            const backend: string = (conv.extra?.backend as string) || convType;
             
             // Route to Pi SDK for native employee1/aionrs conversations
             if (convType === 'employee1' || convType === 'aionrs') {
@@ -264,21 +274,28 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
                     setTimeout(() => reject(new Error('Prompt timed out after 120s')), 120_000)
                   ),
                 ]);
-                const sessionMsgs = (ctx.agentService as any).session?.messages || [];
+                const sessionMsgs = ctx.agentService.getSessionMessages();
                 for (let i = sessionMsgs.length - 1; i >= 0; i--) {
                   const m = sessionMsgs[i];
                   if (m.role === 'assistant' && m.content) {
                     const text = typeof m.content === 'string' ? m.content :
-                      Array.isArray(m.content) ? m.content.filter((c: any) => c?.type === 'text').map((c: any) => c.text).join('') :
+                      Array.isArray(m.content) ? m.content.filter((c) => c?.type === 'text').map((c) => c.text).join('') :
                       String(m.content);
                     if (text && text.length > 0) {
-                      // Dedup: skip broadcast if we already sent content for this msg_id
+                      // Dedup: skip broadcast if we already sent content for this msg_id.
+                      // Prune stale entries opportunistically to bound memory usage.
                       const broadcastKey = conv.id + ':' + ackMsgId;
-                      if (_recentlyBroadcasted.has(broadcastKey)) {
+                      const now = Date.now();
+                      if (now - (_recentlyBroadcasted.get(broadcastKey) ?? 0) < BROADCAST_DEDUP_TTL_MS) {
                         console.log('[Conversations] Skipping duplicate broadcast for', broadcastKey);
                         break;
                       }
-                      _recentlyBroadcasted.add(broadcastKey);
+                      _recentlyBroadcasted.set(broadcastKey, now);
+                      if (_recentlyBroadcasted.size > 1000) {
+                        for (const [k, t] of _recentlyBroadcasted) {
+                          if (now - t > BROADCAST_DEDUP_TTL_MS) _recentlyBroadcasted.delete(k);
+                        }
+                      }
                       conv.messages.push({ id: generateId(), role: 'assistant', content: text, created_at: Date.now() });
                       ctx.saveConversations();
                       if (Employee1AgentService.wsBroadcast) {
@@ -330,11 +347,11 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
                 ctx.saveConversations();
               }
             }
-          } catch (err: any) {
-            console.error('[Conversations] Prompt failed:', err.message);
+          } catch (err: unknown) {
+            console.error('[Conversations] Prompt failed:', errMsg(err));
             // Error fallback — save error message so frontend gets a response
-            if (!conv.messages.some((m: any) => m.role === 'assistant' && m.created_at > Date.now() - 5000)) {
-              const errorText = `Error: ${err.message || 'Unknown error'}`;
+            if (!conv.messages.some((m) => m.role === 'assistant' && m.created_at > Date.now() - 5000)) {
+              const errorText = `Error: ${errMsg(err) || 'Unknown error'}`;
               conv.messages.push({ id: generateId(), role: 'assistant', content: errorText, created_at: Date.now() });
               ctx.saveConversations();
               if (Employee1AgentService.wsBroadcast) {
@@ -367,7 +384,7 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
     // Transform Employee1 message format to frontend TMessage format
     // Employee1 stores: { id, role, content, created_at }
     // Frontend expects: { id, type: 'text', content: { content: string }, conversation_id, position, status }
-    const items = sliced.map((m: any) => ({
+    const items = sliced.map((m) => ({
       id: m.id,
       type: 'text' as const,
       content: { content: typeof m.content === 'string' ? m.content : JSON.stringify(m.content) },
@@ -448,8 +465,8 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
         if (model) {
           await ctx.agentService.initialize({ model });
         }
-      } catch (e: any) {
-        console.warn('[Warmup] failed:', e.message);
+      } catch (e: unknown) {
+        console.warn('[Warmup] failed:', errMsg(e));
       }
     })();
     res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true, data: null }));

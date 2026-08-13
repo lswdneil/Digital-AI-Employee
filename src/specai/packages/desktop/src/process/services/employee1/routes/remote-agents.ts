@@ -86,8 +86,9 @@ export function handleRemoteAgentRoutes(
   }
 
   // POST /api/remote-agents/:id/handshake
-  if (req.method === 'POST' && getMatch) {
-    if (!remoteAgents.has(getMatch[1])) { res.writeHead(404, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Not found' })); return true; }
+  const handshakeMatch = pathname.match(/^\/api\/remote-agents\/([^/]+)\/handshake$/);
+  if (req.method === 'POST' && handshakeMatch) {
+    if (!remoteAgents.has(handshakeMatch[1])) { res.writeHead(404, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Not found' })); return true; }
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ success: true, data: { handshake: true } }));
     return true;

@@ -308,6 +308,11 @@ export class Employee1AgentService {
     return null;
   }
 
+  /** All messages from the current agent session (empty when none). */
+  getSessionMessages(): AgentSession['messages'] {
+    return this.session?.messages ?? [];
+  }
+
   /** Sanitize handoff input to prevent XML injection and limit length. */
   private sanitizeHandoffInput(input: string): string {
     return input.replace(/[<>"']/g, '').substring(0, 200);
@@ -517,9 +522,18 @@ export class Employee1AgentService {
     bridge.emit('e1:event', { type: 'team_task_start', payload: { task: task.substring(0, 200) } });
 
     let result: string;
+    let timer: NodeJS.Timeout | undefined;
     try {
-      result = await engine.executeTask(task);
+      // Guard against a hung LLM/agent crew: the engine has no internal
+      // timeout, so race the task against a deadline and dispose on timeout.
+      const TEAM_TASK_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Team task timed out after 10 minutes')), TEAM_TASK_TIMEOUT_MS);
+      });
+      result = await Promise.race([engine.executeTask(task), timeoutPromise]);
+      clearTimeout(timer);
     } catch (err) {
+      if (timer) clearTimeout(timer);
       bridge.emit('e1:event', { type: 'team_task_error', payload: { error: String(err) } });
       // Dispose engine before throwing to avoid masking the original error
       try { await engine.dispose(); } catch { /* ignore dispose error */ }
