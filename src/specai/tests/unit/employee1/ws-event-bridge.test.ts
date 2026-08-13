@@ -251,8 +251,9 @@ describe('POST /messages → WebSocket event bridge', () => {
     const convId = (createRes.body as any).data?.id;
     expect(convId).toBeTruthy();
 
-    // 2. Connect WebSocket
-    const wsUrl = `ws://127.0.0.1:${server.port}/ws`;
+    // 2. Connect WebSocket. The server requires a valid JWT outside Electron;
+    //    auth is mocked above so 'mock-token' authenticates.
+    const wsUrl = `ws://127.0.0.1:${server.port}/ws?token=mock-token`;
     const ws = new WebSocket(wsUrl);
 
     // 3. Collect WebSocket messages into a promise

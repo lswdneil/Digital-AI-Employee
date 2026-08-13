@@ -558,7 +558,11 @@ describe('Employee1 Server', () => {
   // -- WebSocket -----------------------------------------------------------
 
   it('WebSocket connects and receives pong', async () => {
-    const wsUrl = `ws://127.0.0.1:${server.port}/ws`;
+    // The server now requires a valid JWT for WebSocket connections outside
+    // Electron. The auth module is mocked above with authenticateAccessToken
+    // always returning a user, so any token string authenticates — carry one
+    // in the URL to exercise the authenticated path.
+    const wsUrl = `ws://127.0.0.1:${server.port}/ws?token=mock-token`;
     await new Promise<void>((resolve, reject) => {
       const ws = new WebSocket(wsUrl);
       const timeout = setTimeout(() => { ws.close(); reject(new Error('WebSocket timeout')); }, 5000);

@@ -27,15 +27,39 @@ const BRIDGE_PORT = 18791; // Use different port to not conflict with running in
 const BRIDGE_URL = `http://127.0.0.1:${BRIDGE_PORT}`;
 const RPC_URL = `${BRIDGE_URL}/api/v1/admin/rpc`;
 
+// The bridge now requires a per-process token (X-Bridge-Token). Pull it from
+// the module when the bridge runs in-process; otherwise these integration
+// tests need an externally running bridge.
+function getTestBridgeToken(): string {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { getBridgeToken } = require('@process/services/employee1/channels/weixin-bridge');
+    return getBridgeToken();
+  } catch {
+    return '';
+  }
+}
+const bridgeTokenHeader = getTestBridgeToken();
+
+// Bridge RPC tests require a running bridge instance (external service or an
+// in-process bridge started by the app). On CI without a bridge they all fail
+// with ECONNREFUSED, so they are skipped unless WEIXIN_BRIDGE_TEST=1. The
+// Message Store block below is pure local-file logic and always runs.
+const describeBridge = process.env['WEIXIN_BRIDGE_TEST'] === '1' ? describe : describe.skip;
+
 // Helper: JSON-RPC call to bridge
 async function rpc(method: string, params: Record<string, unknown> = {}): Promise<any> {
   const res = await fetch(RPC_URL, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(bridgeTokenHeader ? { 'X-Bridge-Token': bridgeTokenHeader } : {}),
+    },
     body: JSON.stringify({ jsonrpc: '2.0', id: 'test-' + Date.now(), method, params }),
   });
   return res.json();
 }
+
 
 // Helper: POST to employee1 server (if running)
 async function e1Post(port: number, path: string, body: any): Promise<any> {
@@ -47,7 +71,7 @@ async function e1Post(port: number, path: string, body: any): Promise<any> {
   return res.json();
 }
 
-describe('WeChat Bridge — Server', () => {
+describeBridge('WeChat Bridge — Server', () => {
   // We test against a running bridge (started by employee1-webui.ts)
   // or start one ourselves
 
@@ -103,8 +127,8 @@ describe('WeChat Bridge — Server', () => {
 describe('WeChat Bridge — Message Store', () => {
   it('6. appendChannelMessage writes to correct path', async () => {
     // Dynamically import the channels module to test appendChannelMessage
-    const channels = await import('../routes/channels');
-    const testMsg: import('../routes/channels').ChannelChatMessage = {
+    const channels = await import('@process/services/employee1/routes/channels');
+    const testMsg: import('@process/services/employee1/routes/channels').ChannelChatMessage = {
       id: 'test-msg-001',
       role: 'user',
       content: '测试消息',
@@ -116,10 +140,11 @@ describe('WeChat Bridge — Message Store', () => {
   });
 
   it('7. Message written via appendChannelMessage can be read back', async () => {
-    const channels = await import('../routes/channels');
+    const channels = await import('@process/services/employee1/routes/channels');
+    const msgId = 'test-readback-' + Date.now();
     const testContent = 'can-read-back-' + Date.now();
-    const testMsg: import('../routes/channels').ChannelChatMessage = {
-      id: 'test-readback-001',
+    const testMsg: import('@process/services/employee1/routes/channels').ChannelChatMessage = {
+      id: msgId,
       role: 'user',
       content: testContent,
       timestamp: Date.now(),
@@ -127,12 +152,14 @@ describe('WeChat Bridge — Message Store', () => {
     };
     channels.appendChannelMessage('weixin', testMsg);
     // Read via the employee1 API would require a running server
-    // Direct file check:
+    // Direct file check. The store is append-mode, so take the LAST entry
+    // matching this run's unique id (earlier runs with the same id may exist).
     const { getDataPath } = await import('@process/utils/utils');
     const storePath = path.join(getDataPath(), 'employee1-channel-messages-weixin.json');
     expect(fs.existsSync(storePath)).toBe(true);
     const stored = JSON.parse(fs.readFileSync(storePath, 'utf-8'));
-    const found = stored.find((m: any) => m.id === 'test-readback-001');
+    const matches = stored.filter((m: any) => m.id === msgId);
+    const found = matches[matches.length - 1];
     expect(found).toBeDefined();
     expect(found.content).toBe(testContent);
     expect(found.role).toBe('user');
@@ -140,7 +167,7 @@ describe('WeChat Bridge — Message Store', () => {
   });
 });
 
-describe('WeChat Bridge — Employee1 API Integration', () => {
+describeBridge('WeChat Bridge — Employee1 API Integration', () => {
   // These tests require the employee1 server to be running
   // They check that the channel API endpoints work correctly
 
@@ -168,7 +195,7 @@ describe('WeChat Bridge — Employee1 API Integration', () => {
   });
 });
 
-describe('WeChat Bridge — Error Handling', () => {
+describeBridge('WeChat Bridge — Error Handling', () => {
   it('11. Unknown RPC method should return error', async () => {
     const res = await rpc('this.method.does.not.exist', {});
     expect(res.ok).toBe(false);
@@ -192,7 +219,7 @@ describe('WeChat Bridge — Error Handling', () => {
   });
 });
 
-describe('WeChat Bridge — Monitor Flow', () => {
+describeBridge('WeChat Bridge — Monitor Flow', () => {
   it('14. startMonitor should create monitor entry', async () => {
     // Start a monitor with fake credentials
     // It will fail silently because the token is fake

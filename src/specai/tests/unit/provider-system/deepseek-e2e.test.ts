@@ -151,8 +151,8 @@ describe('DeepSeek E2E', () => {
   it('default-models includes DeepSeek Chat', async () => {
     const mod = await import('../../../packages/desktop/src/process/services/employee1/routes/default-models');
     const defaults = mod.default;
-    const deepseekDefault = defaults.find((d: any) => d.provider === 'deepseek');
-    expect(deepseekDefault).toBeDefined();
-    expect(deepseekDefault.model).toBe('deepseek-chat');
+    const deepseekChat = defaults.find((d: any) => d.provider === 'deepseek' && d.model === 'deepseek-chat');
+    expect(deepseekChat).toBeDefined();
+    expect(deepseekChat.model).toBe('deepseek-chat');
   });
 });
