@@ -27,6 +27,46 @@ import type {
   IChannelUser,
   IChannelSession,
 } from '@/common/types/channel/channel';
+/** Extract a safe error message from an unknown catch value. */
+function errMsg(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
+/** Response shape of the Lark/Feishu OAuth device-flow endpoints. */
+interface LarkOAuthResult {
+  verification_uri_complete?: string;
+  device_code?: string;
+  error_description?: string;
+  user_code?: string;
+  interval?: string | number;
+  expire_in?: string | number;
+  expires_in?: string | number;
+  error?: string;
+  client_id?: string;
+  client_secret?: string;
+}
+
+/** A pending pairing request surfaced from a Lark/WeCom channel. */
+interface ChannelPairing {
+  code: string;
+  platformUserId: string;
+  platformType: string;
+  display_name?: string;
+  requestedAt: number;
+  expiresAt: number;
+}
+
+/** An authorized user surfaced from a Lark/WeCom channel. */
+interface ChannelUser {
+  id: string;
+  platformUserId: string;
+  platformType: string;
+  display_name?: string;
+  authorizedAt: number;
+  lastActive?: number;
+  session_id?: string;
+}
+
 
 const PLUGIN_CONFIGS_FILE = 'employee1-channel-configs.json';
 
@@ -75,7 +115,7 @@ function getManager(): ChannelManager {
     for (const plugin of [_lark, _wecom]) {
       const cfg = store.plugins[plugin.id] || { enabled: false, credentials: {}, extra: {} };
       plugin.initialize(cfg).catch((err: Error) =>
-        console.error('[Channels] Failed to init ' + plugin.id + ':', err.message)
+        console.error('[Channels] Failed to init ' + plugin.id + ':', errMsg(err))
       );
     }
   }
@@ -105,9 +145,9 @@ function getPluginConfig(pluginId: string): PluginConfig {
 function buildPluginStatus(plugin: ChannelPlugin): IChannelPluginStatus {
   const cfg = getPluginConfig(plugin.id);
   const running = plugin.isRunning();
-  const hasToken = !!(cfg.credentials as any)?.app_secret
-    || !!(cfg.credentials as any)?.webhook_key
-    || !!(cfg.credentials as any)?.app_id;
+  const hasToken = !!cfg.credentials?.app_secret
+    || !!cfg.credentials?.webhook_key
+    || !!cfg.credentials?.app_id;
 
   let extensionMeta: IChannelPluginStatus['extensionMeta'];
   if (plugin.id === 'lark') {
@@ -212,17 +252,28 @@ async function httpPostJson(url: string, body: string, timeoutMs: number): Promi
   try {
     const u = new URL(url);
     const httpModule = u.protocol === 'https:' ? require('https') : require('http');
+    // Bridge token: the weixin-bridge RPC endpoint requires X-Bridge-Token
+    // (per-process random). Inject it lazily to avoid a circular import —
+    // the token is only needed for requests to the local bridge.
+    let bridgeTokenHeader: Record<string, string> = {};
+    if (u.hostname === '127.0.0.1' || u.hostname === 'localhost') {
+      try {
+        const { getBridgeToken } = require('../channels/weixin-bridge');
+        const token = getBridgeToken();
+        if (token) bridgeTokenHeader = { 'X-Bridge-Token': token };
+      } catch { /* bridge module not loaded — leave header absent */ }
+    }
     return await new Promise<Record<string, unknown>>((resolve) => {
       const req = httpModule.request({
         hostname: u.hostname,
         port: u.port || (u.protocol === 'https:' ? 443 : 80),
         path: u.pathname + u.search,
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) },
+        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body), ...bridgeTokenHeader },
         timeout: timeoutMs,
-      }, (res2: any) => {
+      }, (res2: http.IncomingMessage) => {
         let d = '';
-        res2.on('data', (c: any) => d += c);
+        res2.on('data', (c: string) => d += c);
         res2.on('end', () => {
           try {
             const j = JSON.parse(d);
@@ -243,13 +294,13 @@ async function httpPostJson(url: string, body: string, timeoutMs: number): Promi
           }
         });
       });
-      req.on('error', (err: Error) => resolve({ ok: false, message: err.message }));
+      req.on('error', (err: Error) => resolve({ ok: false, message: errMsg(err) }));
       req.on('timeout', () => { req.destroy(); resolve({ ok: false, message: '桥接请求超时' }); });
       req.write(body);
       req.end();
     });
-  } catch (err: any) {
-    return { ok: false, message: err.message };
+  } catch (err: unknown) {
+    return { ok: false, message: errMsg(err) };
   }
 }
 
@@ -315,19 +366,19 @@ export async function handleChannelRoute(
       try {
         const testCfg: PluginConfig = {
           enabled: true,
-          credentials: { ...extraConfig, webhook_key: token, app_secret: token, app_id: (extraConfig as any).app_id || '' },
+          credentials: { ...extraConfig, webhook_key: token, app_secret: token, app_id: extraConfig.app_id || '' },
           extra: {},
         };
         await plugin.initialize(testCfg);
         const hasCredentials = pluginId === 'lark'
-          ? !!(testCfg.credentials as any).app_id && !!(testCfg.credentials as any).app_secret
-          : !!(testCfg.credentials as any).webhook_key || !!token;
+          ? !!testCfg.credentials.app_id && !!testCfg.credentials.app_secret
+          : !!testCfg.credentials.webhook_key || !!token;
         json(res, {
           success: hasCredentials,
           bot_username: hasCredentials ? 'bot@' + pluginId : undefined,
           error: hasCredentials ? undefined : 'Missing required credentials',
         });
-      } catch (err: any) { json(res, { success: false, error: err.message }); }
+      } catch (err: unknown) { json(res, { success: false, error: errMsg(err) }); }
       return true;
     }
 
@@ -342,14 +393,14 @@ export async function handleChannelRoute(
         if (provider === 'feishu' || provider === 'lark') {
           const baseUrl = isLark ? 'https://accounts.larksuite.com' : 'https://accounts.feishu.cn';
           const https = require('https');
-          const result = await new Promise<any>((resolve, reject) => {
+          const result = await new Promise<LarkOAuthResult>((resolve, reject) => {
             const body1 = 'action=begin&archetype=PersonalAgent&auth_method=client_secret&request_user_info=open_id';
             const req2 = https.request(baseUrl + '/oauth/v1/app/registration', {
               method: 'POST',
               headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            }, (res2: any) => {
+            }, (res2: http.IncomingMessage) => {
               let d = '';
-              res2.on('data', (c: any) => d += c);
+              res2.on('data', (c: string) => d += c);
               res2.on('end', () => {
                 try { const j = JSON.parse(d); resolve(j); }
                 catch { reject(new Error(d)); }
@@ -395,7 +446,7 @@ export async function handleChannelRoute(
             return true;
           }
 
-          const qrUrl = (result as any).qrDataUrl || (result as any).qrUrl || (result as any).qrcode || (result as any).url || '';
+          const qrUrl = result.qrDataUrl || result.qrUrl || result.qrcode || result.url || '';
           if (!qrUrl) {
             json(res, { ok: false, message: '微信 bridge 未返回二维码数据。' });
             return true;
@@ -404,7 +455,7 @@ export async function handleChannelRoute(
           json(res, {
             ok: true,
             url: qrUrl,
-            deviceCode: (result as any).sessionKey || uuid,
+            deviceCode: result.sessionKey || uuid,
             userCode: '',
             interval: 3,
             expireIn: 120,
@@ -413,8 +464,8 @@ export async function handleChannelRoute(
         } else {
           json(res, { ok: false, message: 'Unknown provider: ' + provider });
         }
-      } catch (err: any) {
-        json(res, { ok: false, message: err.message });
+      } catch (err: unknown) {
+        json(res, { ok: false, message: errMsg(err) });
       }
       return true;
     }
@@ -430,14 +481,14 @@ export async function handleChannelRoute(
         if (provider === 'feishu' || provider === 'lark') {
           const baseUrl = isLark ? 'https://accounts.larksuite.com' : 'https://accounts.feishu.cn';
           const https = require('https');
-          const result = await new Promise<any>((resolve, reject) => {
+          const result = await new Promise<LarkOAuthResult>((resolve, reject) => {
             const body2 = 'action=poll&device_code=' + encodeURIComponent(deviceCode);
             const req2 = https.request(baseUrl + '/oauth/v1/app/registration', {
               method: 'POST',
               headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            }, (res2: any) => {
+            }, (res2: http.IncomingMessage) => {
               let d = '';
-              res2.on('data', (c: any) => d += c);
+              res2.on('data', (c: string) => d += c);
               res2.on('end', () => {
                 try { const j = JSON.parse(d); resolve(j); }
                 catch { reject(new Error(d)); }
@@ -488,13 +539,13 @@ export async function handleChannelRoute(
             return true;
           }
 
-          const connected = (result as any).connected === true || (result as any).alreadyConnected === true;
+          const connected = result.connected === true || result.alreadyConnected === true;
           if (!connected) {
-            json(res, { done: false, error: ((result as any).message as string) || '微信扫码未完成。' });
+            json(res, { done: false, error: (result.message as string) || '微信扫码未完成。' });
             return true;
           }
 
-          const accountId = ((result as any).accountId as string) || deviceCode;
+          const accountId = (result.accountId as string) || deviceCode;
           if (!accountId) {
             json(res, { done: false, error: '微信登录已完成，但未返回 accountId。' });
             return true;
@@ -506,13 +557,13 @@ export async function handleChannelRoute(
             done: true,
             kind: 'weixin',
             accountId,
-            sessionKey: ((result as any).sessionKey as string) || deviceCode,
+            sessionKey: (result.sessionKey as string) || deviceCode,
           });
         } else {
           json(res, { done: false, error: 'Unknown provider: ' + provider });
         }
-      } catch (err: any) {
-        json(res, { done: false, error: err.message });
+      } catch (err: unknown) {
+        json(res, { done: false, error: errMsg(err) });
       }
       return true;
     }
@@ -523,7 +574,7 @@ export async function handleChannelRoute(
       for (const p of manager.getStatuses()) {
         const plugin = manager.getPlugin(p.id);
         if (!plugin) continue;
-        let pairings: Array<any> = [];
+        let pairings: ChannelPairing[] = [];
         if (plugin instanceof LarkChannel || plugin instanceof WeComChannel) pairings = plugin.getPendingPairings();
         for (const p of pairings) {
           allPairings.push({
@@ -581,7 +632,7 @@ export async function handleChannelRoute(
       for (const p of manager.getStatuses()) {
         const plugin = manager.getPlugin(p.id);
         if (!plugin) continue;
-        let users: Array<any> = [];
+        let users: ChannelUser[] = [];
         if (plugin instanceof LarkChannel || plugin instanceof WeComChannel) users = plugin.getAuthorizedUsers();
         for (const u of users) {
           allUsers.push({
@@ -696,7 +747,7 @@ export async function handleChannelRoute(
       if (!body || !body.content) { jsonError(res, 'Missing content'); return true; }
       const msg: ChannelChatMessage = {
         id: generateMsgId(),
-        role: (body.role as string) || 'user',
+        role: (body.role as ChannelChatMessage['role']) || 'user',
         content: body.content as string,
         timestamp: Date.now(),
         platform: platformId,
@@ -716,9 +767,9 @@ export async function handleChannelRoute(
 
     json(res, null);
     return true;
-  } catch (err: any) {
-    console.error('[Channels] Route error:', err.message);
-    jsonError(res, err.message, 500);
+  } catch (err: unknown) {
+    console.error('[Channels] Route error:', errMsg(err));
+    jsonError(res, errMsg(err), 500);
     return true;
   }
 }

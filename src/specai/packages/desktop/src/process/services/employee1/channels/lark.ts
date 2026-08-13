@@ -25,6 +25,12 @@ import { ChannelPlugin, ChannelMessage, ChannelConfig } from './channel-plugin'
 // ---------------------------------------------------------------------------
 import { Client, EventDispatcher, AESCipher } from '@larksuiteoapi/node-sdk'
 
+
+/** Extract a safe error message from an unknown catch value. */
+function errMsg(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -152,12 +158,12 @@ export class LarkChannel implements ChannelPlugin {
   async initialize(config: ChannelConfig): Promise<void> {
     this.config = config
 
-    const creds = (config as any).credentials || {}
-    this.appId = creds.app_id || ''
-    this.appSecret = creds.app_secret || ''
-    this.encryptKey = creds.encrypt_key || ''
-    this.verificationToken = creds.verification_token || ''
-    this.webhookPort = (config as any).webhookPort || 0
+    const creds = (config.credentials || {}) as Record<string, unknown>
+    this.appId = String(creds.app_id || '')
+    this.appSecret = String(creds.app_secret || '')
+    this.encryptKey = String(creds.encrypt_key || '')
+    this.verificationToken = String(creds.verification_token || '')
+    this.webhookPort = Number(config.webhookPort || 0)
 
     // Initialize Lark client
     if (this.appId && this.appSecret) {
@@ -182,7 +188,7 @@ export class LarkChannel implements ChannelPlugin {
     }
 
     // Load persisted authorized users if provided
-    const existingUsers = (config as any).authorizedUsers
+    const existingUsers = config.authorizedUsers as unknown as AuthorizedUser[] | undefined
     if (Array.isArray(existingUsers)) {
       for (const u of existingUsers) {
         this.authorizedUsers.set(u.platformUserId, {
@@ -262,8 +268,8 @@ export class LarkChannel implements ChannelPlugin {
           content: JSON.stringify({ text }),
         },
       })
-    } catch (err: any) {
-      console.error('[LarkChannel] sendMessage failed:', err.message)
+    } catch (err: unknown) {
+      console.error('[LarkChannel] sendMessage failed:', errMsg(err))
       throw err
     }
   }
@@ -284,8 +290,8 @@ export class LarkChannel implements ChannelPlugin {
           msg_type: 'text',
         },
       })
-    } catch (err: any) {
-      console.error('[LarkChannel] replyMessage failed:', err.message)
+    } catch (err: unknown) {
+      console.error('[LarkChannel] replyMessage failed:', errMsg(err))
       // Fallback to send (create new message instead of replying)
       await this.send(chatId, text)
     }
@@ -308,8 +314,8 @@ export class LarkChannel implements ChannelPlugin {
           content: JSON.stringify(cardJson),
         },
       })
-    } catch (err: any) {
-      console.error('[LarkChannel] sendCard failed:', err.message)
+    } catch (err: unknown) {
+      console.error('[LarkChannel] sendCard failed:', errMsg(err))
       throw err
     }
   }
@@ -423,7 +429,7 @@ export class LarkChannel implements ChannelPlugin {
       })
 
       this.server.on('error', (err) => {
-        console.error('[LarkChannel] Server error:', err.message)
+        console.error('[LarkChannel] Server error:', errMsg(err))
         reject(err)
       })
     })
@@ -523,8 +529,8 @@ export class LarkChannel implements ChannelPlugin {
       // Always acknowledge the event so Lark doesn't retry
       res.writeHead(200, { 'Content-Type': 'application/json' })
       res.end(JSON.stringify({}))
-    } catch (err: any) {
-      console.error('[LarkChannel] Webhook handler error:', err.message)
+    } catch (err: unknown) {
+      console.error('[LarkChannel] Webhook handler error:', errMsg(err))
       // Always respond with 200 to prevent Lark from retrying endlessly
       res.writeHead(200, { 'Content-Type': 'application/json' })
       res.end(JSON.stringify({}))
@@ -636,13 +642,13 @@ export class LarkChannel implements ChannelPlugin {
 
           // Send the response back to the user
           await this.send(openId, response)
-        } catch (err: any) {
-          console.error('[LarkChannel] Message handler error:', err.message)
-          await this.send(openId, `❌ Error: ${err.message}`)
+        } catch (err: unknown) {
+          console.error('[LarkChannel] Message handler error:', errMsg(err))
+          await this.send(openId, `❌ Error: ${errMsg(err)}`)
         }
       }
-    } catch (err: any) {
-      console.error('[LarkChannel] handleMessageReceive error:', err.message)
+    } catch (err: unknown) {
+      console.error('[LarkChannel] handleMessageReceive error:', errMsg(err))
     }
   }
 
@@ -734,15 +740,15 @@ export class LarkChannel implements ChannelPlugin {
         },
       })
 
-      const items: any = (resp as any)?.data?.items
+      const items = (resp?.data?.items as unknown as Array<{ name?: string }> | undefined)
       if (Array.isArray(items) && items.length > 0 && items[0].name) {
         const name = items[0].name
         this.userDisplayNames.set(openId, name)
         return name
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       // Silently fail – display name is a nice-to-have
-      console.debug('[LarkChannel] Failed to fetch user display name:', err.message)
+      console.debug('[LarkChannel] Failed to fetch user display name:', errMsg(err))
     }
 
     return undefined

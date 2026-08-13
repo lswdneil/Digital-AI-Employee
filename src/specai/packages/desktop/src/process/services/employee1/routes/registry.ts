@@ -17,7 +17,7 @@ export interface RouteCtx {
   remoteAgents: Map<string, IRemoteAgent>;
   mcpServers: Map<string, IMcpServer>;
   cronJobs: Map<string, Record<string, unknown>>;
-  conversations: Map<string, unknown>;
+  conversations: Map<string, ConversationStub>;
   latestConversationId: string | null;
   settingsStore: Record<string, unknown>;
   requireAuth: (r: http.IncomingMessage, s: http.ServerResponse) => { id: string; username: string } | null;
@@ -42,6 +42,27 @@ export type RouteHandler = (
   req: http.IncomingMessage, res: http.ServerResponse,
   pathname: string, url: string
 ) => boolean;
+
+/** A single message inside a conversation. */
+export interface ConversationMessage {
+  id: string;
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  created_at: number;
+}
+
+/** A persisted conversation stub. */
+export interface ConversationStub {
+  id: string;
+  title?: string;
+  name?: string;
+  type?: string;
+  model?: string;
+  extra?: Record<string, unknown>;
+  created_at: number;
+  modified_at?: number;
+  messages: ConversationMessage[];
+}
 
 // Registry of route handlers (populated at import time)
 const _handlers: RouteHandler[] = [];

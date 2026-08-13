@@ -28,6 +28,28 @@ function flog(msg: string): void {
   console.log('[BRIDGE] ' + msg);
 }
 
+/** Extract a safe error message from an unknown catch value. */
+function errMsg(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+/** A single message item inside a WeChat message. */
+interface WeixinMessageItem {
+  type?: number;
+  text_item?: { text?: string };
+  voice_item?: { text?: string };
+}
+
+/** A WeChat message from the getUpdates long-poll protocol. */
+interface WeixinMessage {
+  message_type?: number;
+  message_id?: string;
+  from_user_id?: string;
+  context_token?: string;
+  create_time_ms?: number;
+  item_list?: WeixinMessageItem[];
+}
+
+
 // ── Constants ─────────────────────────────────────────────────────────
 const BRIDGE_PORT = 18790;
 const BRIDGE_PORT_MAX_ATTEMPTS = 20;
@@ -70,9 +92,19 @@ let bridgeServer: http.Server | null = null;
 let bridgeReady: Promise<string> | null = null;
 let activeBridgePort = BRIDGE_PORT;
 
+// Per-process random bridge token. Previously this HTTP server was
+// unauthenticated with CORS `*`, so any local page could enumerate accounts
+// and drive channels.start/stop. Now the RPC endpoint requires this token in
+// the `X-Bridge-Token` header; the token is regenerated every process start
+// and never persisted. The /health probe stays token-free for liveness checks.
+const bridgeToken: string = crypto.randomBytes(24).toString('hex');
+
 // Last error from monitor (for diagnostic)
 let _lastMonitorError: string | null = null;
 export function getLastMonitorError(): string | null { return _lastMonitorError; }
+
+/** Per-process bridge token for in-process RPC callers (e.g. routes/channels.ts). */
+export function getBridgeToken(): string { return bridgeToken; }
 
 // ── Session cleanup ──────────────────────────────────────────────────────
 /** Remove login sessions that have exceeded the TTL. */
@@ -342,7 +374,7 @@ export function saveWeixinTokenWithLogin(accountId: string, token: string, baseU
 }
 
 // ── Message Monitor (matches DeepSeek-GUI monitorWeixinAccount) ──────
-function extractText(itemList: any[]): string {
+function extractText(itemList: WeixinMessageItem[] | undefined): string {
   if (!Array.isArray(itemList)) return '';
   for (const item of itemList) {
     if (item.type === MessageItemType.TEXT && item.text_item?.text) return String(item.text_item.text).trim();
@@ -366,8 +398,8 @@ async function monitorAccount(accountId: string, signal: AbortSignal): Promise<v
   try {
     await wxPost(baseUrl, 'ilink/bot/msg/notifystart', { base_info: baseInfo() }, token, 10_000);
     flog('[WeChatBridge] notifyStart: OK');
-  } catch (e: any) {
-    flog('[WeChatBridge] notifyStart: FAILED - ' + e.message);
+  } catch (e: unknown) {
+    flog('[WeChatBridge] notifyStart: FAILED - ' + errMsg(e));
   }
 
   // Restore context tokens from disk for this account
@@ -407,7 +439,7 @@ async function monitorAccount(accountId: string, signal: AbortSignal): Promise<v
         buf = resp.get_updates_buf;
         saveSyncBuf(accountId, buf);
       }
-      const msgs: any[] = Array.isArray(resp.msgs) ? resp.msgs : [];
+      const msgs: WeixinMessage[] = Array.isArray(resp.msgs) ? resp.msgs : [];
       if (msgs.length > 0) console.log('[WeChatBridge] getUpdates: received ' + msgs.length + ' messages');
       for (const m of msgs) {
         if (signal.aborted) return;
@@ -444,10 +476,10 @@ async function monitorAccount(accountId: string, signal: AbortSignal): Promise<v
       }
 
     }
-    } catch (e: any) {
+    } catch (e: unknown) {
       if (signal.aborted) return;
-      flog('[WeChatBridge] getUpdates exception loop=' + loopCount + ': ' + (e.message || 'unknown'));
-      _lastMonitorError = e.message || 'unknown error';
+      flog('[WeChatBridge] getUpdates exception loop=' + loopCount + ': ' + (errMsg(e) || 'unknown'));
+      _lastMonitorError = errMsg(e) || 'unknown error';
       failures++;
       await sleep(failures >= 3 ? BACKOFF_DELAY : RETRY_DELAY);
       if (failures >= 3) failures = 0;
@@ -611,7 +643,21 @@ async function startServer(): Promise<string> {
       if (req.method !== 'POST' || url.pathname !== '/api/v1/admin/rpc') {
         res.writeHead(404); res.end(); return;
       }
-      res.setHeader('Access-Control-Allow-Origin', '*');
+      // Security: require the per-process bridge token. No CORS header is sent,
+      // so browsers cannot read responses; non-browser clients that know the
+      // token are unaffected.
+      const rawToken = req.headers['x-bridge-token'];
+      const providedToken = Array.isArray(rawToken) ? rawToken[0] : (rawToken || '');
+      const providedBuf = Buffer.from(String(providedToken));
+      const tokenBuf = Buffer.from(bridgeToken);
+      const authorized =
+        providedBuf.length === tokenBuf.length &&
+        crypto.timingSafeEqual(providedBuf, tokenBuf);
+      if (!authorized) {
+        res.writeHead(401, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ jsonrpc: '2.0', id: null, ok: false, error: { message: 'Unauthorized' } }));
+        return;
+      }
       let body = '';
       req.on('data', (c) => body += c);
       req.on('end', async () => {
@@ -631,7 +677,7 @@ async function startServer(): Promise<string> {
             case 'accounts.list': ok({ accounts: listAccountIds() }); break;
             default: fail('Unknown method: ' + rpc.method);
           }
-        } catch (e: any) { fail(e.message); }
+        } catch (e: unknown) { fail(errMsg(e)); }
       });
     });
     // Use resolved port (like DeepSeek-GUI's resolveAvailableBridgePort)
