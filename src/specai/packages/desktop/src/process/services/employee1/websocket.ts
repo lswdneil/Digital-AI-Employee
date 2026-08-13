@@ -128,7 +128,6 @@ export function setupWebSocketServer(deps: WsServerDeps): WebSocketServer {
           const conversationId = msg.payload.conversation_id || msg.payload.conversationId || promptId;
           if (wsStates.has(ws)) {
             const state = wsStates.get(ws)!;
-            state.activePromptIds.push(promptId);
             state.subscribedConversations.add(conversationId);
           }
           // Auto-init session if needed, then process prompt

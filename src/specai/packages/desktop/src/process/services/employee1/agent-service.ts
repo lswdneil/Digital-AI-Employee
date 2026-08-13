@@ -157,13 +157,23 @@ export class Employee1AgentService {
     }
     const allCustomTools = [...(options.customTools || []), ...handoffTools];
 
-    const result = await createAgentSession({
-      model: model ?? getModel('anthropic', 'claude-sonnet-4-20250514'),
-      tools: options.tools ?? ['read', 'bash', 'edit', 'write'],
-      customTools: allCustomTools,
-      cwd: options.cwd ?? process.cwd(),
-      sessionManager,
-    });
+    let result: Awaited<ReturnType<typeof createAgentSession>>;
+    try {
+      result = await createAgentSession({
+        model: model ?? getModel('anthropic', 'claude-sonnet-4-20250514'),
+        tools: options.tools ?? ['read', 'bash', 'edit', 'write'],
+        customTools: allCustomTools,
+        cwd: options.cwd ?? process.cwd(),
+        sessionManager,
+      });
+    } catch (err) {
+      // Session creation failed after the previous session was disposed above.
+      // Clear the stale reference so prompt() fails cleanly instead of using a
+      // disposed session, and let the caller retry initialization.
+      this.session = null;
+      this.sessionManager = null;
+      throw err;
+    }
 
     this.session = result.session;
     this.sessionManager = sessionManager;
@@ -205,7 +215,7 @@ export class Employee1AgentService {
     if (this.session.messages.length >= Employee1AgentService.MESSAGE_COMPACT_THRESHOLD && !this.session.isCompacting && !this._compactingPromise && (!this._lastCompactTime || Date.now() - this._lastCompactTime > Employee1AgentService.MIN_COMPACT_INTERVAL_MS)) {
       this._lastCompactTime = Date.now();
       this._compactingPromise = (async () => {
-        console.log(`[Employee1AgentService] Auto-compacting (${this.session.messages.length} messages)...`);
+        console.log(`[Employee1AgentService] Auto-compacting (${this.session!.messages.length} messages)...`);
         try {
           await this.session!.compact();
           console.log('[Employee1AgentService] Compact completed');

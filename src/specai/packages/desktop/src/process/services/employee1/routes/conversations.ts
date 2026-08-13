@@ -32,7 +32,7 @@ function execCLIAgent(cmd: string, prompt: string): Promise<string> {
   return new Promise((resolve, reject) => {
     try {
       const { spawn } = require('child_process');
-      const proc = spawn(cmd, [], { stdio: ['pipe', 'pipe', 'inherit'], timeout: 120_000, shell: true });
+      const proc = spawn(cmd, [], { stdio: ['pipe', 'pipe', 'inherit'], timeout: 120_000, shell: false });
       let stdout = '';
       proc.stdout.on('data', (d: Buffer) => { stdout += d.toString(); });
       proc.on('close', (code: number) => {
