@@ -25,6 +25,7 @@ import { handleCronRoutes } from './routes/cron';
 import { handleSystemRoutes } from './routes/system';
 import { handleMultiAgentRoutes } from './routes/multi-agent';
 import { dispatchHandlers } from './routes/registry';
+import type { ConversationStub } from './routes/registry';
 import { createAgentWorktree, saveAgentMeta, commitWorktreeChanges, mergeWorktreeBranch } from './routes/git-worktree';
 import './routes/providers';
 import './routes/conversations';
@@ -35,9 +36,9 @@ import './routes/mcp';
 import './routes/sessions';
 import './routes/teams';
 import './routes/logo';
-
-/** WebSocket close code: authentication failure. */
-const WS_CLOSE_AUTH_FAILED = 4001;
+import { handleEmployee1Routes } from './routes/employee1';
+import { WS_CLOSE_AUTH_FAILED, e1Global, errMsg } from './server-utils';
+import { setupWebSocketServer, WsClientState } from './websocket';
 
 // Server entry point
 // ---------------------------------------------------------------------------
@@ -82,8 +83,21 @@ export async function startEmployee1Server(
 
   // Use provided UserStore or create default one
   const _userStore: UserStore = userStore ?? new UserStore();
-  // Seed dev account — exists on every startup so password reset is one restart away
-  try { _userStore.createUser('dev', '123'); } catch { /* best-effort */ }
+  // Seed dev account ONLY in development runs, never in production.
+  // Previously a fixed dev/123 account was created on every startup — a
+  // hardcoded backdoor credential in production builds. Now: enabled only
+  // when NODE_ENV !== 'production' AND no user exists yet, and explicitly
+  // controllable via E1_SEED_DEV_ACCOUNT=1 (force) / =0 (force off).
+  const seedDevAccount =
+    process.env['E1_SEED_DEV_ACCOUNT'] === '1' ||
+    (process.env['NODE_ENV'] !== 'production' && process.env['E1_SEED_DEV_ACCOUNT'] !== '0');
+  if (seedDevAccount) {
+    try {
+      if (_userStore.getUserCount() === 0) {
+        _userStore.createUser('dev', '123');
+      }
+    } catch { /* best-effort */ }
+  }
 
   /** Extract Bearer token. */
   function extractBearerToken(req: http.IncomingMessage): string | null {
@@ -157,7 +171,7 @@ export async function startEmployee1Server(
       const cwdPath = path.join(process.cwd(), 'packages', 'desktop', 'assets', 'builtin-skills');
       if (fs.existsSync(cwdPath)) return cwdPath;
       // Packaged app: next to the binary
-      const resPath = (process as any).resourcesPath;
+      const resPath = (process as typeof process & { resourcesPath?: string }).resourcesPath;
       if (resPath) {
         const pkgPath = path.join(resPath, 'assets', 'builtin-skills');
         if (fs.existsSync(pkgPath)) return pkgPath;
@@ -430,20 +444,49 @@ export async function startEmployee1Server(
 
   const wssClients = new Set<WebSocket>();
   /** Per-connection state for prompt response correlation. */
-  const wsStates = new Map<WebSocket, { activePromptIds: string[]; subscribedConversations: Set<string> }>();
+  const wsStates = new Map<WebSocket, WsClientState>();
 
   // Note: Pi SDK events are forwarded to WebSocket clients via
   // Employee1AgentService.wsBroadcast (set below), not via this subscribe.
   // The frontend listens for 'message.stream' events (wsBroadcast).
 
+  // Origin allowlist for browser requests. The server binds to loopback, but any
+  // page in the user's browser can still reach 127.0.0.1 — so without an origin
+  // gate, a malicious website could call the local API (previously CORS was `*`).
+  // Allow: Electron shell (file://), WebUI/standalone (localhost / 127.0.0.1),
+  // and dev-server origins. Requests with NO Origin header (curl, native clients,
+  // server-to-server) are allowed — the gate targets browsers only.
+  const _ALLOWED_ORIGIN_RE = /^(file:|tauri:|https?:\/\/localhost(:\d+)?|https?:\/\/127\.0\.0\.1(:\d+)?)$/;
+  function _originAllowed(origin: string | null | undefined): boolean {
+    return !origin || _ALLOWED_ORIGIN_RE.test(origin);
+  }
+
   const server = http.createServer(async (req, res) => {
-    res.setHeader('Access-Control-Allow-Origin', '*');
+    const requestOrigin = req.headers.origin;
+    if (_originAllowed(requestOrigin)) {
+      res.setHeader('Access-Control-Allow-Origin', requestOrigin || '*');
+    }
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
     if (req.method === 'OPTIONS') {
+      // Reject preflight from disallowed origins instead of echoing a permissive
+      // response. Browsers enforce this gate; non-browser clients skip preflight.
+      if (!_originAllowed(requestOrigin)) {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: 'Origin not allowed' }));
+        return;
+      }
       res.writeHead(204);
       res.end();
+      return;
+    }
+
+    // Non-preflight browser request from a disallowed origin: reject before any
+    // handler runs. Non-browser clients (no Origin header) are unaffected.
+    if (!_originAllowed(requestOrigin)) {
+      res.writeHead(403, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: false, error: 'Origin not allowed' }));
       return;
     }
 
@@ -459,10 +502,14 @@ export async function startEmployee1Server(
         const resolved = path.resolve(staticPath);
         if (resolved.startsWith(path.resolve(options.staticDir))) {
           try {
-            const content = fs.readFileSync(resolved);
+            const content = await fsp.readFile(resolved);
             const ext = path.extname(resolved).toLowerCase();
-            const mime = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json', '.woff2': 'font/woff2' };
-            res.writeHead(200, { 'Content-Type': mime[ext as keyof typeof mime] || 'application/octet-stream' });
+            const mime: Record<string, string> = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json', '.woff2': 'font/woff2' };
+            res.writeHead(200, {
+              'Content-Type': mime[ext] || 'application/octet-stream',
+              // Cache immutable hashed assets aggressively; HTML revalidates
+              'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=86400',
+            });
             res.end(content);
             return;
           } catch {
@@ -512,14 +559,14 @@ export async function startEmployee1Server(
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({ success: false, error: err.substring(0, 200) }));
           }
-        } catch (e: any) {
+        } catch (e: unknown) {
           clearTimeout(timer);
           res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ success: false, error: e.message || 'Request failed' }));
+          res.end(JSON.stringify({ success: false, error: errMsg(e) || 'Request failed' }));
         }
-      } catch (e: any) {
+      } catch (e: unknown) {
         res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: false, error: e.message }));
+        res.end(JSON.stringify({ success: false, error: errMsg(e) }));
       }
     });
     return true;
@@ -533,7 +580,7 @@ export async function startEmployee1Server(
           data: {
             status: 'ok',
             type: 'employee1',
-            uptime: Date.now() - (globalThis as any).__e1StartTime || 0,
+            uptime: Date.now() - (e1Global().__e1StartTime ?? 0),
           },
         }));
         return;
@@ -583,384 +630,6 @@ export async function startEmployee1Server(
       if (req.method === 'GET' && pathname === '/api/system/info') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ success: true, data: { version: '1.0.0', platform: process.platform } }));
-        return;
-      }
-
-      // POST /api/employee1/orchestrate/commit — Commit worktree changes
-      if (req.method === 'POST' && pathname === '/api/employee1/orchestrate/commit') {
-        let body = '';
-        req.on('data', (chunk) => { body += chunk; });
-        req.on('end', () => {
-          try {
-            const { branch, worktree_path, message } = JSON.parse(body);
-            const result = commitWorktreeChanges({ path: worktree_path, branch, agentId: '', agentName: '', createdAt: 0 }, message || '');
-            res.writeHead(result.success ? 200 : 500, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: result.success, data: result }));
-          } catch (err: any) {
-            res.writeHead(400, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: false, error: err.message }));
-          }
-        });
-        return;
-      }
-
-      // POST /api/employee1/orchestrate/merge — Merge worktree branch
-      if (req.method === 'POST' && pathname === '/api/employee1/orchestrate/merge') {
-        let body = '';
-        req.on('data', (chunk) => { body += chunk; });
-        req.on('end', () => {
-          try {
-            const { branch, worktree_path, target_branch } = JSON.parse(body);
-            const repoRoot = path.resolve(worktree_path, '..', '..');
-            const result = mergeWorktreeBranch(repoRoot, { path: worktree_path, branch, agentId: '', agentName: '', createdAt: 0 }, target_branch || 'main');
-            res.writeHead(result.success ? 200 : 500, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: result.success, data: result }));
-          } catch (err: any) {
-            res.writeHead(400, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: false, error: err.message }));
-          }
-        });
-        return;
-      }
-
-      // POST /api/employee1/clarify — Ask clarifying questions about a task
-      if (req.method === 'POST' && pathname === '/api/employee1/clarify') {
-        let body = '';
-        req.on('data', (chunk) => { body += chunk; });
-        req.on('end', async () => {
-          try {
-            const { task, context } = JSON.parse(body);
-            if (!task) { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: 'Missing task' })); return; }
-
-            // Build a clarify prompt
-            const clarifyPrompt = context && context.length > 0
-              ? `Original request: ${task}\n\nClarifications so far:\n${context.join('\n')}\n\nBased on what we know, what ONE thing do you still need to clarify? Ask a specific, concise question. If all is clear, respond with only: CLARITY_ACHIEVED`
-              : `Original request: ${task}\n\nWhat ONE thing do you need to clarify about this request before proceeding? Ask a specific, concise question. If the request is already clear enough, respond with only: CLARITY_ACHIEVED`;
-
-            try {
-              const state = agentService.getState();
-              if (!state.model) {
-                const { ProviderPool } = await import('./provider-pool');
-                const pool = new ProviderPool({ autoDetect: true });
-                await pool.initialize();
-                const model = pool.getCurrentModel();
-                await agentService.initialize({ model });
-              }
-              // Must await abort before calling prompt — Pi SDK throws if
-              // prompt() is called while session is still streaming.
-              try { await agentService.abort(); } catch { /* ignore */ }
-              try {
-                await agentService.prompt(clarifyPrompt);
-                const msgs = (agentService as any).session?.messages || [];
-                let reply = '';
-                for (let i = msgs.length - 1; i >= 0; i--) {
-                  const m = msgs[i];
-                  if (m.role === 'assistant' && m.content) {
-                    reply = typeof m.content === 'string' ? m.content :
-                      Array.isArray(m.content) ? m.content.filter((c: any) => c?.type === 'text').map((c: any) => c.text).join('').trim() :
-                      String(m.content);
-                    break;
-                  }
-                }
-                const isClear = /^CLARITY_ACHIEVED/i.test(reply.trim());
-                res.writeHead(200, { 'Content-Type': 'application/json' });
-                res.end(JSON.stringify({
-                  success: true,
-                  data: {
-                    clarity_achieved: isClear,
-                    question: isClear ? '' : reply,
-                  },
-                }));
-              } catch (err: any) {
-                res.writeHead(500, { 'Content-Type': 'application/json' });
-                res.end(JSON.stringify({ success: false, error: err.message }));
-              }
-            } catch (err: any) {
-              res.writeHead(500, { 'Content-Type': 'application/json' });
-              res.end(JSON.stringify({ success: false, error: err.message }));
-            }
-          } catch (err: any) {
-            res.writeHead(400, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: false, error: 'Invalid JSON: ' + err.message }));
-          }
-        });
-        return;
-      }
-
-      // POST /api/employee1/quality-check — Review agent output quality
-      if (req.method === 'POST' && pathname === '/api/employee1/quality-check') {
-        let body = '';
-        req.on('data', (chunk) => { body += chunk; });
-        req.on('end', async () => {
-          try {
-            const { conversation_id, task, result } = JSON.parse(body);
-            if (!task || !result) {
-              res.writeHead(400, { 'Content-Type': 'application/json' });
-              res.end(JSON.stringify({ success: false, error: 'Missing task or result' }));
-              return;
-            }
-
-            const reviewPrompt = `You are a strict code reviewer. Review the following result against the original task requirements.
-
-TASK:\n${task}\n\nRESULT:\n${result.substring(0, 3000)}\n\nAnalyze for:\n1. Completeness — does it fully satisfy the requirements?\n2. Correctness — are there bugs or errors?\n3. Code quality — is the code well-structured and maintainable?\n4. Security — are there obvious security issues?\n\nRespond with a JSON object:\n{"approved": true/false, "score": 0-100, "issues": ["issue1", "issue2"], "feedback": "summary of what needs improvement"}`;
-
-            try {
-              const state = agentService.getState();
-              if (!state.model) {
-                const { ProviderPool } = await import('./provider-pool');
-                const pool = new ProviderPool({ autoDetect: true });
-                await pool.initialize();
-                const model = pool.getCurrentModel();
-                await agentService.initialize({ model });
-              }
-              // Must await abort before calling prompt
-              try { await agentService.abort(); } catch { /* ignore */ }
-              try {
-                await agentService.prompt(reviewPrompt);
-                const msgs = (agentService as any).session?.messages || [];
-                let reply = '';
-                for (let i = msgs.length - 1; i >= 0; i--) {
-                  const m = msgs[i];
-                  if (m.role === 'assistant' && m.content) {
-                    // content can be string or array of content blocks
-                    reply = typeof m.content === 'string' ? m.content :
-                      Array.isArray(m.content) ? m.content.filter((c: any) => c?.type === 'text').map((c: any) => c.text).join('').trim() :
-                      String(m.content);
-                    break;
-                  }
-                }
-                let parsed;
-                try {
-                  const jsonMatch = reply.match(/\{[\s\S]*\}/);
-                  parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : null;
-                } catch { parsed = null; }
-                res.writeHead(200, { 'Content-Type': 'application/json' });
-                res.end(JSON.stringify({
-                  success: true,
-                  data: parsed || {
-                    approved: false,
-                    score: 0,
-                    issues: ['Failed to parse review'],
-                    feedback: reply.substring(0, 500),
-                  },
-                }));
-              } catch (err: any) {
-                res.writeHead(500, { 'Content-Type': 'application/json' });
-                res.end(JSON.stringify({ success: false, error: err.message }));
-              }
-            } catch (err: any) {
-              res.writeHead(500, { 'Content-Type': 'application/json' });
-              res.end(JSON.stringify({ success: false, error: err.message }));
-            }
-          } catch (err: any) {
-            res.writeHead(400, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: false, error: 'Invalid JSON: ' + err.message }));
-          }
-        });
-        return;
-      }
-
-      // POST /api/employee1/orchestrate — Multi-agent ACP orchestration
-      if (req.method === 'POST' && pathname === '/api/employee1/orchestrate') {
-        let body = '';
-        req.on('data', (chunk) => { body += chunk; });
-        req.on('end', async () => {
-          try {
-            const parsed = JSON.parse(body);
-            if (!parsed.task || !Array.isArray(parsed.agents) || parsed.agents.length === 0) {
-              res.writeHead(400, { 'Content-Type': 'application/json' });
-              res.end(JSON.stringify({ success: false, error: 'Missing task or agents[]' }));
-              return;
-            }
-            const repoRoot = parsed.repo_root || process.cwd();
-            const results: Array<any> = [];
-            for (const agent of parsed.agents) {
-              try {
-                const convId = generateId();
-
-                // Create git worktree for this agent if git repo
-                let worktreePath = '';
-                let worktreeBranch = '';
-                try {
-                  const wt = createAgentWorktree(repoRoot, agent.id, agent.name, parsed.task);
-                  if (wt.success && wt.worktree) {
-                    worktreePath = wt.worktree.path;
-                    worktreeBranch = wt.worktree.branch;
-                    saveAgentMeta(wt.worktree);
-                  }
-                } catch { /* not a git repo or git unavailable — continue without worktree */ }
-
-                // Include worktree path in the task message so the CLI agent
-                // knows which directory to work in
-                const taskWithContext = worktreePath
-                  ? `[WORKTREE: ${worktreePath}]\n[BRANCH: ${worktreeBranch}]\n\n${parsed.task}`
-                  : parsed.task;
-
-                const conv: Record<string, any> = {
-                  id: convId,
-                  name: `Orch: ${agent.name} - ${parsed.task.substring(0, 40)}`,
-                  type: 'acp', created_at: Date.now(), modified_at: Date.now(),
-                  messages: [], // dispatch will send the message
-                  extra: {
-                    backend: agent.id,
-                    team_orchestration: true,
-                    worktree_path: worktreePath || undefined,
-                    worktree_branch: worktreeBranch || undefined,
-                  },
-                };
-                conversations.set(convId, conv);
-
-                // Dispatch task to the agent by sending message through proper channel.
-                // This triggers WebSocket broadcast which external CLI agents listen on.
-                try {
-                  const dispatchReq = http.request({
-                    hostname: '127.0.0.1',
-                    port: (globalThis as any).__e1Port || 0,
-                    method: 'POST',
-                    path: `/api/conversations/${convId}/messages`,
-                    headers: { 'Content-Type': 'application/json' },
-                  }, (dispatchRes) => {
-                    // Dispatch sent — agent should pick it up
-                  });
-                  dispatchReq.write(JSON.stringify({
-                    content: parsed.task,
-                    files: parsed.files || [],
-                    extra: {
-                      worktree_path: worktreePath || undefined,
-                      worktree_branch: worktreeBranch || undefined,
-                    },
-                  }));
-                  dispatchReq.end();
-                } catch { /* dispatch best-effort */ }
-
-                results.push({
-                  agentId: agent.id,
-                  agentName: agent.name,
-                  conversationId: convId,
-                  worktreePath: worktreePath || undefined,
-                  worktreeBranch: worktreeBranch || undefined,
-                  status: 'dispatched',
-                });
-              } catch (err: any) {
-                results.push({ agentId: agent.id, agentName: agent.name, conversationId: '', status: 'failed', error: err.message });
-              }
-            }
-            saveConversations();
-            res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: true, data: { strategy: parsed.strategy || 'parallel', repoRoot, results } }));
-          } catch (err: any) {
-            res.writeHead(400, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: false, error: 'Invalid JSON: ' + err.message }));
-          }
-        });
-        return;
-      }
-
-      // Team execution
-      if (req.method === 'POST' && pathname === '/api/employee1/team/execute') {
-        let body = '';
-        req.on('data', (chunk) => {
-          body += chunk;
-          if (Buffer.byteLength(body, 'utf-8') > MAX_BODY_SIZE) {
-            req.destroy();
-            res.writeHead(413, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: false, error: 'Request body too large' }));
-            return;
-          }
-        });
-        req.on('end', async () => {
-          try {
-            const parsed = JSON.parse(body);
-            if (!parsed.task || typeof parsed.task !== 'string') {
-              res.statusCode = 400;
-              res.end(JSON.stringify({ error: 'Missing required field: task' }));
-              return;
-            }
-            const result = await agentService.executeTeamTask(parsed.task);
-            res.end(JSON.stringify({ success: true, result }));
-          } catch (err: any) {
-            res.statusCode = 500;
-            res.end(JSON.stringify({ error: err.message }));
-          }
-        });
-        return;
-      }
-
-      // GET /api/employee1/traces — v3.0 Tracing summary
-      if (req.method === 'GET' && pathname === '/api/employee1/traces') {
-        const summary = agentService.tracer.getSummary();
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true, data: summary }));
-        return;
-      }
-
-      // GET /api/employee1/traces/:id — Get call chain for a specific span
-      const traceChainMatch = pathname.match(/^\/api\/employee1\/traces\/([^/]+)$/);
-      if (req.method === 'GET' && traceChainMatch) {
-        const chain = agentService.tracer.getCallChain(traceChainMatch[1]);
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true, data: chain }));
-        return;
-      }
-
-      // GET /api/employee1/guardrails — v3.0 Guardrail status
-      if (req.method === 'GET' && pathname === '/api/employee1/guardrails') {
-        const guards = agentService.guardrails.getGuardrails();
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true, data: guards }));
-        return;
-      }
-
-      // PUT /api/employee1/guardrails/:name — Enable/disable a guardrail
-      const guardrailToggleMatch = pathname.match(/^\/api\/employee1\/guardrails\/([a-zA-Z0-9_-]+)$/);
-      if (req.method === 'PUT' && guardrailToggleMatch) {
-        let body = '';
-        req.on('data', (chunk) => { body += chunk; });
-        req.on('end', () => {
-          try {
-            const { enabled } = JSON.parse(body);
-            const success = agentService.guardrails.setEnabled(guardrailToggleMatch[1], enabled);
-            res.writeHead(success ? 200 : 404, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success, data: { name: guardrailToggleMatch[1], enabled } }));
-          } catch {
-            res.writeHead(400, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: false, error: 'Invalid JSON' }));
-          }
-        });
-        return;
-      }
-
-      // GET /api/employee1/stats — Performance stats + trace summary
-      if (req.method === 'GET' && pathname === '/api/employee1/stats') {
-        const state = agentService.getState();
-        const promptCount = agentService.promptCount ?? 0;
-        const totalLatencyMs = agentService.totalLatencyMs ?? 0;
-        const totalTokens = agentService.totalTokens ?? 0;
-        const errorCount = agentService.errorCount ?? 0;
-        const traceSummary = agentService.tracer?.getSummary?.() ?? null;
-        const guardrailList = agentService.guardrails?.getGuardrails?.() ?? [];
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({
-          success: true,
-          data: {
-            promptCount,
-            totalLatencyMs,
-            totalTokens,
-            errorCount,
-            lastError: agentService.lastError ?? null,
-            avgLatencyMs: promptCount > 0 ? Math.round(totalLatencyMs / promptCount) : 0,
-            sessionCount: state.savedSessionsCount ?? 0,
-            tracing: {
-              totalSpans: traceSummary?.totalSpans ?? 0,
-              traceErrors: traceSummary?.errorCount ?? 0,
-              avgSpanDurationMs: traceSummary?.avgDurationMs ?? 0,
-            },
-            guardrails: {
-              activeCount: guardrailList.filter((g: { enabled: boolean }) => g.enabled).length,
-              totalCount: guardrailList.length,
-            },
-          },
-        }));
         return;
       }
 
@@ -1161,9 +830,9 @@ TASK:\n${task}\n\nRESULT:\n${result.substring(0, 3000)}\n\nAnalyze for:\n1. Comp
             }));
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({ success: true, data: items }));
-          } catch (err: any) {
+          } catch (err: unknown) {
             res.writeHead(500, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: false, error: err.message }));
+            res.end(JSON.stringify({ success: false, error: errMsg(err) }));
           }
         });
         return;
@@ -1195,9 +864,9 @@ TASK:\n${task}\n\nRESULT:\n${result.substring(0, 3000)}\n\nAnalyze for:\n1. Comp
             if (resolvedRoot && fs.existsSync(resolvedRoot)) walk(resolvedRoot, '');
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({ success: true, data: results }));
-          } catch (err: any) {
+          } catch (err: unknown) {
             res.writeHead(500, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: false, error: err.message }));
+            res.end(JSON.stringify({ success: false, error: errMsg(err) }));
           }
         });
         return;
@@ -1222,9 +891,9 @@ TASK:\n${task}\n\nRESULT:\n${result.substring(0, 3000)}\n\nAnalyze for:\n1. Comp
             const content = await fsp.readFile(targetPath, 'utf-8');
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({ success: true, data: content }));
-          } catch (err: any) {
+          } catch (err: unknown) {
             res.writeHead(500, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: false, error: err.message }));
+            res.end(JSON.stringify({ success: false, error: errMsg(err) }));
           }
         });
         return;
@@ -1249,9 +918,9 @@ TASK:\n${task}\n\nRESULT:\n${result.substring(0, 3000)}\n\nAnalyze for:\n1. Comp
             const buf = await fsp.readFile(targetPath);
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({ success: true, data: buf.toString('base64') }));
-          } catch (err: any) {
+          } catch (err: unknown) {
             res.writeHead(500, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: false, error: err.message }));
+            res.end(JSON.stringify({ success: false, error: errMsg(err) }));
           }
         });
         return;
@@ -1272,9 +941,9 @@ TASK:\n${task}\n\nRESULT:\n${result.substring(0, 3000)}\n\nAnalyze for:\n1. Comp
             await fsp.writeFile(targetPath, data, 'utf-8');
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({ success: true, data: true }));
-          } catch (err: any) {
+          } catch (err: unknown) {
             res.writeHead(500, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: false, error: err.message }));
+            res.end(JSON.stringify({ success: false, error: errMsg(err) }));
           }
         });
         return;
@@ -1308,9 +977,9 @@ TASK:\n${task}\n\nRESULT:\n${result.substring(0, 3000)}\n\nAnalyze for:\n1. Comp
                 isDirectory: stat.isDirectory(),
               }
             }));
-          } catch (err: any) {
+          } catch (err: unknown) {
             res.writeHead(500, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: false, error: err.message }));
+            res.end(JSON.stringify({ success: false, error: errMsg(err) }));
           }
         });
         return;
@@ -1337,9 +1006,9 @@ TASK:\n${task}\n\nRESULT:\n${result.substring(0, 3000)}\n\nAnalyze for:\n1. Comp
             }));
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({ success: true, data: items }));
-          } catch (err: any) {
+          } catch (err: unknown) {
             res.writeHead(500, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: false, error: err.message }));
+            res.end(JSON.stringify({ success: false, error: errMsg(err) }));
           }
         });
         return;
@@ -1369,9 +1038,9 @@ TASK:\n${task}\n\nRESULT:\n${result.substring(0, 3000)}\n\nAnalyze for:\n1. Comp
             }
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({ success: true, data: null }));
-          } catch (err: any) {
+          } catch (err: unknown) {
             res.writeHead(500, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: false, error: err.message }));
+            res.end(JSON.stringify({ success: false, error: errMsg(err) }));
           }
         });
         return;
@@ -1403,9 +1072,9 @@ TASK:\n${task}\n\nRESULT:\n${result.substring(0, 3000)}\n\nAnalyze for:\n1. Comp
             fs.renameSync(targetPath, newPath);
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({ success: true, data: { new_path: newPath } }));
-          } catch (err: any) {
+          } catch (err: unknown) {
             res.writeHead(500, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: false, error: err.message }));
+            res.end(JSON.stringify({ success: false, error: errMsg(err) }));
           }
         });
         return;
@@ -1421,9 +1090,9 @@ TASK:\n${task}\n\nRESULT:\n${result.substring(0, 3000)}\n\nAnalyze for:\n1. Comp
             const tmpPath = path.join(tmpDir, file_name || `tmp-${Date.now()}`);
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({ success: true, data: tmpPath }));
-          } catch (err: any) {
+          } catch (err: unknown) {
             res.writeHead(500, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: false, error: err.message }));
+            res.end(JSON.stringify({ success: false, error: errMsg(err) }));
           }
         });
         return;
@@ -1477,6 +1146,8 @@ TASK:\n${task}\n\nRESULT:\n${result.substring(0, 3000)}\n\nAnalyze for:\n1. Comp
       if (handleMiscStubs(req, res, pathname)) return;
       if (handleWebuiRoutes(req, res, pathname)) return;
 
+      if (handleEmployee1Routes(routeCtx, req, res, pathname)) return;
+
 // Channels stubs
 // Channels stubs
       if (await handleChannelRoute(req, res, pathname)) return;
@@ -1524,165 +1195,17 @@ TASK:\n${task}\n\nRESULT:\n${result.substring(0, 3000)}\n\nAnalyze for:\n1. Comp
     }
   });
 
-  // WebSocket server -- validates JWT token from query param or auth message
-  const wss = new WebSocketServer({ server, path: '/ws' });
-
-  // Bridge Pi SDK events to WebSocket clients as message.stream
-  // so the frontend conversation page can receive LLM responses.
-  // Routes by conversation_id: only clients subscribed to that conversation
-  // receive the event. If no conversation_id is set, broadcasts to all.
-  Employee1AgentService.wsBroadcast = (type: string, payload: unknown) => {
-    const msg = JSON.stringify({ name: type, data: payload });
-    const convId = (payload as Record<string, unknown>)?.conversation_id as string | undefined;
-    for (const client of wssClients) {
-      if (client.readyState === WebSocket.OPEN) {
-        if (convId) {
-          const state = wsStates.get(client);
-          if (state && state.subscribedConversations.size > 0 && !state.subscribedConversations.has(convId)) continue;
-        }
-        try { client.send(msg); } catch { /* ignore */ }
-      }
-    }
-  };
-  wss.on('connection', (ws, req) => {
-    // Extract JWT token from URL query parameter (sent by browser.ts)
-    const parsedUrl = req.url ? new URL(req.url, 'http://localhost') : null;
-    const queryToken = parsedUrl?.searchParams.get('token') || '';
-    let wsAuthenticated = false;
-
-    if (queryToken) {
-      wsAuthenticated = _userStore.authenticateAccessToken(queryToken) !== null;
-    }
-
-    // Attach auth info to the WebSocket instance
-    const wsExt = ws;
-    (wsExt).authenticated = wsAuthenticated;
-    (wsExt).authChecked = !!queryToken;
-
-    if (queryToken && !wsAuthenticated) {
-      // Token provided but invalid/expired -- send auth-expired and close
-      console.log('[Employee1Server] WebSocket rejected: invalid token');
-      try {
-        ws.send(JSON.stringify({ name: 'auth-expired', data: { reason: 'Invalid or expired token' } }));
-      } catch { /* WS closed — ignore send failure */ }
-      ws.close(WS_CLOSE_AUTH_FAILED, 'Invalid token');
-      return;
-    }
-
-    console.log('[Employee1Server] WebSocket client connected' + (wsAuthenticated ? ' (authenticated)' : ' (unauthenticated)'));
-    wssClients.add(ws);
-    // Per-connection state for prompt response correlation
-    wsStates.set(ws, { activePromptIds: [], subscribedConversations: new Set() });
-    ws.on('close', () => {
-      wssClients.delete(ws);
-      wsStates.delete(ws);
-      console.log('[Employee1Server] WebSocket client disconnected');
-    });
-
-    ws.on('message', (raw) => {
-      try {
-        const msg = JSON.parse(raw.toString());
-
-        // Handle auth message -- client sends JWT after connecting
-        if (msg.type === 'auth' && msg.token) {
-          const user = _userStore.authenticateAccessToken(msg.token);
-          (wsExt).authenticated = user !== null;
-          (wsExt).authChecked = true;
-          if (user) {
-            ws.send(JSON.stringify({ type: 'auth_ok', payload: { user: { id: user.id, username: user.username } } }));
-          } else {
-            ws.send(JSON.stringify({ name: 'auth-expired', data: { reason: 'Invalid token' } }));
-            ws.close(WS_CLOSE_AUTH_FAILED, 'Invalid token');
-          }
-          return;
-        }
-
-        if (msg.type === 'prompt' && msg.payload?.message) {
-          // Track prompt ID for response correlation
-          const promptId = msg.id || '0';
-          const conversationId = msg.payload.conversation_id || msg.payload.conversationId || promptId;
-          if (wsStates.has(ws)) {
-            const state = wsStates.get(ws)!;
-            state.activePromptIds.push(promptId);
-            state.subscribedConversations.add(conversationId);
-          }
-          // Auto-init session if needed, then process prompt
-          (async () => {
-            try {
-              const state = agentService.getState();
-              if (!state.model) {
-                // Guard: prevent concurrent initialization
-                if ((globalThis as any).__e1Initializing) {
-                  // Wait for the ongoing initialization to complete
-                  // Wrap in try-catch to handle rejection (don't hang forever)
-                  try { await (globalThis as any).__e1InitPromise; }
-                  catch { /* Previous init failed — fall through to retry */ }
-                }
-                // Re-check: if not initialized yet (or previous init failed),
-                // start a new initialization
-                const stateAfterWait = agentService.getState();
-                if (!stateAfterWait.model) {
-                  (globalThis as any).__e1Initializing = true;
-                  try {
-                    const initPromise = (async () => {
-                      const pool = await ProviderPool.getInstance();
-                      const model = pool.getCurrentModel();
-                      await agentService.initialize({ model });
-                    })();
-                    (globalThis as any).__e1InitPromise = initPromise;
-                    await initPromise;
-                  } finally {
-                    (globalThis as any).__e1Initializing = false;
-                    (globalThis as any).__e1InitPromise = undefined;
-                  }
-                }
-              }
-              // Send ack BEFORE processing
-              try { ws.send(JSON.stringify({ type: 'ack', id: promptId, payload: { status: 'processing' } })); } catch { /* WS closed */ }
-              // Process prompt
-              await agentService.prompt(msg.payload.message);
-            } catch (err) {
-              console.error('[Employee1Server] Prompt failed:', err);
-              try { ws.send(JSON.stringify({ type: 'error', id: promptId, payload: { error: (err as Error).message || 'Unknown error' } })); } catch { /* WS closed */ }
-            }
-          })()
-        } else if (msg.type === 'team' && msg.payload?.task) {
-          // Team task via WS
-          (async () => {
-            try {
-              const result = await agentService.executeTeamTask(msg.payload.task);
-              try { ws.send(JSON.stringify({ type: 'team_result', id: msg.id || '0', payload: { result } })); } catch { /* WS closed */ }
-            } catch (err: any) {
-              try { ws.send(JSON.stringify({ type: 'error', id: msg.id || '0', payload: { error: err.message } })); } catch { /* WS closed */ }
-            }
-          })()
-        } else if (msg.type === 'subscribe' && msg.payload?.conversation_id) {
-          if (wsStates.has(ws)) {
-            wsStates.get(ws)!.subscribedConversations.add(msg.payload.conversation_id);
-          }
-        } else if (msg.type === 'unsubscribe' && msg.payload?.conversation_id) {
-          if (wsStates.has(ws)) {
-            wsStates.get(ws)!.subscribedConversations.delete(msg.payload.conversation_id);
-          }
-        } else if (msg.type === 'ping') {
-          ws.send(JSON.stringify({ type: 'pong', id: msg.id || '0', payload: {} }))
-        }
-      } catch (err) {
-        console.warn('[Employee1Server] WS message parse error:', err instanceof SyntaxError ? 'Invalid JSON' : err);
-      }
-    })
-  });
-
+  const wss = setupWebSocketServer({ server, agentService, userStore: _userStore, wssClients, wsStates });
   return new Promise((resolve) => {
     server.listen(0, '127.0.0.1', () => {
       const addr = server.address();
       const port = typeof addr === 'object' && addr ? addr.port : 0;
-      (globalThis as any).__e1StartTime = Date.now();
-      (globalThis as any).__e1Port = port;
+      e1Global().__e1StartTime = Date.now();
+      e1Global().__e1Port = port;
       console.log(`[Employee1Server] HTTP+WebSocket server listening on port ${port}`);
       // Start built-in WeChat bridge (same design as DeepSeek-GUI)
       ensureWeixinBridge().catch((err: Error) =>
-        console.warn('[Employee1Server] WeChat bridge start failed:', err.message)
+        console.warn('[Employee1Server] WeChat bridge start failed:', errMsg(err))
       );
       // Set message handler — forward WeChat inbound messages to Pi SDK Agent
       setWechatMessageHandler(async (text: string, fromUserId: string) => {
