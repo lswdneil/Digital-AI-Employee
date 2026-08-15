@@ -245,7 +245,14 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
   const activeConversation = allConversations?.find((c) => c.id === conversationContext?.conversation_id);
   const lastTokenUsage = (
     activeConversation?.extra as
-      | { last_token_usage?: { total_tokens?: number; input_tokens?: number; output_tokens?: number } }
+      | {
+          last_token_usage?: {
+            total_tokens?: number;
+            input_tokens?: number;
+            output_tokens?: number;
+            cost?: unknown;
+          }
+        }
       | undefined
   )?.last_token_usage;
   const showStatsLine =
@@ -532,6 +539,7 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
                   totalTokens={lastTokenUsage.total_tokens ?? 0}
                   inputTokens={lastTokenUsage.input_tokens}
                   outputTokens={lastTokenUsage.output_tokens}
+                  cost={lastTokenUsage.cost}
                 />
               )}
               <div className='h-20px' />

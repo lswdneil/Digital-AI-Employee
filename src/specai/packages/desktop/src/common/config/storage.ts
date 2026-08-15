@@ -215,6 +215,7 @@ export interface TokenUsageData {
   total_tokens: number;
   input_tokens?: number;
   output_tokens?: number;
+  cost?: { input?: number; output?: number; cacheRead?: number; cacheWrite?: number } | number;
 }
 
 export type TChatConversation =

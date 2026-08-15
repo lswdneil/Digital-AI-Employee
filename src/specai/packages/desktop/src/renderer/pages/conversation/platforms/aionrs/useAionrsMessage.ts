@@ -18,6 +18,8 @@ import { processLocalCronResponse } from './localCronCommands';
 type TokenUsage = {
   input_tokens?: number;
   output_tokens?: number;
+  total_tokens?: number;
+  cost?: unknown;
 };
 
 export const useAionrsMessage = (
@@ -229,9 +231,10 @@ export const useAionrsMessage = (
               const inputTokens = usageData.input_tokens || 0;
               const outputTokens = usageData.output_tokens || 0;
               const newTokenUsage: TokenUsageData = {
-                total_tokens: inputTokens + outputTokens,
+                total_tokens: (usageData.total_tokens ?? inputTokens + outputTokens),
                 input_tokens: inputTokens,
                 output_tokens: outputTokens,
+                ...(usageData.cost !== undefined ? { cost: usageData.cost as TokenUsageData['cost'] } : {}),
               };
               setTokenUsage(newTokenUsage);
               void ipcBridge.conversation.update.invoke({

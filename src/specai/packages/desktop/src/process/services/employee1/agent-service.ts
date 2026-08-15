@@ -977,10 +977,19 @@ Complete this task and provide your result below.
             data = texts.map((t) => t.text as string).join('');
           }
           // 携带真实 token usage（对齐 aionrs 的 finish 行为，供 renderer 存 last_token_usage）
-          // Pi AssistantMessage.usage: { input_tokens, output_tokens, cache_*_input_tokens, ... }
+          // Pi 运行时 usage 形状为 camelCase: { input, output, cacheRead, cacheWrite, totalTokens, cost }
+          // 归一化为 renderer 期望的 snake_case（input_tokens/output_tokens/total_tokens）+ cost
           const usage = msg?.usage as Record<string, unknown> | undefined;
           if (usage && typeof usage === 'object') {
-            data = usage;
+            const u = usage as { input?: number; output?: number; totalTokens?: number; cost?: unknown };
+            const inputTokens = u.input ?? 0;
+            const outputTokens = u.output ?? 0;
+            data = {
+              input_tokens: inputTokens,
+              output_tokens: outputTokens,
+              total_tokens: u.totalTokens ?? inputTokens + outputTokens,
+              ...(u.cost !== undefined ? { cost: u.cost } : {}),
+            };
           }
         } else if (evtType === 'error') {
           frontendType = 'error';
