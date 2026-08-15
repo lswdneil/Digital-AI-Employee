@@ -49,15 +49,16 @@ const DetailsPanel: React.FC = () => {
   const children = rootDir?.children ?? [];
 
   if (collapsed) {
+    // 展开按钮与折叠按钮完全一致（同尺寸/呼吸/位置，仅箭头镜像），无文字
     return (
       <button
         type='button'
-        className={styles.expandBtn}
+        className={classNames(styles.toggle, styles.expandToggle)}
         onClick={() => setCollapsed(false)}
         title='展开上下文详情'
         aria-label='展开上下文详情'
       >
-        <span className={styles.chevron}>«</span> 上下文详情
+        «
       </button>
     );
   }
