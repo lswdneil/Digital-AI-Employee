@@ -30,7 +30,8 @@ const DetailsPanel: React.FC = () => {
   const { id: conversationId } = useParams<{ id: string }>();
   const { conversations } = useConversationHistoryContext();
   const conversation = conversations?.find((c) => c.id === conversationId);
-  const workspace = conversation?.workspace || '';
+  // workspace 仅在 TChatConversation 联合类型的部分变体上声明，运行时总存在
+  const workspace = (conversation as { workspace?: string } | undefined)?.workspace || '';
 
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -52,7 +53,7 @@ const DetailsPanel: React.FC = () => {
   // 工作区根目录文件（真实数据）
   const { data: rootEntries, isLoading: filesLoading } = useSWR(
     conversationId && workspace ? ['workspace-root', conversationId, workspace] : null,
-    () => ipcBridge.workspace.getWorkspace.invoke({ conversation_id: conversationId!, workspace, path: '' }),
+    () => ipcBridge.conversation.getWorkspace.invoke({ conversation_id: conversationId!, workspace, path: '' }),
     { revalidateOnFocus: false }
   );
   const rootDir: IDirOrFile | undefined = rootEntries?.[0];
