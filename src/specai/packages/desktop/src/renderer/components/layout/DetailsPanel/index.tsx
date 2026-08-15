@@ -2,8 +2,8 @@
  * DetailsPanel — 右侧上下文详情栏。
  *
  * 交互（mockup 已确认）：左缘「»」手柄折叠；折叠后中栏右侧浮出「« 上下文详情」胶囊。
- * 数据：工作区文件树接真实数据（ipcBridge.workspace.getWorkspace）；
- *       上下文用量/Agent 计划 待数据源（token 统计、plan 消息）。
+ * 数据：工作区文件树（ipcBridge.workspace.getWorkspace）、Agent 计划（后端 plan 消息）；
+ *       上下文用量 待 token 数据源。
  */
 import classNames from 'classnames';
 import React, { useEffect, useState } from 'react';
@@ -15,6 +15,16 @@ import type { IDirOrFile } from '@/common/adapter/ipcBridge';
 import styles from './DetailsPanel.module.css';
 
 const STORAGE_KEY = 'ui.detailsPanelCollapsed';
+
+/** plan 消息条目（对齐 MessagePlan 的数据形状） */
+interface PlanEntry {
+  status?: string;
+  content?: string;
+}
+interface PlanMessage {
+  type: string;
+  content?: { entries?: PlanEntry[] };
+}
 
 const DetailsPanel: React.FC = () => {
   const { id: conversationId } = useParams<{ id: string }>();
@@ -47,6 +57,22 @@ const DetailsPanel: React.FC = () => {
   );
   const rootDir: IDirOrFile | undefined = rootEntries?.[0];
   const children = rootDir?.children ?? [];
+
+  // Agent 计划（真实数据：拉取会话消息，过滤 plan 类型）
+  const { data: planEntries, isLoading: planLoading } = useSWR<PlanEntry[] | null>(
+    conversationId ? ['conversation-plan', conversationId] : null,
+    async () => {
+      const port = (window as unknown as { __backendPort?: number }).__backendPort;
+      if (!port) return null;
+      const res = await fetch(`http://127.0.0.1:${port}/api/conversations/${conversationId}/messages`);
+      if (!res.ok) return null;
+      const json = (await res.json()) as { data?: { items?: PlanMessage[] } };
+      const items = json.data?.items ?? [];
+      const plan = items.find((m) => m.type === 'plan');
+      return plan?.content?.entries ?? null;
+    },
+    { revalidateOnFocus: false }
+  );
 
   if (collapsed) {
     // 展开手柄：常显冰蓝呼吸灯，鼠标靠近弹出（与折叠手柄完全一致的样式，仅镜像）
@@ -108,7 +134,23 @@ const DetailsPanel: React.FC = () => {
       </div>
       <div className={styles.section}>
         <h4>Agent 计划</h4>
-        <div className={styles.placeholder}>任务计划 · 待数据源</div>
+        {planLoading ? (
+          <div className={styles.placeholder}>加载中…</div>
+        ) : !planEntries || planEntries.length === 0 ? (
+          <div className={styles.placeholder}>暂无计划</div>
+        ) : (
+          <div className={styles.planList}>
+            {planEntries.map((entry, index) => {
+              const done = entry.status === 'completed';
+              return (
+                <div key={`${index}-${entry.content?.slice(0, 8)}`} className={styles.planItem}>
+                  <span className={done ? styles.planDone : styles.planPending}>{done ? '✓' : '○'}</span>
+                  <span className={done ? styles.planTextDone : styles.planText}>{entry.content}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </aside>
   );

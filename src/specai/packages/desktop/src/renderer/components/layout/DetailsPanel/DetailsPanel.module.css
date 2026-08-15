@@ -153,3 +153,37 @@
   background: color-mix(in srgb, var(--info) 12%, transparent);
   color: var(--info);
 }
+
+/* Agent 计划列表 */
+.planList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.planItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  min-width: 0;
+}
+.planPending {
+  flex: 0 0 auto;
+  color: var(--text-2);
+  font-size: 11px;
+}
+.planDone {
+  flex: 0 0 auto;
+  color: var(--success);
+  font-size: 11px;
+}
+.planText {
+  color: var(--text-1);
+  overflow-wrap: anywhere;
+}
+.planTextDone {
+  color: var(--text-2);
+  text-decoration: line-through;
+  overflow-wrap: anywhere;
+}
