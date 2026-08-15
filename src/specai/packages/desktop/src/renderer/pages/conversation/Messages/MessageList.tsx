@@ -36,6 +36,8 @@ import MessageSkillSuggest from './components/MessageSkillSuggest';
 import MessageText from './components/MessageText';
 import MessageThinking from './components/MessageThinking';
 import MessageTimeSeparator from './components/MessageTimeSeparator';
+import MessageStatsLine from './components/MessageStatsLine';
+import { useConversationHistoryContext } from '@/renderer/hooks/context/ConversationHistoryContext';
 import type { WriteFileResult } from './types';
 import { useAutoScroll } from './useAutoScroll';
 import { useAutoPreviewOfficeFiles } from '@/renderer/hooks/file/useAutoPreviewOfficeFiles';
@@ -239,6 +241,15 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
   const isMessageListLoading = useMessageListLoading();
   const artifacts = useConversationArtifacts();
   const conversationContext = useConversationContextSafe();
+  const { conversations: allConversations } = useConversationHistoryContext();
+  const activeConversation = allConversations?.find((c) => c.id === conversationContext?.conversation_id);
+  const lastTokenUsage = (
+    activeConversation?.extra as
+      | { last_token_usage?: { total_tokens?: number; input_tokens?: number; output_tokens?: number } }
+      | undefined
+  )?.last_token_usage;
+  const showStatsLine =
+    !!lastTokenUsage && typeof lastTokenUsage.total_tokens === 'number' && lastTokenUsage.total_tokens > 0;
   useAutoPreviewOfficeFiles(conversationContext);
   const { t } = useTranslation();
   const location = useLocation();
@@ -516,6 +527,13 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
                   </React.Fragment>
                 );
               })}
+              {showStatsLine && lastTokenUsage && (
+                <MessageStatsLine
+                  totalTokens={lastTokenUsage.total_tokens ?? 0}
+                  inputTokens={lastTokenUsage.input_tokens}
+                  outputTokens={lastTokenUsage.output_tokens}
+                />
+              )}
               <div className='h-20px' />
             </div>
           </div>

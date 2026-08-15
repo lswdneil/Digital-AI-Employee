@@ -213,6 +213,8 @@ interface IChatConversation<T, Extra> {
 // Token 使用统计数据类型
 export interface TokenUsageData {
   total_tokens: number;
+  input_tokens?: number;
+  output_tokens?: number;
 }
 
 export type TChatConversation =

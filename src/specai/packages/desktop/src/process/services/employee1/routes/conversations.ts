@@ -296,7 +296,15 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
                           if (now - t > BROADCAST_DEDUP_TTL_MS) _recentlyBroadcasted.delete(k);
                         }
                       }
-                      conv.messages.push({ id: generateId(), role: 'assistant', content: text, created_at: Date.now() });
+                      // 附上真实 token usage（Pi AssistantMessage.usage），供逐条消息统计
+                      const usage = (m as { usage?: Record<string, unknown> }).usage;
+                      conv.messages.push({
+                        id: generateId(),
+                        role: 'assistant',
+                        content: text,
+                        created_at: Date.now(),
+                        ...(usage && typeof usage === 'object' ? { usage } : {}),
+                      });
                       ctx.saveConversations();
                       if (Employee1AgentService.wsBroadcast) {
                         Employee1AgentService.wsBroadcast('message.stream', {

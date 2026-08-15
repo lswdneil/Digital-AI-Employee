@@ -1,0 +1,19 @@
+/* MessageStatsLine — D+B 统计行 */
+.stats {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+  font-size: 11px;
+  color: var(--text-2);
+  margin: 6px 0 2px;
+  padding-left: 42px;
+}
+.stats b {
+  color: var(--info);
+  font-weight: 600;
+}
+.label {
+  margin-left: auto;
+  color: var(--text-2);
+}

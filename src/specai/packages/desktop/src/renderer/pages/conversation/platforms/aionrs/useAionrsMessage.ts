@@ -223,11 +223,15 @@ export const useAionrsMessage = (
           break;
         case 'finish':
           {
-            // aionrs stream_end carries usage in data field
+            // aionrs stream_end / employee1 finish carries usage in data field
             const usageData = message.data as TokenUsage | undefined;
             if (usageData && typeof usageData === 'object' && 'input_tokens' in usageData) {
+              const inputTokens = usageData.input_tokens || 0;
+              const outputTokens = usageData.output_tokens || 0;
               const newTokenUsage: TokenUsageData = {
-                total_tokens: (usageData.input_tokens || 0) + (usageData.output_tokens || 0),
+                total_tokens: inputTokens + outputTokens,
+                input_tokens: inputTokens,
+                output_tokens: outputTokens,
               };
               setTokenUsage(newTokenUsage);
               void ipcBridge.conversation.update.invoke({
