@@ -57,7 +57,7 @@
 .siderToggle {
   position: absolute;
   right: -1px;
-  top: 96px;
+  bottom: 76px;
   z-index: 6;
   width: 20px;
   height: 60px;

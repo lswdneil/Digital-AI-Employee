@@ -16,7 +16,7 @@
 .toggle {
   position: absolute;
   left: -1px;
-  top: 96px;
+  bottom: 16px;
   z-index: 6;
   width: 20px;
   height: 60px;
