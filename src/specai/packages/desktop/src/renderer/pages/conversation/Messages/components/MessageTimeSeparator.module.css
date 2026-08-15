@@ -1,0 +1,20 @@
+/* MessageTimeSeparator — D+B 时间轴分隔线 */
+.separator {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 6px;
+  user-select: none;
+}
+.line {
+  flex: 1;
+  height: 1px;
+  background: var(--border-base);
+}
+.text {
+  font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+  font-size: 10.5px;
+  color: var(--text-2);
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}

@@ -35,6 +35,7 @@ import MessageCronTrigger from './components/MessageCronTrigger';
 import MessageSkillSuggest from './components/MessageSkillSuggest';
 import MessageText from './components/MessageText';
 import MessageThinking from './components/MessageThinking';
+import MessageTimeSeparator from './components/MessageTimeSeparator';
 import type { WriteFileResult } from './types';
 import { useAutoScroll } from './useAutoScroll';
 import { useAutoPreviewOfficeFiles } from '@/renderer/hooks/file/useAutoPreviewOfficeFiles';
@@ -57,6 +58,9 @@ type ConversationLocationState = {
   targetMessageId?: string;
   fromConversationSearch?: boolean;
 };
+
+// 时间轴分隔线阈值：相邻消息间隔超过该值则插入时间分隔线
+const TIME_SEPARATOR_GAP_MS = 10 * 60 * 1000;
 
 const getProcessedItemSourceMessageIds = (item: IProcessedItem): string[] => {
   if ('type' in item && item.type === 'artifact') {
@@ -500,9 +504,18 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
           >
             <div ref={handleContentRef} data-testid='message-list-content' style={{ overflowAnchor: 'none' }}>
               <div className='h-10px' />
-              {processedList.map((item, index) => (
-                <React.Fragment key={getProcessedItemAnchorId(item) || index}>{renderItem(index, item)}</React.Fragment>
-              ))}
+              {processedList.map((item, index) => {
+                const prev = index > 0 ? processedList[index - 1] : undefined;
+                const showSeparator =
+                  prev !== undefined &&
+                  getProcessedItemCreatedAt(item) - getProcessedItemCreatedAt(prev) > TIME_SEPARATOR_GAP_MS;
+                return (
+                  <React.Fragment key={getProcessedItemAnchorId(item) || index}>
+                    {showSeparator && <MessageTimeSeparator timestamp={getProcessedItemCreatedAt(item)} />}
+                    {renderItem(index, item)}
+                  </React.Fragment>
+                );
+              })}
               <div className='h-20px' />
             </div>
           </div>
