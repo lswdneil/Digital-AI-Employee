@@ -52,7 +52,8 @@
   padding-right: 18px;
 }
 
-/* 左栏边缘折叠手柄（mockup 对齐）— 展开态「«」折叠，折叠态「»」展开 */
+/* 左栏边缘折叠手柄（mockup 对齐）— 展开态「«」折叠，折叠态「»」展开。
+   毛玻璃：半透明底 + 背景模糊 + 细描边，与对话框底色拉开层次 */
 .siderToggle {
   position: absolute;
   right: -1px;
@@ -60,8 +61,10 @@
   z-index: 6;
   width: 20px;
   height: 38px;
-  background: var(--bg-2);
-  border: 1px solid var(--border-base);
+  background: color-mix(in srgb, var(--bg-1) 55%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid color-mix(in srgb, var(--border-base) 85%, transparent);
   border-right: 0;
   border-radius: 6px 0 0 6px;
   color: var(--text-2);
@@ -71,6 +74,7 @@
   align-items: center;
   justify-content: center;
   font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
   transition:
     color 0.15s,
     background 0.15s,
@@ -78,6 +82,6 @@
 }
 .siderToggle:hover {
   color: var(--primary);
-  background: var(--bg-3);
-  border-color: var(--border-base);
+  background: color-mix(in srgb, var(--bg-1) 75%, transparent);
+  border-color: var(--primary);
 }

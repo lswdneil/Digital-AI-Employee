@@ -157,8 +157,10 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
   };
 
   return (
-    <div className='size-full flex flex-col relative'>
-      {/* 边缘折叠手柄（mockup 对齐；移动端抽屉不显示） */}
+    <div className='size-full flex flex-col'>
+      {/* 边缘折叠手柄（mockup 对齐；移动端抽屉不显示）。
+          不设 relative：按钮绝对定位锚定到 .arco-layout-sider（position:relative），
+          与右侧详情栏手柄保持同一垂直位置（不受 logo 头偏移影响）。 */}
       {!isMobile && (
         <button
           type='button'
