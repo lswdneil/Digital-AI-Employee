@@ -42,6 +42,11 @@
   --color-text-1: #14161a;
   --text-secondary: #474d56;
   --text-disabled: #8b919b;
+  /* 别名（设计语言层，供组件 CSS 使用；= --text-primary / --text-secondary） */
+  --text-1: #14161a;
+  --text-2: #474d56;
+  /* 背景别名（= --bg-base） */
+  --bg-0: #f7f8fa;
 
   /* Semantic Colors - Light Mode */
   --primary: #a8432e; /* 品牌红褐（主行动） */
@@ -114,6 +119,11 @@
   --color-text-1: #e8eaee;
   --text-secondary: #a6acb6;
   --text-disabled: #6c727c;
+  /* 别名（= --text-primary / --text-secondary） */
+  --text-1: #e8eaee;
+  --text-2: #a6acb6;
+  /* 背景别名（= --bg-base） */
+  --bg-0: #101216;
 
   /* Semantic Colors - Dark Mode */
   --primary: #c25b43;
