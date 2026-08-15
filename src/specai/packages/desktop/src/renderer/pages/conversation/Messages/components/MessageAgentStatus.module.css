@@ -1,0 +1,60 @@
+/* MessageAgentStatus — D+B 状态横幅 */
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-size: 12.5px;
+}
+.banner.bgProcessing {
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+.banner.bgSuccess {
+  background: color-mix(in srgb, var(--success) 10%, transparent);
+}
+.banner.bgError {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: 0 0 8px;
+  background: var(--primary);
+}
+.dot.dotProcessing {
+  animation: dsh-pulse 1.6s infinite;
+}
+.dot.dotSuccess {
+  background: var(--success);
+}
+.dot.dotError {
+  background: var(--danger);
+}
+@keyframes dsh-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 35%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.name {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.statusText {
+  font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+.spacer {
+  flex: 1;
+}

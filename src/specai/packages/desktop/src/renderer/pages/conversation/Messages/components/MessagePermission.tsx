@@ -6,9 +6,10 @@
 
 import type { IMessagePermission } from '@/common/chat/chatLib';
 import { ipcBridge } from '@/common';
-import { Button, Card, Radio, Typography } from '@arco-design/web-react';
+import { Button, Radio, Typography } from '@arco-design/web-react';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import styles from './MessagePermission.module.css';
 
 const { Text } = Typography;
 
@@ -19,7 +20,7 @@ interface MessagePermissionProps {
 const actionIcons: Record<string, string> = {
   exec: '⚡',
   edit: '✏️',
-  info: '📖',
+  info: '📋',
   mcp: '🔌',
 };
 
@@ -31,7 +32,7 @@ const MessagePermission: React.FC<MessagePermissionProps> = React.memo(({ messag
   const [isResponding, setIsResponding] = useState(false);
   const [hasResponded, setHasResponded] = useState(false);
 
-  const icon = actionIcons[action || ''] || '🔐';
+  const icon = actionIcons[action || ''] || '🔔';
   const displayTitle = title || description || t('messages.permissionRequest');
 
   const handleConfirm = async () => {
@@ -56,43 +57,41 @@ const MessagePermission: React.FC<MessagePermissionProps> = React.memo(({ messag
   };
 
   return (
-    <Card className='mb-4' bordered={false} style={{ background: 'var(--bg-1)' }} data-testid='message-permission-card'>
-      <div className='space-y-4'>
-        <div className='flex items-center space-x-2'>
-          <span className='text-2xl'>{icon}</span>
-          <Text className='block'>{displayTitle}</Text>
-        </div>
+    <div className={styles.panel} data-testid='message-permission-card'>
+      <div className={styles.head}>
+        <span className={styles.headIcon}>{icon}</span>
+        <span>{displayTitle}</span>
+      </div>
+      <div className={styles.body}>
         {command_type && (
           <div>
-            <Text className='text-xs text-t-secondary mb-1'>{t('messages.command')}</Text>
-            <code className='text-xs bg-1 p-2 rounded block text-t-primary break-all'>{command_type}</code>
+            <div className={styles.commandLabel}>{t('messages.command')}</div>
+            <div className={styles.command}>{command_type}</div>
           </div>
         )}
-        {description && description !== displayTitle && (
-          <div>
-            <Text className='text-xs text-t-secondary'>{description}</Text>
-          </div>
-        )}
+        {description && description !== displayTitle && <div className={styles.description}>{description}</div>}
         {!hasResponded && (
           <>
-            <div className='mt-10px'>{t('messages.chooseAction')}</div>
-            <Radio.Group direction='vertical' size='mini' value={selected} onChange={setSelected}>
-              {options.length > 0 ? (
-                options.map((option, index) => (
-                  <div
-                    key={String(option.value) || `option_${index}`}
-                    data-testid={`message-permission-option-${String(option.value) || `option_${index}`}`}
-                  >
-                    <Radio value={String(option.value)}>
-                      {t(option.label, { ...option.params, defaultValue: option.label })}
-                    </Radio>
-                  </div>
-                ))
-              ) : (
-                <Text type='secondary'>{t('messages.noOptionsAvailable')}</Text>
-              )}
-            </Radio.Group>
-            <div className='flex justify-start pl-20px'>
+            <div className={styles.actions}>
+              <div className={styles.commandLabel}>{t('messages.chooseAction')}</div>
+              <Radio.Group direction='vertical' size='mini' value={selected} onChange={setSelected}>
+                {options.length > 0 ? (
+                  options.map((option, index) => (
+                    <div
+                      key={String(option.value) || `option_${index}`}
+                      data-testid={`message-permission-option-${String(option.value) || `option_${index}`}`}
+                    >
+                      <Radio value={String(option.value)}>
+                        {t(option.label, { ...option.params, defaultValue: option.label })}
+                      </Radio>
+                    </div>
+                  ))
+                ) : (
+                  <Text type='secondary'>{t('messages.noOptionsAvailable')}</Text>
+                )}
+              </Radio.Group>
+            </div>
+            <div>
               <Button
                 type='primary'
                 size='mini'
@@ -105,18 +104,9 @@ const MessagePermission: React.FC<MessagePermissionProps> = React.memo(({ messag
             </div>
           </>
         )}
-        {hasResponded && (
-          <div
-            className='mt-10px p-2 rounded-md border'
-            style={{ backgroundColor: 'var(--color-success-light-1)', borderColor: 'rgb(var(--success-3))' }}
-          >
-            <Text className='text-sm' style={{ color: 'rgb(var(--success-6))' }}>
-              ✓ {t('messages.responseSentSuccessfully')}
-            </Text>
-          </div>
-        )}
+        {hasResponded && <div className={styles.responded}>✓ {t('messages.responseSentSuccessfully')}</div>}
       </div>
-    </Card>
+    </div>
   );
 });
 

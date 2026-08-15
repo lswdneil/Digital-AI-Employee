@@ -5,11 +5,13 @@
  */
 
 import type { IMessageAgentStatus } from '@/common/chat/chatLib';
-import { Badge, Typography } from '@arco-design/web-react';
+import { Typography } from '@arco-design/web-react';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import FeedbackButton from '@/renderer/components/base/FeedbackButton';
 import { useConversationAgents } from '@/renderer/pages/conversation/hooks/useConversationAgents';
+import classNames from 'classnames';
+import styles from './MessageAgentStatus.module.css';
 
 const { Text } = Typography;
 
@@ -18,7 +20,8 @@ interface MessageAgentStatusProps {
 }
 
 /**
- * Unified agent status message component for all ACP-based agents (Claude, Qwen, Codex, etc.)
+ * D+B 状态横幅 — 统一 agent 状态消息组件（ACP 系 agent：Claude/Qwen/Codex 等）。
+ * 视觉：语义 token 底色 + 状态点（processing 呼吸动画）+ 等宽状态文案。
  */
 const MessageAgentStatus: React.FC<MessageAgentStatusProps> = ({ message }) => {
   const { t } = useTranslation();
@@ -34,49 +37,44 @@ const MessageAgentStatus: React.FC<MessageAgentStatusProps> = ({ message }) => {
   // Hide disconnected status from historical messages (no longer emitted but may exist in DB)
   if ((status as string) === 'disconnected') return null;
 
-  const getStatusBadge = () => {
+  const isError = status === 'error';
+  const isSuccess = status === 'connected' || status === 'authenticated' || status === 'session_active';
+  const isProcessing = status === 'connecting' || status === 'session_active';
+
+  const getStatusText = () => {
     switch (status) {
       case 'connecting':
-        return <Badge status='processing' text={t('acp.status.connecting', { agent: display_name })} />;
+        return t('acp.status.connecting', { agent: display_name });
       case 'connected':
-        return <Badge status='success' text={t('acp.status.connected', { agent: display_name })} />;
+        return t('acp.status.connected', { agent: display_name });
       case 'authenticated':
-        return <Badge status='success' text={t('acp.status.authenticated', { agent: display_name })} />;
+        return t('acp.status.authenticated', { agent: display_name });
       case 'session_active':
-        return <Badge status='success' text={t('acp.status.session_active', { agent: display_name })} />;
+        return t('acp.status.session_active', { agent: display_name });
       case 'error':
-        return <Badge status='error' text={t('acp.status.error')} />;
+        return t('acp.status.error');
       default:
-        return <Badge status='default' text={t('acp.status.unknown')} />;
+        return t('acp.status.unknown');
     }
   };
 
-  const isError = status === 'error';
-  const isSuccess = status === 'connected' || status === 'authenticated' || status === 'session_active';
-
   return (
     <div
-      className='agent-status-message flex items-center gap-3 p-3 rounded-lg border'
-      style={{
-        backgroundColor: isError
-          ? 'var(--color-danger-light-1)'
-          : isSuccess
-            ? 'var(--color-success-light-1)'
-            : 'var(--color-primary-light-1)',
-        borderColor: isError ? 'rgb(var(--danger-3))' : isSuccess ? 'rgb(var(--success-3))' : 'rgb(var(--primary-3))',
-        color: isError ? 'rgb(var(--danger-6))' : isSuccess ? 'rgb(var(--success-6))' : 'rgb(var(--primary-6))',
-      }}
+      className={classNames(
+        styles.banner,
+        isError ? styles.bgError : isSuccess ? styles.bgSuccess : styles.bgProcessing
+      )}
     >
-      <div className='flex items-center gap-2'>
-        <Text style={{ fontWeight: 'bold' }} className='capitalize'>
-          {display_name}
-        </Text>
-      </div>
-
-      <div className='flex-1 flex items-center gap-6px'>
-        {getStatusBadge()}
-        {isError && <FeedbackButton module='conversation-session' />}
-      </div>
+      <span
+        className={classNames(
+          styles.dot,
+          isError ? styles.dotError : isSuccess ? styles.dotSuccess : styles.dotProcessing
+        )}
+      />
+      <Text className={styles.name}>{display_name}</Text>
+      <span className={styles.statusText}>{getStatusText()}</span>
+      <div className={styles.spacer} />
+      {isError && <FeedbackButton module='conversation-session' />}
     </div>
   );
 };
