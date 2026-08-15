@@ -4,8 +4,8 @@
 .send-button-custom:disabled,
 .send-button-custom.arco-btn:disabled,
 .send-button-custom.arco-btn-primary:disabled {
-  background-color: #d3d4d9 !important;
-  border-color: #d3d4d9 !important;
+  background-color: var(--bg-4) !important;
+  border-color: var(--bg-4) !important;
   opacity: 1 !important;
 }
 
@@ -93,7 +93,7 @@
 
 /* Input placeholder color */
 ::placeholder {
-  color: #a1a2aa !important;
+  color: var(--text-2) !important;
 }
 
 /* Sendbox tools buttons - prevent layout jitter from theme hover transforms (#1075) */
@@ -399,8 +399,8 @@
 }
 
 .sendbox-highlight-textarea::placeholder {
-  color: #a1a2aa !important;
-  -webkit-text-fill-color: #a1a2aa !important;
+  color: var(--text-2) !important;
+  -webkit-text-fill-color: var(--text-2) !important;
 }
 
 /* Mobile compact: `+` launcher button replaces inline tools when the
