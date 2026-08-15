@@ -48,6 +48,7 @@ import { AuthProvider } from './hooks/context/AuthContext';
 import { FeedbackProvider, useFeedback } from './hooks/context/FeedbackContext';
 import { ThemeProvider } from './hooks/context/ThemeContext';
 import { PreviewProvider } from './pages/conversation/Preview/context/PreviewContext';
+import useTheme from './hooks/system/useTheme';
 
 // Arco Design
 import { Button, ConfigProvider, Result, Space, Typography } from '@arco-design/web-react';
@@ -139,8 +140,11 @@ const Config: React.FC<PropsWithChildren> = ({ children }) => {
     i18n: { language },
   } = useTranslation();
   const arcoLocale = arcoLocales[language] ?? enUS;
+  // D+B 品牌色：主色与 CSS 变量 --primary 保持一致，并随明暗主题切换
+  const [theme] = useTheme();
+  const primaryColor = theme === 'dark' ? '#C25B43' : '#A8432E';
 
-  return React.createElement(ConfigProvider, { theme: { primaryColor: '#4E5969' }, locale: arcoLocale }, children);
+  return React.createElement(ConfigProvider, { theme: { primaryColor }, locale: arcoLocale }, children);
 };
 
 const Main = () => {
