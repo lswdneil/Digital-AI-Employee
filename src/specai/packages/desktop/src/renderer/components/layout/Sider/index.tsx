@@ -10,6 +10,7 @@ import { useThemeContext } from '@renderer/hooks/context/ThemeContext';
 import { useAllCronJobs } from '@renderer/pages/cron/useCronJobs';
 import { useTeamCreatedRedirect } from '@renderer/pages/team/hooks/useTeamCreatedRedirect';
 import { SiderToolbar, SiderSearchEntry, SiderScheduledEntry } from './SiderNav';
+import TaskCenterSiderEntry from './SiderNav/TaskCenterSiderEntry';
 import SiderFooter from './SiderFooter';
 import CronJobSiderSection from './CronJobSiderSection';
 import TeamSiderSection from './TeamSiderSection';
@@ -188,6 +189,20 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
               collapsed={collapsed}
               siderTooltipProps={siderTooltipProps}
               onClick={handleScheduledClick}
+            />
+            {/* 任务中心入口 */}
+            <TaskCenterSiderEntry
+              isMobile={isMobile}
+              isActive={pathname === '/tasks'}
+              collapsed={collapsed}
+              siderTooltipProps={siderTooltipProps}
+              onClick={() => {
+                cleanupSiderTooltips();
+                blurActiveElement();
+                closePreview();
+                Promise.resolve(navigate('/tasks')).catch(console.error);
+                if (onSessionClick) onSessionClick();
+              }}
             />
             {/* Divider between fixed top nav and scrollable content area */}
             <div

@@ -22,6 +22,7 @@ const LoginPage = React.lazy(() => import('@renderer/pages/login'));
 const ComponentsShowcase = React.lazy(() => import('@renderer/pages/TestShowcase'));
 const ScheduledTasksPage = React.lazy(() => import('@renderer/pages/cron/ScheduledTasksPage'));
 const TaskDetailPage = React.lazy(() => import('@renderer/pages/cron/ScheduledTasksPage/TaskDetailPage'));
+const TasksPage = React.lazy(() => import('@renderer/pages/tasks'));
 const TeamIndex = React.lazy(() => import('@renderer/pages/team'));
 const ChannelsPage = React.lazy(() => import('@renderer/pages/channels'));
 
@@ -81,6 +82,7 @@ const PanelRoute: React.FC<{ layout: React.ReactElement }> = ({ layout }) => {
           <Route path='/test/components' element={withRouteFallback(ComponentsShowcase)} />
           <Route path='/scheduled' element={withRouteFallback(ScheduledTasksPage)} />
           <Route path='/scheduled/:job_id' element={withRouteFallback(TaskDetailPage)} />
+          <Route path='/tasks' element={withRouteFallback(TasksPage)} />
           <Route path='/channels' element={withRouteFallback(ChannelsPage)} />
           <Route path='/channels/:platformId' element={withRouteFallback(ChannelsPage)} />
           <Route path='/email/:tab' element={React.createElement(EmailPage)} />
