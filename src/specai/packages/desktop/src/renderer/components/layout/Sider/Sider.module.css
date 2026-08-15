@@ -52,43 +52,70 @@
   padding-right: 18px;
 }
 
-/* 左栏边缘折叠手柄 — 展开态「«」折叠，折叠态「»」展开。
-   毛玻璃 + 主题红呼吸灯（暗色下对比明显） */
-.siderToggle {
+/* 左栏边缘折叠手柄 — 常显主题红呼吸灯，鼠标靠近热区弹出按钮 */
+.toggleZone {
   position: absolute;
   right: -1px;
   bottom: 76px;
   z-index: 6;
+  width: 26px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.breathDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+  animation: sider-breathe-red 2.2s ease-in-out infinite;
+  transition: opacity 0.2s;
+}
+.siderToggle {
+  position: absolute;
+  right: 0;
   width: 20px;
   height: 60px;
-  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px 0 0 8px;
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
   border-right: 0;
-  border-radius: 8px 0 0 8px;
   color: var(--danger);
   font-size: 11px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
-  animation: sider-breathe-red 2.2s ease-in-out infinite;
-  transition: color 0.15s;
+  opacity: 0;
+  transform: translateX(10px);
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
 }
-.siderToggle:hover {
-  color: #fff;
-  background: color-mix(in srgb, var(--danger) 26%, transparent);
+.toggleZone:hover .siderToggle,
+.toggleZone:focus-within .siderToggle {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+.toggleZone:hover .breathDot,
+.toggleZone:focus-within .breathDot {
+  opacity: 0;
+}
+.toggleZone:hover .siderToggle {
+  background: color-mix(in srgb, var(--danger) 24%, transparent);
 }
 @keyframes sider-breathe-red {
   0%,
   100% {
-    box-shadow: 0 0 4px 0 color-mix(in srgb, var(--danger) 35%, transparent);
-    background: color-mix(in srgb, var(--danger) 12%, transparent);
+    box-shadow: 0 0 4px 0 color-mix(in srgb, var(--danger) 45%, transparent);
   }
   50% {
-    box-shadow: 0 0 14px 3px color-mix(in srgb, var(--danger) 60%, transparent);
-    background: color-mix(in srgb, var(--danger) 22%, transparent);
+    box-shadow: 0 0 12px 3px color-mix(in srgb, var(--danger) 75%, transparent);
   }
 }

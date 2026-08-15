@@ -158,19 +158,20 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
 
   return (
     <div className='size-full flex flex-col'>
-      {/* 边缘折叠手柄（mockup 对齐；移动端抽屉不显示）。
-          不设 relative：按钮绝对定位锚定到 .arco-layout-sider（position:relative），
-          与右侧详情栏手柄保持同一垂直位置（不受 logo 头偏移影响）。 */}
+      {/* 边缘折叠手柄：常显呼吸灯，鼠标靠近热区弹出按钮（mockup 对齐；移动端抽屉不显示） */}
       {!isMobile && (
-        <button
-          type='button'
-          className={siderStyles.siderToggle}
-          onClick={() => layout?.setSiderCollapsed?.(!collapsed)}
+        <div
+          className={siderStyles.toggleZone}
+          role='button'
           title={collapsed ? '展开会话栏' : '折叠会话栏'}
           aria-label={collapsed ? '展开会话栏' : '折叠会话栏'}
+          onClick={() => layout?.setSiderCollapsed?.(!collapsed)}
         >
-          {collapsed ? '»' : '«'}
-        </button>
+          <span className={siderStyles.breathDot} aria-hidden='true' />
+          <span className={siderStyles.siderToggle} aria-hidden='true'>
+            {collapsed ? '»' : '«'}
+          </span>
+        </div>
       )}
       {/* Main content area */}
       <div className='flex-1 min-h-0 overflow-hidden'>

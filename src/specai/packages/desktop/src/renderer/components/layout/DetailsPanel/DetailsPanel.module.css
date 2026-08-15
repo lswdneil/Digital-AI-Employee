@@ -12,43 +12,85 @@
   scrollbar-gutter: stable;
 }
 
-/* 左缘折叠手柄 — 毛玻璃 + 冰蓝呼吸灯（与左栏手柄镜像，配色区分） */
-.toggle {
+/* 边缘折叠/展开手柄 — 常显冰蓝呼吸灯，鼠标靠近热区弹出（与左栏手柄镜像） */
+.toggleZone {
   position: absolute;
-  left: -1px;
   bottom: 76px;
   z-index: 6;
-  width: 20px;
-  height: 60px;
-  background: color-mix(in srgb, var(--info) 12%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid color-mix(in srgb, var(--info) 45%, transparent);
-  border-left: 0;
-  border-radius: 0 8px 8px 0;
-  color: var(--info);
-  font-size: 11px;
-  cursor: pointer;
+  width: 26px;
+  height: 72px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--mono, ui-monospace, monospace);
-  animation: details-breathe-blue 2.2s ease-in-out infinite;
-  transition: color 0.15s;
+  cursor: pointer;
 }
-.toggle:hover {
-  color: #fff;
-  background: color-mix(in srgb, var(--info) 26%, transparent);
+.toggleZoneLeft {
+  left: -1px;
+}
+.toggleZoneRight {
+  left: auto;
+  right: -1px;
+}
+.breathDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--info);
+  animation: details-breathe-blue 2.2s ease-in-out infinite;
+  transition: opacity 0.2s;
+}
+.chevron {
+  position: absolute;
+  width: 20px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--info) 14%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid color-mix(in srgb, var(--info) 45%, transparent);
+  color: var(--info);
+  font-size: 11px;
+  font-family: var(--mono, ui-monospace, monospace);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+.toggleZoneLeft .chevron {
+  left: 0;
+  border-radius: 0 8px 8px 0;
+  border-left: 0;
+  transform: translateX(-10px);
+}
+.toggleZoneRight .chevron {
+  right: 0;
+  border-radius: 8px 0 0 8px;
+  border-right: 0;
+  transform: translateX(10px);
+}
+.toggleZone:hover .chevron,
+.toggleZone:focus-within .chevron {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+.toggleZone:hover .breathDot,
+.toggleZone:focus-within .breathDot {
+  opacity: 0;
+}
+.toggleZone:hover .chevron {
+  background: color-mix(in srgb, var(--info) 24%, transparent);
 }
 @keyframes details-breathe-blue {
   0%,
   100% {
-    box-shadow: 0 0 4px 0 color-mix(in srgb, var(--info) 35%, transparent);
-    background: color-mix(in srgb, var(--info) 12%, transparent);
+    box-shadow: 0 0 4px 0 color-mix(in srgb, var(--info) 45%, transparent);
   }
   50% {
-    box-shadow: 0 0 14px 3px color-mix(in srgb, var(--info) 60%, transparent);
-    background: color-mix(in srgb, var(--info) 22%, transparent);
+    box-shadow: 0 0 12px 3px color-mix(in srgb, var(--info) 75%, transparent);
   }
 }
 
@@ -110,11 +152,4 @@
   border-radius: 8px;
   background: color-mix(in srgb, var(--info) 12%, transparent);
   color: var(--info);
-}
-
-/* 折叠后：展开按钮与折叠按钮完全一致（同 toggle 类），仅镜像定位到右缘 */
-.expandToggle {
-  left: auto;
-  right: -1px;
-  border-radius: 8px 0 0 8px;
 }

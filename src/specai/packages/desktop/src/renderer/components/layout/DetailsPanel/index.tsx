@@ -49,31 +49,37 @@ const DetailsPanel: React.FC = () => {
   const children = rootDir?.children ?? [];
 
   if (collapsed) {
-    // 展开按钮与折叠按钮完全一致（同尺寸/呼吸/位置，仅箭头镜像），无文字
+    // 展开手柄：常显冰蓝呼吸灯，鼠标靠近弹出（与折叠手柄完全一致的样式，仅镜像）
     return (
-      <button
-        type='button'
-        className={classNames(styles.toggle, styles.expandToggle)}
-        onClick={() => setCollapsed(false)}
+      <div
+        className={classNames(styles.toggleZone, styles.toggleZoneRight)}
+        role='button'
         title='展开上下文详情'
         aria-label='展开上下文详情'
+        onClick={() => setCollapsed(false)}
       >
-        «
-      </button>
+        <span className={styles.breathDot} aria-hidden='true' />
+        <span className={styles.chevron} aria-hidden='true'>
+          «
+        </span>
+      </div>
     );
   }
 
   return (
     <aside className={styles.panel}>
-      <button
-        type='button'
-        className={styles.toggle}
-        onClick={() => setCollapsed(true)}
+      <div
+        className={classNames(styles.toggleZone, styles.toggleZoneLeft)}
+        role='button'
         title='折叠详情栏'
         aria-label='折叠详情栏'
+        onClick={() => setCollapsed(true)}
       >
-        »
-      </button>
+        <span className={styles.breathDot} aria-hidden='true' />
+        <span className={styles.chevron} aria-hidden='true'>
+          »
+        </span>
+      </div>
       <div className={styles.section}>
         <h4>{workspace ? '工作区' : '工作区'}</h4>
         {!workspace ? (
