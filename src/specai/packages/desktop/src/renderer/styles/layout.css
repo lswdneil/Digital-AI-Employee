@@ -64,13 +64,14 @@
   overflow-x: hidden;
 }
 
-/* Collapsed: re-assert zero width. Arco's own `width: var(--sider-width)` rule
-   overrides its inline `width: 0px`, so the sider never actually collapses
-   (measured computed width stayed 260px). Force it here. */
+/* Collapsed: re-assert the icon-rail width. Arco's own
+   `width: var(--sider-width)` rule overrides its inline width, so the sider
+   never actually collapses (computed width stayed 260px). Force it here.
+   Keep 52px in sync with DESKTOP_COLLAPSED_WIDTH (Layout.tsx). */
 .layout-sider.arco-layout-sider-collapsed {
-  width: 0 !important;
-  min-width: 0 !important;
-  flex: 0 0 0 !important;
+  width: 52px !important;
+  min-width: 52px !important;
+  flex: 0 0 52px !important;
 }
 
 /* Disable transition during drag for smooth dragging */
