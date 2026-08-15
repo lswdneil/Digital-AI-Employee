@@ -12,37 +12,44 @@
   scrollbar-gutter: stable;
 }
 
-/* 左缘折叠手柄 — 毛玻璃：半透明底 + 背景模糊 + 细描边（与左栏手柄一致） */
+/* 左缘折叠手柄 — 毛玻璃 + 冰蓝呼吸灯（与左栏手柄镜像，配色区分） */
 .toggle {
   position: absolute;
   left: -1px;
   top: 96px;
   z-index: 6;
   width: 20px;
-  height: 38px;
-  background: color-mix(in srgb, var(--bg-1) 55%, transparent);
+  height: 60px;
+  background: color-mix(in srgb, var(--info) 12%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1px solid color-mix(in srgb, var(--border-base) 85%, transparent);
+  border: 1px solid color-mix(in srgb, var(--info) 45%, transparent);
   border-left: 0;
-  border-radius: 0 6px 6px 0;
-  color: var(--text-2);
-  font-size: 10px;
+  border-radius: 0 8px 8px 0;
+  color: var(--info);
+  font-size: 11px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--mono, ui-monospace, monospace);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
-  transition:
-    color 0.15s,
-    background 0.15s,
-    border-color 0.15s;
+  animation: details-breathe-blue 2.2s ease-in-out infinite;
+  transition: color 0.15s;
 }
 .toggle:hover {
-  color: var(--primary);
-  background: color-mix(in srgb, var(--bg-1) 75%, transparent);
-  border-color: var(--primary);
+  color: #fff;
+  background: color-mix(in srgb, var(--info) 26%, transparent);
+}
+@keyframes details-breathe-blue {
+  0%,
+  100% {
+    box-shadow: 0 0 4px 0 color-mix(in srgb, var(--info) 35%, transparent);
+    background: color-mix(in srgb, var(--info) 12%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 14px 3px color-mix(in srgb, var(--info) 60%, transparent);
+    background: color-mix(in srgb, var(--info) 22%, transparent);
+  }
 }
 
 /* 内容分区 */
