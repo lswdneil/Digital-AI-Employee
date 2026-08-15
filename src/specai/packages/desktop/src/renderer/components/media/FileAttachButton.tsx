@@ -34,7 +34,7 @@ const MenuItem: React.FC<{
     className={`flex items-center gap-10px px-12px py-9px rounded-8px cursor-pointer hover:bg-fill-2 transition-colors text-14px text-t-primary select-none ${className}`}
     onClick={onClick}
   >
-    <span className='flex-shrink-0 inline-flex items-center justify-center color-#86909c w-18px leading-none'>
+    <span className='flex-shrink-0 inline-flex items-center justify-center text-t-secondary w-18px leading-none'>
       {icon}
     </span>
     <span className='flex-1 leading-none'>{label}</span>
@@ -138,7 +138,7 @@ const FileAttachButton: React.FC<FileAttachButtonProps> = ({ openFileSelector, o
                 <MenuItem
                   icon={<Lightning theme='outline' size={15} strokeWidth={2.5} />}
                   label={`${t('conversation.skills.loaded', { defaultValue: 'Loaded Skills' })} · ${skillNames.length}`}
-                  suffix={<Right theme='outline' size={12} strokeWidth={3} style={{ color: '#c9cdd4' }} />}
+                  suffix={<Right theme='outline' size={12} strokeWidth={3} style={{ color: 'var(--text-2)' }} />}
                 />
               </div>
             </Trigger>
