@@ -241,8 +241,16 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
   const isMessageListLoading = useMessageListLoading();
   const artifacts = useConversationArtifacts();
   const conversationContext = useConversationContextSafe();
-  const { conversations: allConversations } = useConversationHistoryContext();
-  const activeConversation = allConversations?.find((c) => c.id === conversationContext?.conversation_id);
+  let activeConversation: { extra?: unknown } | undefined;
+  try {
+    // Provider 缺失时（单元测试/独立渲染）降级为无统计展示
+    const ctx = useConversationHistoryContext();
+    activeConversation = ctx.conversations?.find(
+      (c) => c.id === conversationContext?.conversation_id
+    ) as { extra?: unknown } | undefined;
+  } catch {
+    activeConversation = undefined;
+  }
   const lastTokenUsage = (
     activeConversation?.extra as
       | {
