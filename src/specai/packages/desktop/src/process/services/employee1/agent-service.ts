@@ -976,6 +976,12 @@ Complete this task and provide your result below.
             const texts = content.filter((c) => c?.type === 'text');
             data = texts.map((t) => t.text as string).join('');
           }
+          // 携带真实 token usage（对齐 aionrs 的 finish 行为，供 renderer 存 last_token_usage）
+          // Pi AssistantMessage.usage: { input_tokens, output_tokens, cache_*_input_tokens, ... }
+          const usage = msg?.usage as Record<string, unknown> | undefined;
+          if (usage && typeof usage === 'object') {
+            data = usage;
+          }
         } else if (evtType === 'error') {
           frontendType = 'error';
           data = { error: (evt.error as string) || String(evt) || 'Unknown error' };

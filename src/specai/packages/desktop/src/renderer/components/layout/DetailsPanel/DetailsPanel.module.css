@@ -187,3 +187,30 @@
   text-decoration: line-through;
   overflow-wrap: anywhere;
 }
+
+/* 上下文用量条 */
+.meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.meterRow {
+  display: flex;
+  justify-content: space-between;
+  font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+  font-size: 10.5px;
+  color: var(--text-2);
+}
+.meterBar {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--bg-2);
+  overflow: hidden;
+}
+.meterBar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--info);
+  transition: width 0.4s ease;
+}

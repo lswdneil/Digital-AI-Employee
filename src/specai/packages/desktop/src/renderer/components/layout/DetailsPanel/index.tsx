@@ -74,6 +74,13 @@ const DetailsPanel: React.FC = () => {
     { revalidateOnFocus: false }
   );
 
+  // 上下文用量（真实数据：后端 finish 事件携带的 last_token_usage）
+  const lastTokenUsage = (conversation?.extra as { last_token_usage?: { total_tokens?: number } } | undefined)?.last_token_usage;
+  const totalTokens = lastTokenUsage?.total_tokens ?? 0;
+  const CONTEXT_CAP = 200000; // 名义上下文窗口（mockup 200k 展示）
+  const usagePct = totalTokens > 0 ? Math.min(100, Math.round((totalTokens / CONTEXT_CAP) * 100)) : 0;
+  const formatTokens = (n: number): string => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+
   if (collapsed) {
     // 展开手柄：常显冰蓝呼吸灯，鼠标靠近弹出（与折叠手柄完全一致的样式，仅镜像）
     return (
@@ -130,7 +137,23 @@ const DetailsPanel: React.FC = () => {
       </div>
       <div className={styles.section}>
         <h4>上下文用量</h4>
-        <div className={styles.placeholder}>Token 计量 · 待数据源</div>
+        {totalTokens > 0 ? (
+          <div className={styles.meter}>
+            <div className={styles.meterRow}>
+              <span>已用 {formatTokens(totalTokens)} tokens</span>
+              <span style={{ color: 'var(--info)' }}>{usagePct}%</span>
+            </div>
+            <div className={styles.meterBar}>
+              <i style={{ width: `${usagePct}%` }} />
+            </div>
+            <div className={styles.meterRow}>
+              <span>名义上限 {formatTokens(CONTEXT_CAP)}</span>
+              <span>Agent 运行后更新</span>
+            </div>
+          </div>
+        ) : (
+          <div className={styles.placeholder}>暂无用量数据 · Agent 运行后显示</div>
+        )}
       </div>
       <div className={styles.section}>
         <h4>Agent 计划</h4>
