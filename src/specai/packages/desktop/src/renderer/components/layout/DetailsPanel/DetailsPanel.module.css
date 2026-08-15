@@ -1,0 +1,95 @@
+/* DetailsPanel — D+B 视觉（token 驱动，亮/暗自动适配） */
+.panel {
+  width: 272px;
+  flex: 0 0 272px;
+  background: var(--bg-base);
+  border-left: 1px solid var(--border-base);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  position: relative;
+  scrollbar-gutter: stable;
+}
+
+/* 左缘折叠手柄 */
+.toggle {
+  position: absolute;
+  left: -1px;
+  top: 96px;
+  z-index: 6;
+  width: 20px;
+  height: 38px;
+  background: var(--bg-2);
+  border: 1px solid var(--border-base);
+  border-left: 0;
+  border-radius: 0 6px 6px 0;
+  color: var(--text-2);
+  font-size: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono, ui-monospace, monospace);
+  transition:
+    color 0.15s,
+    background 0.15s,
+    border-color 0.15s;
+}
+.toggle:hover {
+  color: var(--primary);
+  background: var(--bg-3);
+  border-color: var(--border-base);
+}
+
+/* 内容分区 */
+.section {
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--border-base);
+}
+.section h4 {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  color: var(--text-2);
+  margin-bottom: 9px;
+  text-transform: uppercase;
+}
+.placeholder {
+  font-size: 11.5px;
+  color: var(--text-2);
+  line-height: 1.6;
+  padding: 6px 0;
+}
+
+/* 折叠后：中栏右侧浮出展开胶囊 */
+.expandBtn {
+  position: absolute;
+  right: 12px;
+  top: 96px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  background: var(--bg-1);
+  border: 1px solid var(--border-base);
+  border-radius: 8px;
+  color: var(--text-1);
+  font-size: 11.5px;
+  cursor: pointer;
+  font-family: inherit;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  transition:
+    color 0.15s,
+    border-color 0.15s;
+}
+.expandBtn:hover {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+.chevron {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 10px;
+}

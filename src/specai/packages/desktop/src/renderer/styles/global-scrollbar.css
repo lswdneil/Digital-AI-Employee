@@ -1,0 +1,27 @@
+/**
+ * D+B 全局滚动条 — 8px 统一宽度、颜色随主题（--tick）、细圆角、不贴边。
+ * 覆盖所有滚动容器，替换浏览器原生滚动条（Windows 下过宽且与主题不协调）。
+ */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--bg-4, #c9cdd4) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--bg-4, #c9cdd4);
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--text-2, #8b919b);
+}
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}

@@ -55,6 +55,7 @@ import { Button, ConfigProvider, Result, Space, Typography } from '@arco-design/
 // Configure Arco Design to use React 18's createRoot, fixing Message component's CopyReactDOM.render error
 import '@arco-design/web-react/es/_util/react-19-adapter';
 import '@arco-design/web-react/dist/css/arco.css';
+import './styles/global-scrollbar.css';
 import enUS from '@arco-design/web-react/es/locale/en-US';
 import jaJP from '@arco-design/web-react/es/locale/ja-JP';
 import zhCN from '@arco-design/web-react/es/locale/zh-CN';

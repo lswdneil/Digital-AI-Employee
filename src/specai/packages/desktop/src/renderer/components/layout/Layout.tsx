@@ -27,6 +27,9 @@ import { isElectronDesktop } from '@renderer/utils/platform';
 import { computeCssSyncDecision, resolveCssByActiveTheme } from '@renderer/utils/theme/themeCssSync';
 import '@renderer/styles/layout.css';
 
+// 右侧上下文详情栏（P2 三栏骨架；懒加载，仅会话路由显示）
+const DetailsPanel = React.lazy(() => import('./DetailsPanel'));
+
 const SidebarIcon: React.FC<{ size?: number; strokeWidth?: number }> = ({ size = 18, strokeWidth = 4 }) => (
   <svg
     width={size}
@@ -527,7 +530,16 @@ const Layout: React.FC<{
                   : undefined
               }
             >
-              <Outlet />
+              <div className='flex flex-1 min-h-0 relative'>
+                <div className='flex-1 min-w-0 flex flex-col'>
+                  <Outlet />
+                </div>
+                {!isMobile && location.pathname.startsWith('/conversation') && (
+                  <Suspense fallback={null}>
+                    <DetailsPanel />
+                  </Suspense>
+                )}
+              </div>
               {directorySelectionContextHolder}
               <PwaPullToRefresh />
               <Suspense fallback={null}>
