@@ -51,3 +51,33 @@
 :global(.group):hover .pinnedTextSlot {
   padding-right: 18px;
 }
+
+/* 左栏边缘折叠手柄（mockup 对齐）— 展开态「«」折叠，折叠态「»」展开 */
+.siderToggle {
+  position: absolute;
+  right: -1px;
+  top: 96px;
+  z-index: 6;
+  width: 20px;
+  height: 38px;
+  background: var(--bg-2);
+  border: 1px solid var(--border-base);
+  border-right: 0;
+  border-radius: 6px 0 0 6px;
+  color: var(--text-2);
+  font-size: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+  transition:
+    color 0.15s,
+    background 0.15s,
+    border-color 0.15s;
+}
+.siderToggle:hover {
+  color: var(--primary);
+  background: var(--bg-3);
+  border-color: var(--border-base);
+}

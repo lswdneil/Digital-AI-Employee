@@ -64,6 +64,15 @@
   overflow-x: hidden;
 }
 
+/* Collapsed: re-assert zero width. Arco's own `width: var(--sider-width)` rule
+   overrides its inline `width: 0px`, so the sider never actually collapses
+   (measured computed width stayed 260px). Force it here. */
+.layout-sider.arco-layout-sider-collapsed {
+  width: 0 !important;
+  min-width: 0 !important;
+  flex: 0 0 0 !important;
+}
+
 /* Disable transition during drag for smooth dragging */
 .layout-sider--dragging {
   transition: none !important;
