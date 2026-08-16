@@ -6,6 +6,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ipcBridge } from '@/common';
 import CommandQueuePanel from '@renderer/components/chat/CommandQueuePanel';
+import PlanStrip from '@/renderer/components/chat/PlanStrip';
 import AgentModeSelector from '@/renderer/components/agent/AgentModeSelector';
 import ThoughtDisplay from '@/renderer/components/chat/ThoughtDisplay';
 import MobileActionSheet, {
@@ -564,6 +565,7 @@ const AionrsSendBox: React.FC<{
 
   return (
     <div className='max-w-800px w-full mx-auto flex flex-col mt-auto mb-16px'>
+      <PlanStrip conversation_id={conversation_id} />
       <CommandQueuePanel
         items={queuedCommands}
         paused={isQueuePaused}

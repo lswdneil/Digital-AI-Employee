@@ -227,6 +227,14 @@
     "toolsRequired": "/btw yalnızca bu konuşmada zaten mevcut olan bilgilere dayanarak yanıt verebilir. Arama yapma, göz atma veya yeni bilgi getirme erişimi yoktur.",
     "error": "Yan soru yanıtlanamadı."
   },
+  "planStrip": {
+    "title": "Plan",
+    "status": {
+      "pending": "Bekliyor",
+      "in_progress": "Devam ediyor",
+      "completed": "Tamamlandı"
+    }
+  },
   "commandQueue": {
     "title": "Sıradaki Komutlar",
     "count": "{{n}} sırada",

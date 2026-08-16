@@ -232,6 +232,14 @@
     "toolsRequired": "/btw 只能根據目前對話中已有的內容作答，無法搜尋、瀏覽或取得新資訊。",
     "error": "順便提問失敗。"
   },
+  "planStrip": {
+    "title": "計畫",
+    "status": {
+      "pending": "待開始",
+      "in_progress": "進行中",
+      "completed": "已完成"
+    }
+  },
   "commandQueue": {
     "title": "佇列中的指令",
     "count": "{{n}} 筆排隊中",

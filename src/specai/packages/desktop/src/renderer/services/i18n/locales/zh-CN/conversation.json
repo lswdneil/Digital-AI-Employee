@@ -232,6 +232,14 @@
     "toolsRequired": "/btw 只能根据当前对话中已有的内容作答，无法搜索、浏览或获取新信息。",
     "error": "顺便提问失败。"
   },
+  "planStrip": {
+    "title": "计划",
+    "status": {
+      "pending": "待开始",
+      "in_progress": "进行中",
+      "completed": "已完成"
+    }
+  },
   "commandQueue": {
     "title": "排队指令",
     "count": "{{n}} 条排队中",
