@@ -529,6 +529,11 @@ export async function startEmployee1Server(
   };
   if (dispatchHandlers(routeCtx, req, res, pathname, url)) return;
 
+  // Extracted route handlers (legacy function-style dispatch, kept for
+  // routes that predate the registry pattern).
+  if (handleCronRoutes(req, res, pathname, routeCtx)) return;
+  if (handleRemoteAgentRoutes(req, res, pathname, routeCtx)) return;
+
   // POST /api/providers/test-model - lightweight API health check (direct LLM call, no agent session)
   if (req.method === 'POST' && pathname === '/api/providers/test-model') {
     collectBody(req, res, async (body: string) => {
