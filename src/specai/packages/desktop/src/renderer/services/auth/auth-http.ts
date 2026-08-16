@@ -19,7 +19,7 @@
  */
 
 import type { AuthUser, JwtTokens } from '@/common/auth/types';
-import { AUTH_REFRESH_ENDPOINT, AUTH_USER_ENDPOINT } from '@/common/auth/constants';
+import { AUTH_REFRESH_ENDPOINT, AUTH_USER_ENDPOINT } from '@/common/auth/auth-constants';
 import {
   storeTokens,
   clearStoredTokens,

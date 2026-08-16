@@ -22,24 +22,24 @@ const ComponentsShowcase: React.FC = () => {
       <section className='space-y-4'>
         <h2 className='text-xl font-semibold'>Message - 消息提示</h2>
         <div className='space-y-3'>
-          <Button type='primary' status='success' onClick={() => message.success('操作成功提示信息')} size='large'>
+          <Button type='primary' status='success' onClick={() => message.success?.('操作成功提示信息')} size='large'>
             Success Message
           </Button>
-          <Button type='primary' status='warning' onClick={() => message.warning('警告提示信息')} size='large'>
+          <Button type='primary' status='warning' onClick={() => message.warning?.('警告提示信息')} size='large'>
             Warning Message
           </Button>
-          <Button type='primary' onClick={() => message.info('普通提示信息')} size='large'>
+          <Button type='primary' onClick={() => message.info?.('普通提示信息')} size='large'>
             Info Message
           </Button>
-          <Button type='primary' status='danger' onClick={() => message.error('错误提示信息')} size='large'>
+          <Button type='primary' status='danger' onClick={() => message.error?.('错误提示信息')} size='large'>
             Error Message
           </Button>
           <Button
             onClick={() => {
-              message.success('操作成功提示信息');
-              setTimeout(() => message.warning('警告提示信息'), 200);
-              setTimeout(() => message.info('普通提示信息'), 400);
-              setTimeout(() => message.error('错误提示信息'), 600);
+              message.success?.('操作成功提示信息');
+              setTimeout(() => message.warning?.('警告提示信息'), 200);
+              setTimeout(() => message.info?.('普通提示信息'), 400);
+              setTimeout(() => message.error?.('错误提示信息'), 600);
             }}
             size='large'
           >

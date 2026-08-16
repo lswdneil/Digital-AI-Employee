@@ -14,7 +14,7 @@
  */
 
 import type { JwtTokens } from '@/common/auth/types';
-import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY } from '@/common/auth/constants';
+import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY } from '@/common/auth/auth-constants';
 
 // ── Token storage ────────────────────────────────────────────────────
 

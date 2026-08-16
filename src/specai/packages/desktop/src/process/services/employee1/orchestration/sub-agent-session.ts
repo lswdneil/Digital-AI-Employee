@@ -63,7 +63,7 @@ class SubAgentSession {
   /** Background life loop control. */
   private _alive = false;
   private _shutdownRequested = false;
-  private _lifePromise: Promise<void> | null = null;
+  private _lifePromise: Promise<string> | null = null;
   private _taskSystem: TaskSystem | null = null;
 
   constructor(options: SubAgentSessionOptions) {
@@ -117,9 +117,23 @@ class SubAgentSession {
 
       let resultContent = '';
       const unsub = session.subscribe((event) => {
-        // Capture content incrementally as assistant messages arrive
-        if (event.type === 'assistant_message' && event.content) {
-          resultContent = event.content;
+        // Capture content incrementally as assistant messages arrive.
+        // Pi SDK v0.78 emits message_update with assistantMessageEvent at runtime;
+        // cast once and narrow by string for safety (same pattern as agent-service).
+        const evt = event as Record<string, unknown>;
+        const evtType = evt.type as string;
+        if (evtType === 'message_update') {
+          const update = evt.assistantMessageEvent as Record<string, unknown> | undefined;
+          if (update?.type === 'text_delta') {
+            resultContent += (update.delta as string) || '';
+          } else if (update?.type === 'text_start') {
+            const partial = update.partial as Record<string, unknown> | undefined;
+            const blocks = (partial?.content as Array<Record<string, unknown>> | undefined) || [];
+            resultContent += blocks
+              .filter((b) => b?.type === 'text')
+              .map((b) => String(b.text ?? ''))
+              .join('');
+          }
         }
         if (event.type === 'agent_end') {
           resultContent = resultContent || '(no response)';
@@ -368,8 +382,21 @@ class SubAgentSession {
 
     let resultContent = '';
     const unsub = session.subscribe((event) => {
-      if (event.type === 'assistant_message' && event.content) {
-        resultContent = event.content;
+      // Pi SDK v0.78 emits message_update with assistantMessageEvent at runtime
+      const evt = event as Record<string, unknown>;
+      const evtType = evt.type as string;
+      if (evtType === 'message_update') {
+        const update = evt.assistantMessageEvent as Record<string, unknown> | undefined;
+        if (update?.type === 'text_delta') {
+          resultContent += (update.delta as string) || '';
+        } else if (update?.type === 'text_start') {
+          const partial = update.partial as Record<string, unknown> | undefined;
+          const blocks = (partial?.content as Array<Record<string, unknown>> | undefined) || [];
+          resultContent += blocks
+            .filter((b) => b?.type === 'text')
+            .map((b) => String(b.text ?? ''))
+            .join('');
+        }
       }
     });
 
