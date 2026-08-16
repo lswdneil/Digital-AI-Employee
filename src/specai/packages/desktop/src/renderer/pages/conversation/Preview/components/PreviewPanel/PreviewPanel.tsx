@@ -211,7 +211,7 @@ const PreviewPanel: React.FC = () => {
       setCloseTabConfirm({ show: false, tabId: null });
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : t('common.unknownError');
-      messageApi.error(`${t('common.saveFailed')}: ${errorMsg}`);
+      messageApi.error?.(`${t('common.saveFailed')}: ${errorMsg}`);
     }
   }, [closeTabConfirm.tabId, saveContent, closeTab, messageApi, t]);
 
@@ -312,7 +312,7 @@ const PreviewPanel: React.FC = () => {
       if (content_type === 'image') {
         // Pure base64 image (no file path on disk)
         if (!content) {
-          messageApi.error(t('messages.downloadFailed', { defaultValue: 'Failed to download' }));
+          messageApi.error?.(t('messages.downloadFailed', { defaultValue: 'Failed to download' }));
           return;
         }
         const blob = await fetch(content).then((res) => res.blob());
@@ -365,7 +365,7 @@ const PreviewPanel: React.FC = () => {
       downloadTextContent(content, file_name, mimeType);
     } catch (error) {
       console.error('[PreviewPanel] Failed to download file:', error);
-      messageApi.error(t('messages.downloadFailed', { defaultValue: 'Failed to download' }));
+      messageApi.error?.(t('messages.downloadFailed', { defaultValue: 'Failed to download' }));
     }
   }, [content, content_type, metadata?.file_name, metadata?.file_path, metadata?.language, messageApi, t]);
 
@@ -373,7 +373,7 @@ const PreviewPanel: React.FC = () => {
   const handleOpenInSystem = useCallback(async () => {
     if (!metadata?.file_path) {
       try {
-        messageApi.error(t('preview.openInSystemFailed'));
+        messageApi.error?.(t('preview.openInSystemFailed'));
       } catch {
         // Context holder may be unmounted
       }
@@ -384,13 +384,13 @@ const PreviewPanel: React.FC = () => {
       // 使用系统默认应用打开文件 / Open file with system default application
       await ipcBridge.shell.openFile.invoke(metadata.file_path);
       try {
-        messageApi.success(t('preview.openInSystemSuccess'));
+        messageApi.success?.(t('preview.openInSystemSuccess'));
       } catch {
         // Context holder may be unmounted after async operation
       }
     } catch (err) {
       try {
-        messageApi.error(t('preview.openInSystemFailed'));
+        messageApi.error?.(t('preview.openInSystemFailed'));
       } catch {
         // Context holder may be unmounted after async operation
       }
