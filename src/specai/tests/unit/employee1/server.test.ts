@@ -68,8 +68,9 @@ vi.mock('@process/services/employee1/agent-service', () => ({
       subscribe: vi.fn(() => vi.fn()),
       initChannels: vi.fn(),
       initCronScheduler: vi.fn(),
+      syncCronJobs: vi.fn(),
       channelManager: { getPlugin: vi.fn() },
-      cronScheduler: { onTask: vi.fn(), startAll: vi.fn() },
+      cronScheduler: { onTask: vi.fn(), startAll: vi.fn(), removeTask: vi.fn() },
     };
   }),
 }));
@@ -167,7 +168,7 @@ describe('Employee1 Server', () => {
   function postFS(endpoint: string, body: any): Promise<{ status: number; body: any }> {
     return fetchJson(`${baseUrl}${endpoint}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer mock-token' },
       body: JSON.stringify(body),
     });
   }
@@ -181,7 +182,7 @@ describe('Employee1 Server', () => {
   // -- REST API endpoints --------------------------------------------------
 
   it('GET /api/agents returns 200 with agents array', async () => {
-    const { status, body } = await fetchJson(`${baseUrl}/api/agents`);
+    const { status, body } = await fetchJson(`${baseUrl}/api/agents`, authHeaders());
     expect(status).toBe(200);
     expect(body.success).toBe(true);
     expect(Array.isArray(body.data)).toBe(true);
@@ -215,7 +216,7 @@ describe('Employee1 Server', () => {
   });
 
   it('GET /api/conversations/active-count returns count', async () => {
-    const { status, body } = await fetchJson(`${baseUrl}/api/conversations/active-count`);
+    const { status, body } = await fetchJson(`${baseUrl}/api/conversations/active-count`, authHeaders());
     expect(status).toBe(200);
     expect(body.success).toBe(true);
   });
@@ -233,7 +234,7 @@ describe('Employee1 Server', () => {
   });
 
   it('GET /api/settings/client returns settings', async () => {
-    const { status, body } = await fetchJson(`${baseUrl}/api/settings/client`);
+    const { status, body } = await fetchJson(`${baseUrl}/api/settings/client`, authHeaders());
     expect(status).toBe(200);
     expect(body.success).toBe(true);
   });
@@ -241,7 +242,7 @@ describe('Employee1 Server', () => {
   it('POST /api/employee1/team/execute triggers team task', async () => {
     const { status, body } = await fetchJson(`${baseUrl}/api/employee1/team/execute`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer mock-token' },
       body: JSON.stringify({ task: 'test task' }),
     });
     expect(status).toBe(200);
@@ -281,7 +282,7 @@ describe('Employee1 Server', () => {
   it('POST /api/teams creates a team', async () => {
     const { status, body } = await fetchJson(`${baseUrl}/api/teams`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer mock-token' },
       body: JSON.stringify({
         name: 'Test Team',
         agents: [{ name: 'Leader', role: 'lead', backend: 'openclaw', model: 'default' }],
@@ -302,7 +303,7 @@ describe('Employee1 Server', () => {
 
   it('GET /api/teams?user_id=... returns created team', async () => {
     // Without user_id param should return all teams
-    const { status, body } = await fetchJson(`${baseUrl}/api/teams`);
+    const { status, body } = await fetchJson(`${baseUrl}/api/teams`, authHeaders());
     expect(status).toBe(200);
     expect(body.success).toBe(true);
     expect(Array.isArray(body.data)).toBe(true);
@@ -312,7 +313,7 @@ describe('Employee1 Server', () => {
   });
 
   it('GET /api/teams/:id returns single team', async () => {
-    const { status, body } = await fetchJson(`${baseUrl}/api/teams/${createdTeamId}`);
+    const { status, body } = await fetchJson(`${baseUrl}/api/teams/${createdTeamId}`, authHeaders());
     expect(status).toBe(200);
     expect(body.success).toBe(true);
     expect(body.data.id).toBe(createdTeamId);
@@ -320,7 +321,7 @@ describe('Employee1 Server', () => {
   });
 
   it('GET /api/teams/:id returns 404 for missing team', async () => {
-    const { status, body } = await fetchJson(`${baseUrl}/api/teams/nonexistent-team`);
+    const { status, body } = await fetchJson(`${baseUrl}/api/teams/nonexistent-team`, authHeaders());
     // The handler falls through to the 404 handler in server.ts
     expect(status).toBe(404);
     expect(body.success).toBe(false);
@@ -329,7 +330,7 @@ describe('Employee1 Server', () => {
   it('PATCH /api/teams/:id/name renames team', async () => {
     const { status, body } = await fetchJson(`${baseUrl}/api/teams/${createdTeamId}/name`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer mock-token' },
       body: JSON.stringify({ name: 'Renamed Team' }),
     });
     expect(status).toBe(200);
@@ -340,7 +341,7 @@ describe('Employee1 Server', () => {
   it('POST /api/teams/:id/agents adds agent', async () => {
     const { status, body } = await fetchJson(`${baseUrl}/api/teams/${createdTeamId}/agents`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer mock-token' },
       body: JSON.stringify({ name: 'Teammate1', role: 'teammate', backend: 'codex', model: 'default' }),
     });
     expect(status).toBe(200);
@@ -351,12 +352,13 @@ describe('Employee1 Server', () => {
 
   it('DELETE /api/teams/:id/agents/:slot_id removes agent', async () => {
     // First get the team to find slot_id of the non-leader agent
-    const getRes = await fetchJson(`${baseUrl}/api/teams/${createdTeamId}`);
+    const getRes = await fetchJson(`${baseUrl}/api/teams/${createdTeamId}`, authHeaders());
     const nonLeader = getRes.body.data.agents.find((a: any) => a.role !== 'leader');
     expect(nonLeader).toBeTruthy();
 
     const { status, body } = await fetchJson(`${baseUrl}/api/teams/${createdTeamId}/agents/${nonLeader.slot_id}`, {
       method: 'DELETE',
+      headers: { 'Authorization': 'Bearer mock-token' },
     });
     expect(status).toBe(200);
     expect(body.success).toBe(true);
@@ -365,7 +367,7 @@ describe('Employee1 Server', () => {
   it('PATCH /api/teams/:id/agents/:slot_id/name renames agent', async () => {
     const { status, body } = await fetchJson(`${baseUrl}/api/teams/${createdTeamId}/agents/${createdSlotId}/name`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer mock-token' },
       body: JSON.stringify({ new_name: 'New Leader Name' }),
     });
     expect(status).toBe(200);
@@ -376,7 +378,7 @@ describe('Employee1 Server', () => {
   it('POST /api/teams/:id/session-mode sets session mode', async () => {
     const { status, body } = await fetchJson(`${baseUrl}/api/teams/${createdTeamId}/session-mode`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer mock-token' },
       body: JSON.stringify({ session_mode: 'auto' }),
     });
     expect(status).toBe(200);
@@ -387,19 +389,20 @@ describe('Employee1 Server', () => {
   it('DELETE /api/teams/:id deletes team', async () => {
     const { status, body } = await fetchJson(`${baseUrl}/api/teams/${createdTeamId}`, {
       method: 'DELETE',
+      headers: { 'Authorization': 'Bearer mock-token' },
     });
     expect(status).toBe(200);
     expect(body.success).toBe(true);
 
     // Verify it's gone
-    const getRes = await fetchJson(`${baseUrl}/api/teams/${createdTeamId}`);
+    const getRes = await fetchJson(`${baseUrl}/api/teams/${createdTeamId}`, authHeaders());
     expect(getRes.status).toBe(404);
   });
 
   it('POST /api/teams returns error for missing name', async () => {
     const { status, body } = await fetchJson(`${baseUrl}/api/teams`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer mock-token' },
       body: JSON.stringify({ agents: [] }),
     });
     expect(status).toBe(400);
@@ -408,7 +411,7 @@ describe('Employee1 Server', () => {
   });
 
   it('returns 404 for unknown routes', async () => {
-    const { status, body } = await fetchJson(`${baseUrl}/api/nonexistent`);
+    const { status, body } = await fetchJson(`${baseUrl}/api/nonexistent`, authHeaders());
     expect(status).toBe(404);
     expect(body.success).toBe(false);
     expect(body.error).toBeTruthy();

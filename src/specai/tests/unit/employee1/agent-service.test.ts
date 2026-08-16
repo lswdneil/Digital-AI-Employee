@@ -265,4 +265,51 @@ describe('Employee1AgentService', () => {
     service['foldStatsEvent']({ type: 'tool_execution_end', toolCallId: 'ghost' });
     expect(service.getStatsSnapshot().toolMs).toBe(0);
   });
+
+  // ── Cron scheduler sync (frontend ICronJob → CronTask bridge) ────────
+
+  it('syncCronJobs maps every/cron/at jobs into the scheduler', async () => {
+    await service.initialize({});
+    service.syncCronJobs([
+      {
+        id: 'cron-1', name: 'Every Job', enabled: true,
+        schedule: { kind: 'every', everyMs: 60000, description: 'x' },
+        target: { payload: { kind: 'message', text: 'do the thing' } },
+      },
+      {
+        id: 'cron-2', name: 'Cron Job', enabled: true,
+        schedule: { kind: 'cron', expr: '0 9 * * *', tz: 'UTC' },
+        target: { payload: { kind: 'message', text: 'morning run' } },
+      },
+      {
+        id: 'cron-3', name: 'Disabled Job', enabled: false,
+        intervalMs: 5000,
+        target: { payload: { kind: 'message', text: 'should not run' } },
+      },
+    ]);
+    const tasks = service.cronScheduler.getTasks();
+    expect(tasks).toHaveLength(3);
+    const every = tasks.find((t) => t.id === 'cron-1');
+    expect(every?.task).toBe('do the thing');
+    expect(every?.schedule).toEqual({ kind: 'every', everyMs: 60000, description: 'x' });
+    const cron = tasks.find((t) => t.id === 'cron-2');
+    expect(cron?.schedule).toMatchObject({ kind: 'cron', expr: '0 9 * * *' });
+    const disabled = tasks.find((t) => t.id === 'cron-3');
+    expect(disabled?.enabled).toBe(false);
+    expect(disabled?.intervalMs).toBe(5000);
+  });
+
+  it('syncCronJobs overwrites a job with the same id (no duplicate timers)', async () => {
+    await service.initialize({});
+    const job = (text: string) => ({
+      id: 'dup', name: 'Dup', enabled: true,
+      schedule: { kind: 'every', everyMs: 60000 },
+      target: { payload: { kind: 'message', text } },
+    });
+    service.syncCronJobs([job('first')]);
+    service.syncCronJobs([job('second')]);
+    const tasks = service.cronScheduler.getTasks();
+    expect(tasks).toHaveLength(1);
+    expect(tasks[0].task).toBe('second');
+  });
 });

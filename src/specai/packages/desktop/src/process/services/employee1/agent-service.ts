@@ -28,7 +28,7 @@ import type { ProviderPoolOptions } from './provider-pool';
 import { ProviderPool, safeGetModel } from './provider-pool';
 import { AgentTeamEngine } from './orchestration/agent-team-engine';
 import { ChannelManager } from './channels/channel-plugin';
-import { CronScheduler } from './channels/cron-scheduler'
+import { CronScheduler, type CronSchedule } from './channels/cron-scheduler'
 import { TelegramChannel } from './channels/telegram'
 import type { SkillRegistryEntry } from './orchestration/team-strategy'
 import { tracer } from './tracing';
@@ -705,6 +705,37 @@ export class Employee1AgentService {
       return await this.executeTeamTask(task.task)
     })
     this.cronScheduler.startAll()
+  }
+
+  /**
+   * Sync persisted cron jobs into the scheduler (startup + CRUD bridge).
+   * Each job is mapped from the frontend ICronJob shape to a CronTask:
+   * schedule.kind: 'every' → interval, 'cron' → croner expression, 'at' → one-shot.
+   * @param onRun - optional callback fired after each task run so the owning
+   * layer (server) can persist last-run state back into the job record.
+   */
+  syncCronJobs(
+    jobs: Array<Record<string, unknown>>,
+    onRun?: (id: string, outcome: { ok: boolean; result?: string; error?: string }) => void,
+  ): void {
+    for (const job of jobs) {
+      const id = String(job.id ?? '')
+      const name = String(job.name ?? id)
+      const enabled = job.enabled !== false
+      const target = job.target as { payload?: { kind?: string; text?: string } } | undefined
+      const text = target?.payload?.text ?? String(job.prompt ?? '')
+      const schedule = job.schedule as CronSchedule | undefined
+      const intervalMs = typeof job.intervalMs === 'number' ? job.intervalMs : undefined
+      this.cronScheduler.addTask({
+        id,
+        name,
+        task: text,
+        enabled,
+        ...(schedule ? { schedule } : intervalMs !== undefined ? { intervalMs } : {}),
+        lastRun: typeof job.last_run_at_ms === 'number' ? new Date(job.last_run_at_ms as number).toISOString() : undefined,
+        ...(onRun ? { onRun: (task, outcome) => onRun(task.id, outcome) } : {}),
+      })
+    }
   }
 
   // -----------------------------------------------------------------------

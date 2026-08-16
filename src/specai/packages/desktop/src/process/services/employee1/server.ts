@@ -465,6 +465,10 @@ export async function startEmployee1Server(
     return !origin || _ALLOWED_ORIGIN_RE.test(origin);
   }
 
+  // One-shot guard so the cron scheduler is wired on the first handled request
+  // (runs exactly once per server instance, across requests).
+  let cronSchedulerWired = false;
+
   const server = http.createServer(async (req, res) => {
     const requestOrigin = req.headers.origin;
     if (_originAllowed(requestOrigin)) {
@@ -523,12 +527,28 @@ export async function startEmployee1Server(
       }
 
         // Build route context for extracted handlers
+  // Persist each cron run's outcome back into the job record so the UI shows
+  // live last-run status (run_count / last_run_at_ms / last_status / last_error).
+  const persistCronRun = (jobId: string, outcome: { ok: boolean; result?: string; error?: string }): void => {
+    const job = cronJobs.get(jobId) as Record<string, unknown> | undefined;
+    if (!job) return;
+    const state = (job.state ?? {}) as Record<string, unknown>;
+    state.run_count = (typeof state.run_count === 'number' ? state.run_count : 0) + 1;
+    state.last_run_at_ms = Date.now();
+    state.last_status = outcome.ok ? 'ok' : 'error';
+    if (outcome.error !== undefined) state.last_error = outcome.error;
+    else delete state.last_error;
+    job.state = state;
+    job.updated_at = new Date().toISOString();
+    saveCronJobs();
+  };
   const routeCtx = {
     agentService, userStore: _userStore, options,
     providers, assistants, customAgents, remoteAgents, mcpServers, cronJobs,
     conversations, latestConversationId, settingsStore,
     requireAuth, getUserFromRequest, generateId, isPathSafe, getDataPath, officecliSkills,
     saveConversations, saveProviders, saveAssistants, saveCustomAgents, saveRemoteAgents, saveCronJobs, saveMcpServers,
+    onCronRun: persistCronRun,
     injectProviderEnv, reloadProviderPool,
   };
 
@@ -558,6 +578,18 @@ export async function startEmployee1Server(
   if (pathname.startsWith('/api/') && !AUTH_PUBLIC_EXACT.has(pathname)) {
     const user = requireAuth(req, res);
     if (!user) return;
+  }
+
+  // Wire the cron scheduler on the first handled request: register the task
+  // handler and replay persisted jobs so scheduled tasks actually fire
+  // (previously the scheduler was never started — jobs were stored but never
+  // executed). persistCronRun (shared with the cron CRUD routes) writes each
+  // run's outcome back to the job record so the UI shows live last-run status.
+  // Guarded by a module flag so it runs exactly once per server instance.
+  if (!cronSchedulerWired) {
+    cronSchedulerWired = true;
+    agentService.initCronScheduler();
+    agentService.syncCronJobs(Array.from(cronJobs.values()), persistCronRun);
   }
 
   if (dispatchHandlers(routeCtx, req, res, pathname, url)) return;
@@ -1244,6 +1276,7 @@ export async function startEmployee1Server(
   });
 
   const wss = setupWebSocketServer({ server, agentService, userStore: _userStore, wssClients, wsStates });
+
   return new Promise((resolve) => {
     server.listen(0, '127.0.0.1', () => {
       const addr = server.address();

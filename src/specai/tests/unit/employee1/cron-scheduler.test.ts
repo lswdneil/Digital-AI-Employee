@@ -158,4 +158,55 @@ describe('CronScheduler', () => {
       expect(task?.lastError).toBe('oops');
     });
   });
+
+  describe('schedule shapes (frontend ICronJob bridge)', () => {
+    it('every schedule fires on the fixed interval', async () => {
+      const handler = vi.fn(async (_task: CronTask) => 'ok');
+      scheduler.onTask(handler);
+      scheduler.addTask({ id: 't1', name: 'Every', task: 'run', enabled: true, schedule: { kind: 'every', everyMs: 20 } });
+      scheduler.startAll();
+      await sleep(30);
+      expect(handler).toHaveBeenCalled();
+      expect(scheduler.hasActiveTimers()).toBe(true);
+    });
+
+    it('cron schedule (croner) fires when the expression matches', async () => {
+      const handler = vi.fn(async (_task: CronTask) => 'ok');
+      scheduler.onTask(handler);
+      // `* * * * * *` = every second (6-field croner pattern)
+      scheduler.addTask({ id: 't1', name: 'Cron', task: 'run', enabled: true, schedule: { kind: 'cron', expr: '* * * * * *' } });
+      scheduler.startAll();
+      await sleep(1200);
+      expect(handler).toHaveBeenCalled();
+      expect(scheduler.hasActiveTimers()).toBe(true);
+    });
+
+    it('at schedule runs once near the target time then stops', async () => {
+      const handler = vi.fn(async (_task: CronTask) => 'ok');
+      scheduler.onTask(handler);
+      scheduler.addTask({
+        id: 't1', name: 'At', task: 'run', enabled: true,
+        schedule: { kind: 'at', atMs: Date.now() + 30 },
+      });
+      scheduler.startAll();
+      await sleep(80);
+      expect(handler).toHaveBeenCalledTimes(1);
+    });
+
+    it('invalid cron expression records lastError and does not crash', () => {
+      const handler = vi.fn(async () => 'ok');
+      scheduler.onTask(handler);
+      scheduler.addTask({ id: 't1', name: 'Bad', task: 'run', enabled: true, schedule: { kind: 'cron', expr: 'not-a-cron' } });
+      scheduler.startAll();
+      expect(scheduler.getTask('t1')?.lastError).toContain('Invalid cron expression');
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('task without schedule or interval is rejected', () => {
+      scheduler.onTask(vi.fn(async () => 'ok'));
+      scheduler.addTask({ id: 't1', name: 'NoInterval', task: 'run', enabled: true });
+      scheduler.startAll();
+      expect(scheduler.getTask('t1')?.lastError).toContain('no valid interval');
+    });
+  });
 });

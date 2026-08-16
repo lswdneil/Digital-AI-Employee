@@ -2,11 +2,21 @@
  * Cron job CRUD routes.
  */
 import type http from 'http';
+import type { Employee1AgentService } from '../agent-service';
 import { collectBody, generateId } from '../utils';
 
 export interface CronCtx {
   cronJobs: Map<string, any>;
   saveCronJobs: () => void;
+  /** Agent service whose cron scheduler executes jobs. */
+  agentService?: Employee1AgentService;
+  /** Optional per-run persistence callback (server-owned). */
+  onCronRun?: (jobId: string, outcome: { ok: boolean; result?: string; error?: string }) => void;
+}
+
+/** Re-sync one job into the scheduler after CRUD (create/update). */
+function syncJobToScheduler(ctx: CronCtx, job: Record<string, unknown>): void {
+  ctx.agentService?.syncCronJobs([job], ctx.onCronRun);
 }
 
 export function handleCronRoutes(
@@ -31,6 +41,7 @@ export function handleCronRoutes(
         const job = { id: generateId(), ...data, created_at: now, updated_at: now };
         cronJobs.set(job.id, job);
         saveCronJobs();
+        syncJobToScheduler(ctx, job);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ success: true, data: job }));
       } catch {
@@ -52,6 +63,7 @@ export function handleCronRoutes(
         const updated = { ...existing, ...updates, updated_at: new Date().toISOString() };
         cronJobs.set(cronMatch[1], updated);
         saveCronJobs();
+        syncJobToScheduler(ctx, updated);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ success: true, data: updated }));
       } catch { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Invalid JSON' })); }
@@ -64,6 +76,7 @@ export function handleCronRoutes(
     if (!cronJobs.has(cronMatch[1])) { res.writeHead(404, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Not found' })); return true; }
     cronJobs.delete(cronMatch[1]);
     saveCronJobs();
+    ctx.agentService?.cronScheduler.removeTask(cronMatch[1]);
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ success: true, data: { deleted: true } }));
     return true;
