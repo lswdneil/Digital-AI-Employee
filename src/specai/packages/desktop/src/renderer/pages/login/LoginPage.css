@@ -370,6 +370,14 @@ body.login-page-active {
   color: var(--text-2);
 }
 
+.login-page__footer-quote {
+  max-width: 300px;
+  line-height: 1.6;
+  text-align: center;
+  font-style: italic;
+  color: var(--text-2);
+}
+
 .login-page__footer-divider {
   color: var(--text-2);
 }

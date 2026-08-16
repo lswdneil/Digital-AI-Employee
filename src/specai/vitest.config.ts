@@ -55,6 +55,11 @@ export default defineConfig({
           environment: 'jsdom',
           include: ['tests/unit/**/*.dom.test.ts', 'tests/unit/**/*.dom.test.tsx'],
           setupFiles: ['./tests/vitest.dom.setup.ts'],
+          // Heavy renderer modules (Preview panel etc.) take far longer to
+          // import under full-suite parallel load than the 10s global default;
+          // the per-test `it(..., 60000)` overrides are not reliably honored in
+          // the projects setup, so raise the project-level timeout.
+          testTimeout: 60000,
         },
       },
       // Eval project — agent capability tests (run manually or on PR merge)

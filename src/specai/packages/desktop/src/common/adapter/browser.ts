@@ -111,6 +111,17 @@ if (win.electronAPI) {
     // Without this guard, a late-firing close event from the OLD socket
     // could wipe the reference to a NEWLY created replacement socket.
     const currentSocket = socket;
+    // Token this socket connected with. Rejection handlers only clear
+    // tokens / redirect when the CURRENT stored token still matches — a
+    // late rejection from a pre-login socket must not wipe a token that
+    // was stored afterwards (login race).
+    const tokenAtConnect = localStorage.getItem(ACCESS_TOKEN_KEY);
+
+    // True when the stored token has changed since this socket connected
+    // (e.g. the user logged in after this tokenless socket was rejected).
+    const tokenChangedSinceConnect = (): boolean => {
+      return localStorage.getItem(ACCESS_TOKEN_KEY) !== tokenAtConnect;
+    };
 
     currentSocket.addEventListener('open', () => {
       reconnectDelay = 500;
@@ -140,6 +151,14 @@ if (win.electronAPI) {
         // 处理认证过期 - 停止重连并跳转到登录页
         // Handle auth expiration - stop reconnecting and redirect to login
         if (payload.name === 'auth-expired') {
+        // Stale-socket guard: if the user logged in after this socket was
+        // created (token changed), ignore the rejection — a newer socket
+        // will be (re)established with the fresh token.
+        if (tokenChangedSinceConnect()) {
+          console.warn('[WebSocket] Ignoring stale auth-expired (token changed after connect)');
+          scheduleReconnect();
+          return;
+        }
         console.warn('[WebSocket] Authentication expired, attempting token refresh');
         
         // Try refreshing the access token using the stored refresh token
@@ -217,10 +236,19 @@ if (win.electronAPI) {
       // Detect auth failure from close code (server sends 1008 for token issues).
       // This acts as a fallback in case the auth-expired message was not received
       // (e.g., socket not yet ready for sending during initial handshake).
-      if (event.code === 1008 && !shouldReconnect) {
-        return; // Already handled by auth-expired message handler
-      }
       if (event.code === 1008) {
+        // Stale-socket guard: a token stored after this socket connected means
+        // a newer login — reconnect with the fresh token instead of logging out.
+        if (tokenChangedSinceConnect()) {
+          console.warn('[WebSocket] Ignoring stale 1008 close (token changed after connect)');
+          shouldReconnect = true;
+          reconnectDelay = 500;
+          scheduleReconnect();
+          return;
+        }
+        if (!shouldReconnect) {
+          return; // Already handled by auth-expired message handler
+        }
         console.warn('[WebSocket] Connection rejected by server (policy violation), redirecting to login');
         shouldReconnect = false;
         if (reconnectTimer !== null) {

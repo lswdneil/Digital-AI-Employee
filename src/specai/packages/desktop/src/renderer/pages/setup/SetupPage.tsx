@@ -344,9 +344,7 @@ const SetupPage: React.FC = () => {
 
         <div className='login-page__footer'>
           <div className='login-page__footer-content'>
-            <span>{t('login.footerPrimary')}</span>
-            <span className='login-page__footer-divider'>•</span>
-            <span>{t('login.footerSecondary')}</span>
+            <span className='login-page__footer-quote'>{t('login.footerPrimary')}</span>
           </div>
         </div>
       </div>
