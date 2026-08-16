@@ -34,7 +34,7 @@ const deobfuscate = (text: string): string => {
 const LoginPage: React.FC = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const { status, login } = useAuth();
+  const { status, login, needsSetup } = useAuth();
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -88,8 +88,12 @@ const LoginPage: React.FC = () => {
   useEffect(() => {
     if (status === 'authenticated') {
       void navigate('/guid', { replace: true });
+    } else if (status !== 'checking' && needsSetup) {
+      // Auth status resolved after the initial redirect landed here: no users
+      // exist yet, so first-run setup takes over.
+      void navigate('/setup', { replace: true });
     }
-  }, [navigate, status]);
+  }, [navigate, needsSetup, status]);
 
   const clearMessageLater = useCallback(() => {
     if (messageTimer.current) {
