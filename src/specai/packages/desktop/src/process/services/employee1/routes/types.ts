@@ -11,6 +11,12 @@ export interface IProvider {
   [key: string]: unknown;
 }
 
+/** Options for starting the Employee #1 backend server. */
+export interface Employee1ServerOptions {
+  /** Directory to serve as static web UI (index.html fallback). */
+  staticDir?: string;
+}
+
 export interface IAssistant {
   id: string; source: string; name: string;
   name_i18n?: Record<string, string>;

@@ -5,12 +5,12 @@
 import type http from 'http';
 import type { Employee1AgentService } from '../agent-service';
 import type { UserStore } from '../auth/user-store';
-import type { IProvider, IAssistant, ICustomAgent, IRemoteAgent, IMcpServer } from './types';
+import type { Employee1ServerOptions, IProvider, IAssistant, ICustomAgent, IRemoteAgent, IMcpServer } from './types';
 
 export interface RouteCtx {
   agentService: Employee1AgentService;
   userStore: UserStore;
-  options?: Record<string, unknown>;
+  options?: Employee1ServerOptions;
   providers: Map<string, IProvider>;
   assistants: Map<string, IAssistant>;
   customAgents: Map<string, ICustomAgent>;

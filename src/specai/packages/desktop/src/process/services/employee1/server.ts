@@ -26,6 +26,7 @@ import { handleSystemRoutes } from './routes/system';
 import { handleMultiAgentRoutes } from './routes/multi-agent';
 import { dispatchHandlers } from './routes/registry';
 import type { ConversationStub } from './routes/registry';
+import type { Employee1ServerOptions, IAssistant, ICustomAgent, IMcpServer, IProvider, IRemoteAgent } from './routes/types';
 import { createAgentWorktree, saveAgentMeta, commitWorktreeChanges, mergeWorktreeBranch } from './routes/git-worktree';
 import './routes/providers';
 import './routes/conversations';
@@ -220,7 +221,7 @@ export async function startEmployee1Server(
         // Resolve skill contexts that are computed at runtime
         for (const a of builtins) {
           if (a.context === '' && a.enabled_skills?.length) {
-            const skillCtx = a.enabled_skills.map(s => officecliSkills.get(s)?.context).filter(Boolean).join('\n\n');
+            const skillCtx = a.enabled_skills.map((s: string) => officecliSkills.get(s)?.context).filter(Boolean).join('\n\n');
             if (skillCtx) a.context = skillCtx;
           }
         }
@@ -401,7 +402,10 @@ export async function startEmployee1Server(
   // Inject provider API keys into environment so Pi SDK can find them
   for (const [, p] of providers) {
     if (p.api_key) {
-      injectProviderEnv(p.platform || p.type, p.api_key);
+      const platform = p.platform || p.type;
+      if (platform) {
+        injectProviderEnv(platform, p.api_key);
+      }
     }
   }
   loadAssistants();

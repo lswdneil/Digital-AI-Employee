@@ -75,7 +75,7 @@ export function useWorkspacePaste(options: UseWorkspacePasteOptions) {
       }
 
       if (failedFiles.length > 0) {
-        messageApi.warning('Some files failed to copy');
+        messageApi.warning?.('Some files failed to copy');
       }
     },
     [workspace, refreshWorkspace, messageApi, t]
@@ -130,14 +130,14 @@ export function useWorkspacePaste(options: UseWorkspacePasteOptions) {
             } catch (error) {
               // Quietly swallow user-initiated aborts; surface real failures.
               if (!(error instanceof Error && error.message === UPLOAD_ABORTED_ERROR)) {
-                messageApi.error(t('common.unknownError') || 'Upload failed');
+                messageApi.error?.(t('common.unknownError') || 'Upload failed');
               }
             } finally {
               tracker.finish();
             }
           }
           if (successCount > 0) {
-            messageApi.success(t('common.fileAttach.uploadSuccess') || 'Uploaded');
+            messageApi.success?.(t('common.fileAttach.uploadSuccess') || 'Uploaded');
             setTimeout(() => refreshWorkspace(), 300);
           }
         } catch {
@@ -189,16 +189,16 @@ export function useWorkspacePaste(options: UseWorkspacePasteOptions) {
           const failedFiles = res.failed_files ?? [];
 
           if (copiedFiles.length > 0) {
-            messageApi.success(t('common.fileAttach.uploadSuccess') || 'Pasted');
+            messageApi.success?.(t('common.fileAttach.uploadSuccess') || 'Pasted');
             setTimeout(() => refreshWorkspace(), 300);
           }
 
           if (failedFiles.length > 0) {
             // 如果有文件粘贴失败则通知用户 / Notify user when any paste fails
-            messageApi.warning('Some files failed to copy');
+            messageApi.warning?.('Some files failed to copy');
           }
         } catch (error) {
-          messageApi.error(t('common.unknownError') || 'Paste failed');
+          messageApi.error?.(t('common.unknownError') || 'Paste failed');
         } finally {
           // 操作完成后重置粘贴目标文件夹（成功或失败都重置）
           // Reset paste target folder after operation completes (success or failure)
@@ -242,17 +242,17 @@ export function useWorkspacePaste(options: UseWorkspacePasteOptions) {
       const failedFiles = res.failed_files ?? [];
 
       if (copiedFiles.length > 0) {
-        messageApi.success(t('common.fileAttach.uploadSuccess') || 'Pasted');
+        messageApi.success?.(t('common.fileAttach.uploadSuccess') || 'Pasted');
         setTimeout(() => refreshWorkspace(), 300);
       }
 
       if (failedFiles.length > 0) {
-        messageApi.warning('Some files failed to copy');
+        messageApi.warning?.('Some files failed to copy');
       }
 
       closePasteConfirm();
     } catch (error) {
-      messageApi.error(t('common.unknownError') || 'Paste failed');
+      messageApi.error?.(t('common.unknownError') || 'Paste failed');
     } finally {
       setPasteTargetFolder(null);
     }
