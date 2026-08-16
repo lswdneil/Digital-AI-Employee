@@ -49,7 +49,7 @@ export const useMcpConnection = (
         if (result.needsAuth) {
           await updateServerStatus('disconnected');
           await globalMessageQueue.add(() => {
-            message.warning(`${server.name}: ${t('settings.mcpAuthRequired') || 'Authentication required'}`);
+            message.warning?.(`${server.name}: ${t('settings.mcpAuthRequired') || 'Authentication required'}`);
           });
 
           // 触发认证回调
@@ -71,7 +71,7 @@ export const useMcpConnection = (
             last_connected: Date.now(),
           });
           await globalMessageQueue.add(() => {
-            message.success(`${server.name}: ${t('settings.mcpTestConnectionSuccess')}`);
+            message.success?.(`${server.name}: ${t('settings.mcpTestConnectionSuccess')}`);
           });
 
           // 连接测试成功，不执行额外操作
@@ -83,7 +83,7 @@ export const useMcpConnection = (
           });
           const errorMsg = truncateErrorMessage(result.error || t('settings.mcpError'));
           await globalMessageQueue.add(() => {
-            message.error({ content: `${server.name}: ${errorMsg}`, duration: 5000 });
+            message.error?.({ content: `${server.name}: ${errorMsg}`, duration: 5000 });
           });
         }
       } catch (error) {
@@ -93,7 +93,7 @@ export const useMcpConnection = (
         });
         const errorMsg = truncateErrorMessage(error instanceof Error ? error.message : t('settings.mcpError'));
         await globalMessageQueue.add(() => {
-          message.error({ content: `${server.name}: ${errorMsg}`, duration: 5000 });
+          message.error?.({ content: `${server.name}: ${errorMsg}`, duration: 5000 });
         });
       } finally {
         setTestingServers((prev) => ({ ...prev, [server.id]: false }));

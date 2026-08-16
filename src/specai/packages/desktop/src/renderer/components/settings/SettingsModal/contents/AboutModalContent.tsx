@@ -31,7 +31,7 @@ const AboutModalContent: React.FC = () => {
   const isPageMode = viewMode === 'page';
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [message, messageContext] = Message.useMessage();
-  const notYet = () => message.info('功能开发中，敬请期待');
+  const notYet = () => message.info?.('功能开发中，敬请期待');
   const GITHUB_URL = 'https://github.com/lswdneil/Digital-AI-Employee';
   const openGitHub = () => window.open(GITHUB_URL, '_blank', 'noopener');
  
@@ -103,7 +103,7 @@ const AboutModalContent: React.FC = () => {
                 type='primary'
                 long
                 onClick={() =>
-                  message.info('云端更新服务开发中，敬请期待')
+                  message.info?.('云端更新服务开发中，敬请期待')
                 }
               >
                 {t('settings.checkForUpdates')}
@@ -122,7 +122,7 @@ const AboutModalContent: React.FC = () => {
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  item.onClick();
+                  item.onClick?.();
                 }}
               >
                 <Typography.Text className='text-14px text-t-primary'>{item.title}</Typography.Text>

@@ -72,12 +72,12 @@ const PresetManagement: React.FC<PresetManagementProps> = ({ message }) => {
         });
       }
       setEditVisible(false);
-      message.success(t('common.success', { defaultValue: 'Success' }));
+      message.success?.(t('common.success', { defaultValue: 'Success' }));
       void loadPresets();
       void refreshAgentDetection();
     } catch (error) {
       console.error('Failed to save preset:', error);
-      message.error(t('common.failed', { defaultValue: 'Failed' }));
+      message.error?.(t('common.failed', { defaultValue: 'Failed' }));
     }
   };
 
@@ -86,12 +86,12 @@ const PresetManagement: React.FC<PresetManagementProps> = ({ message }) => {
     try {
       await ipcBridge.assistants.delete.invoke({ id: presetToDelete.id });
       setDeleteVisible(false);
-      message.success(t('common.success', { defaultValue: 'Deleted' }));
+      message.success?.(t('common.success', { defaultValue: 'Deleted' }));
       void loadPresets();
       void refreshAgentDetection();
     } catch (error) {
       console.error('Failed to delete preset:', error);
-      message.error(t('common.failed', { defaultValue: 'Failed' }));
+      message.error?.(t('common.failed', { defaultValue: 'Failed' }));
     }
   };
 

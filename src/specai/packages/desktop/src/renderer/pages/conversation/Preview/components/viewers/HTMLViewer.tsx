@@ -234,7 +234,7 @@ const HTMLPreview: React.FC<HTMLPreviewProps> = ({ content, file_path, hideToolb
       if (event.data.type === 'element-selected') {
         const elementInfo: SelectedElement = event.data.data;
         setSelectedElement(elementInfo);
-        messageApi.info(t('preview.html.elementSelected', { path: elementInfo.path }));
+        messageApi.info?.(t('preview.html.elementSelected', { path: elementInfo.path }));
       } else if (event.data.type === 'element-contextmenu') {
         const { element, x, y } = event.data.data;
 
@@ -272,7 +272,7 @@ const HTMLPreview: React.FC<HTMLPreviewProps> = ({ content, file_path, hideToolb
   const handleCopyHTML = useCallback(
     (html: string) => {
       void navigator.clipboard.writeText(html);
-      messageApi.success(t('preview.html.copySuccess'));
+      messageApi.success?.(t('preview.html.copySuccess'));
       setContextMenu(null);
     },
     [messageApi, t]
@@ -310,7 +310,7 @@ const HTMLPreview: React.FC<HTMLPreviewProps> = ({ content, file_path, hideToolb
   const handleToggleInspector = () => {
     setInspectorMode(!inspectorMode);
     if (!inspectorMode) {
-      messageApi.info(t('preview.html.inspectorEnabled'));
+      messageApi.info?.(t('preview.html.inspectorEnabled'));
     }
   };
 
@@ -429,7 +429,7 @@ const HTMLPreview: React.FC<HTMLPreviewProps> = ({ content, file_path, hideToolb
             className='px-12px py-6px text-13px text-t-primary hover:bg-bg-2 cursor-pointer transition-colors'
             onClick={() => {
               console.log('[HTMLPreview] Element info:', contextMenu.element);
-              messageApi.info(t('preview.html.printedToConsole'));
+              messageApi.info?.(t('preview.html.printedToConsole'));
               setContextMenu(null);
             }}
           >

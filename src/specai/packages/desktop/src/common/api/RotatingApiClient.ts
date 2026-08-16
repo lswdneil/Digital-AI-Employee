@@ -120,10 +120,10 @@ export abstract class RotatingApiClient<T> {
     if (!error || typeof error !== 'object') return false;
 
     const apiError = error as ApiError;
-    const status = apiError.status || apiError.code;
+    const status = apiError.status ?? apiError.code;
 
     // Retry on 401 (unauthorized), 429 (rate limit), 503 (service unavailable), and 5xx errors
-    return status === 401 || status === 429 || status === 503 || (status >= 500 && status < 600);
+    return status === 401 || status === 429 || status === 503 || (status != null && status >= 500 && status < 600);
   }
 
   protected delay(ms: number): Promise<void> {
@@ -146,7 +146,7 @@ export abstract class RotatingApiClient<T> {
         const isLastAttempt = attempt === this.options.maxRetries - 1;
         const canRotateKey = this.apiKeyManager?.hasMultipleKeys() && this.isRetryableError(error) && !isLastAttempt;
 
-        if (canRotateKey && this.apiKeyManager.rotateKey()) {
+        if (canRotateKey && this.apiKeyManager?.rotateKey()) {
           this.initializeClient();
           await this.delay(this.options.retryDelay * (attempt + 1));
           continue;

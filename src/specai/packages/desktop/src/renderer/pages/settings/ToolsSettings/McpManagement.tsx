@@ -76,11 +76,11 @@ const McpManagement: React.FC<McpManagementProps> = ({ message }) => {
       const result = await login(server);
 
       if (result.success) {
-        message.success(`${server.name}: ${t('settings.mcpOAuthLoginSuccess') || 'Login successful'}`);
+        message.success?.(`${server.name}: ${t('settings.mcpOAuthLoginSuccess') || 'Login successful'}`);
         // 登录成功后重新测试连接
         void handleTestMcpConnection(server);
       } else {
-        message.error(`${server.name}: ${result.error || t('settings.mcpOAuthLoginFailed') || 'Login failed'}`);
+        message.error?.(`${server.name}: ${result.error || t('settings.mcpOAuthLoginFailed') || 'Login failed'}`);
       }
     },
     [login, message, t, handleTestMcpConnection]
@@ -143,7 +143,7 @@ const McpManagement: React.FC<McpManagementProps> = ({ message }) => {
     const loadAgents = async () => {
       try {
         const agents = await getAgents();
-        setDetectedAgents(agents.map((agent) => ({ backend: agent.backend, name: agent.name })));
+        setDetectedAgents(agents.map((agent) => ({ backend: agent.backend ?? '', name: agent.name })));
       } catch (error) {
         console.error('Failed to load agents:', error);
       }
