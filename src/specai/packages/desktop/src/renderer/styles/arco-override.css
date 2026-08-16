@@ -14,6 +14,9 @@ body[arco-theme='light'] {
   --color-fill-2: #edeff2;
   --color-fill-3: #e1e4e9;
   --color-fill-4: #c9cdd4;
+  /* Menu (left sider) surface — D+B 底色，与右栏 DetailsPanel 对称 */
+  --color-menu-light-bg: var(--bg-0);
+  --color-menu-dark-bg: var(--bg-0);
 }
 body[arco-theme='dark'] {
   --color-bg-1: #17191d;
@@ -27,6 +30,9 @@ body[arco-theme='dark'] {
   --color-fill-2: #262a31;
   --color-fill-3: #2e333c;
   --color-fill-4: #3a4049;
+  /* Menu (left sider) surface — D+B 底色，与右栏 DetailsPanel 对称 */
+  --color-menu-light-bg: var(--bg-0);
+  --color-menu-dark-bg: var(--bg-0);
 }
 
 /* Arco's arco.css puts 'Inter' first in font-family, which causes very thin

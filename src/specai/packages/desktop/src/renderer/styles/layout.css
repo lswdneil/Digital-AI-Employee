@@ -36,6 +36,8 @@
   overflow-x: hidden;
   box-shadow: none !important;
   border-right: 1px solid var(--border-base);
+  /* D+B: 左栏与右栏（DetailsPanel）同用底色，避免左右不对称（对齐 mockup） */
+  background-color: var(--bg-0);
 }
 
 /* Arco Layout inner container needs flex layout so Header + Content + Footer

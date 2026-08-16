@@ -337,7 +337,7 @@ const ChannelsPage: React.FC = () => {
                   }`}
                   style={{
                     borderRadius: isUser ? '8px 0 8px 8px' : '0 8px 8px 8px',
-                    backgroundColor: isUser ? '#E8630C' : undefined,
+                    backgroundColor: isUser ? 'var(--brand)' : undefined,
                   }}
                 >
                   {isUser ? (

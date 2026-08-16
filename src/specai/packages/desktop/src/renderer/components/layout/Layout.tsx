@@ -455,7 +455,7 @@ const Layout: React.FC<{
               collapsedWidth={isMobile ? 0 : DESKTOP_COLLAPSED_WIDTH}
               collapsed={collapsed}
               width={siderWidth}
-              className={classNames('!bg-2 layout-sider', {
+              className={classNames('!bg-0 layout-sider', {
                 collapsed: collapsed,
               })}
               style={siderStyle}

@@ -49,7 +49,7 @@
   padding: 8px 16px 4px;
   font-size: 14px;
   font-weight: 600;
-  color: var(--color-text-1, #1d2129);
+  color: var(--color-text-1, var(--text-1));
   flex-shrink: 0;
 }
 
@@ -68,13 +68,13 @@
   min-height: 44px;
   cursor: pointer;
   font-size: 14px;
-  color: var(--color-text-1, #1d2129);
+  color: var(--color-text-1, var(--text-1));
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 
 .item:active {
-  background: var(--color-fill-1, #f2f3f5);
+  background: var(--color-fill-1, #edeff2);
 }
 
 .item.disabled {
@@ -141,7 +141,7 @@
 
 .divider {
   height: 4px;
-  background: var(--color-fill-1, #f2f3f5);
+  background: var(--color-fill-1, #edeff2);
   margin: 2px 0;
   flex-shrink: 0;
 }
