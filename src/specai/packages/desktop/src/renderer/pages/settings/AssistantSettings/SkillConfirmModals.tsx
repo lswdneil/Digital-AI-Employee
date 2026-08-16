@@ -60,7 +60,7 @@ const SkillConfirmModals: React.FC<SkillConfirmModalsProps> = ({
             setCustomSkills(customSkills.filter((s) => s !== deletePendingSkillName));
             setSelectedSkills(selectedSkills.filter((s) => s !== deletePendingSkillName));
             setDeletePendingSkillName(null);
-            message.success(t('settings.skillDeleted', { defaultValue: 'Skill removed from pending list' }));
+            message.success?.(t('settings.skillDeleted', { defaultValue: 'Skill removed from pending list' }));
           }
         }}
         className='w-[90vw] md:w-[400px]'
@@ -93,7 +93,7 @@ const SkillConfirmModals: React.FC<SkillConfirmModalsProps> = ({
             setCustomSkills(customSkills.filter((s) => s !== deleteCustomSkillName));
             setSelectedSkills(selectedSkills.filter((s) => s !== deleteCustomSkillName));
             setDeleteCustomSkillName(null);
-            message.success(
+            message.success?.(
               t('settings.skillRemovedFromAssistant', { defaultValue: 'Skill removed from this assistant' })
             );
           }

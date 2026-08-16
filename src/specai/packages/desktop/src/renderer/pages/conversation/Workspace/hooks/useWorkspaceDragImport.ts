@@ -184,7 +184,7 @@ export function useWorkspaceDragImport({
       const targets = dedupedWithPath.length > 0 ? await resolveDroppedItems(dedupedWithPath) : tempItems;
 
       if (targets.length === 0) {
-        messageApi.warning(
+        messageApi.warning?.(
           t('conversation.workspace.dragNoFiles', {
             defaultValue: 'No valid files detected. Please drag from Finder/Explorer.',
           })
@@ -196,7 +196,7 @@ export function useWorkspaceDragImport({
         await onFilesDropped(targets.map(({ path, name }) => ({ path, name })));
       } catch (error) {
         console.error('Failed to import dropped files:', error);
-        messageApi.error(
+        messageApi.error?.(
           t('conversation.workspace.dragFailed', {
             defaultValue: 'Failed to import dropped files.',
           })

@@ -159,7 +159,7 @@ const AssistantSelectionArea: React.FC<AssistantSelectionAreaProps> = ({
   const openAssistantDetails = useCallback(() => {
     const assistantId = resolveOpenAssistantId();
     if (!assistantId) {
-      agentMessage.warning(
+      agentMessage.warning?.(
         t('common.failed', { defaultValue: 'Failed' }) +
           `: ${t('settings.editAssistant', { defaultValue: 'Assistant Details' })}`
       );
@@ -171,7 +171,7 @@ const AssistantSelectionArea: React.FC<AssistantSelectionAreaProps> = ({
     // and is the only list that yields the Assistant shape the editor expects.
     const targetAssistant = assistants.find((assistant) => candidates.includes(assistant.id));
     if (!targetAssistant) {
-      agentMessage.warning(
+      agentMessage.warning?.(
         t('common.failed', { defaultValue: 'Failed' }) +
           `: ${t('settings.editAssistant', { defaultValue: 'Assistant Details' })}`
       );
