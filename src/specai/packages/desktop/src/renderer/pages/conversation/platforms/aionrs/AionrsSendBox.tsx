@@ -8,6 +8,7 @@ import { ipcBridge } from '@/common';
 import CommandQueuePanel from '@renderer/components/chat/CommandQueuePanel';
 import PlanStrip from '@/renderer/components/chat/PlanStrip';
 import AgentModeSelector from '@/renderer/components/agent/AgentModeSelector';
+import AionrsModelSelector from '../aionrs/AionrsModelSelector';
 import ThoughtDisplay from '@/renderer/components/chat/ThoughtDisplay';
 import MobileActionSheet, {
   type MobileActionSheetEntry,
@@ -613,18 +614,22 @@ const AionrsSendBox: React.FC<{
         lockMultiLine={!isMobile}
         tools={<FileAttachButton openFileSelector={openFileSelector} onLocalFilesAdded={handleFilesAdded} />}
         rightTools={
-          <AgentModeSelector
-            backend='aionrs'
-            conversation_id={conversation_id}
-            compact
-            initialMode={session_mode}
-            dynamicModes={dynamicModes}
-            compactLeadingIcon={<Shield theme='outline' size='14' fill={iconColors.secondary} />}
-            modeLabelFormatter={(mode) => t(`agentMode.${mode.value}`, { defaultValue: mode.label })}
-            compactLabelPrefix={t('agentMode.permission')}
-            hideCompactLabelPrefixOnMobile
-            onModeChanged={propagateMode}
-          />
+          <>
+            <AgentModeSelector
+              backend='aionrs'
+              conversation_id={conversation_id}
+              compact
+              initialMode={session_mode}
+              dynamicModes={dynamicModes}
+              compactLeadingIcon={<Shield theme='outline' size='14' fill={iconColors.secondary} />}
+              modeLabelFormatter={(mode) => t(`agentMode.${mode.value}`, { defaultValue: mode.label })}
+              compactLabelPrefix={t('agentMode.permission')}
+              hideCompactLabelPrefixOnMobile
+              onModeChanged={propagateMode}
+            />
+            {/* dsh-style composer model seat: model picker rides the trailing row */}
+            <AionrsModelSelector selection={modelSelection} variant='sendbox' />
+          </>
         }
         prefix={
           <>

@@ -29,10 +29,15 @@ const AcpModelSelector: React.FC<{
   backend?: string;
   /** Pre-selected model ID from Guid page */
   initialModelId?: string;
-}> = ({ conversation_id, backend, initialModelId }) => {
+  /**
+   * 'header' (default): conversation titlebar seat. 'sendbox': dsh-style
+   * composer trailing seat — same pill chrome, no header-specific caps.
+   */
+  variant?: 'header' | 'sendbox';
+}> = ({ conversation_id, backend, initialModelId, variant = 'header' }) => {
   const { t } = useTranslation();
   const layout = useLayoutContext();
-  const isMobileHeaderCompact = Boolean(layout?.isMobile);
+  const isMobileHeaderCompact = variant !== 'sendbox' && Boolean(layout?.isMobile);
   const { model_info, canSwitch, selectModel } = useAcpModelInfo({ conversation_id, backend, initialModelId });
 
   const defaultModelLabel = t('common.defaultModel');
@@ -52,11 +57,13 @@ const AcpModelSelector: React.FC<{
 
   const renderLogo = () => <Brain theme='outline' size='14' fill={iconColors.secondary} className='shrink-0' />;
 
+  const pillClass = `sendbox-model-btn agent-mode-compact-pill ${variant !== 'sendbox' ? 'header-model-btn' : ''}`.trim();
+
   if (!model_info) {
     return (
       <Tooltip content={t('conversation.welcome.modelSwitchNotSupported')} position='top'>
         <Button
-          className='sendbox-model-btn header-model-btn agent-mode-compact-pill'
+          className={pillClass}
           shape='round'
           size='small'
           style={{ cursor: 'default' }}
@@ -74,7 +81,7 @@ const AcpModelSelector: React.FC<{
     return (
       <Tooltip content={tooltipContent} position='top'>
         <Button
-          className='sendbox-model-btn header-model-btn agent-mode-compact-pill'
+          className={pillClass}
           shape='round'
           size='small'
           style={{ cursor: 'default' }}
@@ -110,7 +117,7 @@ const AcpModelSelector: React.FC<{
         </Menu>
       }
     >
-      <Button className='sendbox-model-btn header-model-btn agent-mode-compact-pill' shape='round' size='small'>
+      <Button className={pillClass} shape='round' size='small'>
         <span className='flex items-center gap-6px min-w-0 leading-none'>
           {renderLogo()}
           <MarqueePillLabel>{display_label}</MarqueePillLabel>

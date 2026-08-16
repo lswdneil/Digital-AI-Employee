@@ -18,12 +18,19 @@ import classNames from 'classnames';
 const AionrsModelSelector: React.FC<{
   selection?: AionrsModelSelection;
   disabled?: boolean;
-}> = ({ selection, disabled = false }) => {
+  /**
+   * 'header' (default): lives in the conversation titlebar — width-caps when
+   * the preview is open or on mobile. 'sendbox': dsh-style composer trailing
+   * seat — always full-size, no preview/mobile width caps.
+   */
+  variant?: 'header' | 'sendbox';
+}> = ({ selection, disabled = false, variant = 'header' }) => {
   const { t } = useTranslation();
   const { isOpen: isPreviewOpen } = usePreviewContext();
   const layout = useLayoutContext();
-  const compact = isPreviewOpen || layout?.isMobile;
-  const isMobileHeaderCompact = Boolean(layout?.isMobile);
+  const inSendbox = variant === 'sendbox';
+  const compact = !inSendbox && (isPreviewOpen || layout?.isMobile);
+  const isMobileHeaderCompact = !inSendbox && Boolean(layout?.isMobile);
   const defaultModelLabel = t('common.defaultModel');
 
   const current_model = selection?.current_model;
@@ -37,7 +44,8 @@ const AionrsModelSelector: React.FC<{
       <Tooltip content={t('conversation.welcome.modelSwitchNotSupported')} position='top'>
         <Button
           className={classNames(
-            'sendbox-model-btn header-model-btn',
+            'sendbox-model-btn',
+            !inSendbox && 'header-model-btn',
             compact && '!max-w-[120px]',
             isMobileHeaderCompact && '!max-w-[160px]'
           )}
@@ -101,7 +109,8 @@ const AionrsModelSelector: React.FC<{
       <Button
         data-testid='aionrs-model-selector'
         className={classNames(
-          'sendbox-model-btn header-model-btn',
+          'sendbox-model-btn',
+          !inSendbox && 'header-model-btn',
           compact && '!max-w-[120px]',
           isMobileHeaderCompact && '!max-w-[160px]',
           current_model?.use_model && '!text-[#52c41a] !border-[#52c41a]'
