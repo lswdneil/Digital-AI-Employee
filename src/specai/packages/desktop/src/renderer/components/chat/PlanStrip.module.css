@@ -1,8 +1,12 @@
-/* PlanStrip — composer 上方计划状态条（D+B） */
+/* PlanStrip — composer 上方计划状态条（D+B）。
+   独立 dock 卡片：与下方输入卡保持空隙（对齐 dsh composer 栈 gap），
+   宽度与输入卡对齐（整宽 800px 列内，无左右内缩）。 */
 .strip {
   position: relative;
   z-index: 1;
-  margin: 0 8px;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 8px;
   border-radius: 12px;
   border: 1px solid color-mix(in srgb, var(--color-border-2) 56%, transparent);
   background: color-mix(in srgb, var(--color-fill-1) 84%, var(--color-bg-1));
