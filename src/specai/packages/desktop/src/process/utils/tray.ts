@@ -6,11 +6,16 @@
 
 import type { BrowserWindow, Tray as TrayInstance } from 'electron';
 import {
-  electronApp as app,
-  electronMenu as Menu,
-  electronNativeImage as nativeImage,
-  electronTray as Tray,
+  electronApp as _app,
+  electronMenu as _Menu,
+  electronNativeImage as _nativeImage,
+  electronTray as _Tray,
 } from '@/common/electronSafe';
+// electronSafe 在非 Electron 环境返回 null；本模块仅在 Electron 主进程运行，恒非空
+const app = _app!;
+const Menu = _Menu!;
+const nativeImage = _nativeImage!;
+const Tray = _Tray!;
 import * as path from 'path';
 import { ipcBridge } from '@/common';
 import i18n from '@process/services/i18n';
