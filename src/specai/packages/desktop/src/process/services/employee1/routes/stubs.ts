@@ -125,12 +125,8 @@ export function handleTeamsRoute(req: http.IncomingMessage, res: http.ServerResp
 }
 
 export function handleWebuiRoutes(req: http.IncomingMessage, res: http.ServerResponse, pathname: string): boolean {
-  if (req.method === 'POST' && pathname === '/api/webui/reset-password') {
-    const crypto = require('crypto');
-    const pwd = crypto.randomBytes(8).toString('hex');
-    (globalThis as any).__webuiPassword = pwd;
-    json(res, { password: pwd });
-    return true;
-  }
+  // reset-password is served by the registry handlers (assistants.ts / mcp.ts)
+  // with requireAuth; this legacy stub is intentionally empty to avoid a
+  // duplicate unauth'd implementation shadowing the authenticated one.
   return false;
 }

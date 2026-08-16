@@ -531,6 +531,35 @@ export async function startEmployee1Server(
     saveConversations, saveProviders, saveAssistants, saveCustomAgents, saveRemoteAgents, saveCronJobs, saveMcpServers,
     injectProviderEnv, reloadProviderPool,
   };
+
+  // ── Unified API auth gate ─────────────────────────────────────────────
+  // Every /api/* route requires a valid JWT except the public whitelist:
+  //   • auth bootstrap — /api/auth/status|login|refresh|setup
+  //   • boot-time admin seeding — /api/auth/internal/users/system
+  //     (process-local callers run before any login exists)
+  //   • health/status probes — /api/health, /api/status
+  //   • password recovery — /api/webui/reset-password (loopback + Origin
+  //     gate above already block browser cross-site abuse; this is the
+  //     designed "forgot password" recovery channel)
+  // Everything else (cron/sessions/fs/shell/channel/multi-agent/
+  // employee1/teams/providers GET/skills/messages/stt/…) now requires a
+  // valid token, closing the unauth surface individual handlers missed.
+  // Already-auth'd handlers run their own requireAuth again — harmless.
+  const AUTH_PUBLIC_EXACT = new Set<string>([
+    '/api/auth/status',
+    '/api/auth/login',
+    '/api/auth/refresh',
+    '/api/auth/setup',
+    '/api/auth/internal/users/system',
+    '/api/health',
+    '/api/status',
+    '/api/webui/reset-password',
+  ]);
+  if (pathname.startsWith('/api/') && !AUTH_PUBLIC_EXACT.has(pathname)) {
+    const user = requireAuth(req, res);
+    if (!user) return;
+  }
+
   if (dispatchHandlers(routeCtx, req, res, pathname, url)) return;
 
   // Extracted route handlers (legacy function-style dispatch, kept for
