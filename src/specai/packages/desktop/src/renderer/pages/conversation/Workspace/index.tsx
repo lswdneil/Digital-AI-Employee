@@ -383,7 +383,7 @@ const ChatWorkspace: React.FC<WorkspaceProps> = ({
                       <span className='flex items-center gap-4px min-w-0'>
                         <span className='overflow-hidden text-ellipsis whitespace-nowrap'>{node.title}</span>
                         {isPasteTarget && (
-                          <span className='ml-1 text-xs text-blue-700 font-bold bg-blue-500 text-white px-1.5 py-0.5 rounded'>
+                          <span className='ml-1 text-xs font-bold bg-[var(--info)] text-white px-1.5 py-0.5 rounded'>
                             PASTE
                           </span>
                         )}

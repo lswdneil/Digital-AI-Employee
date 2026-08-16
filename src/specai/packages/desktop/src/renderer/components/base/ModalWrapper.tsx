@@ -24,7 +24,7 @@ const ModalWrapper: React.FC<ModalWrapperProps> = ({
           <div className='specai-modal-header'>
             <h3 className='specai-modal-title'>{title}</h3>
             <button onClick={onCancel} className='specai-modal-close-btn'>
-              <Close size={20} fill='#86909c' />
+              <Close size={20} fill='var(--text-2)' />
             </button>
           </div>
         )}
