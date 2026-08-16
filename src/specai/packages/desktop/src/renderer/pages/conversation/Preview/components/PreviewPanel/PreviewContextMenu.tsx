@@ -148,7 +148,7 @@ const PreviewContextMenu: React.FC<PreviewContextMenuProps> = ({
       style={{
         left: `${contextMenu.x}px`,
         top: `${contextMenu.y}px`,
-        backgroundColor: currentTheme === 'dark' ? '#1d1d1f' : '#ffffff',
+        backgroundColor: currentTheme === 'dark' ? 'var(--bg-2)' : '#ffffff',
         border: '1px solid var(--border-base, #e5e6eb)',
         minWidth: '140px',
       }}
