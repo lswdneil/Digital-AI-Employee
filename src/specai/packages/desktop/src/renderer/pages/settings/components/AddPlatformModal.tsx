@@ -260,7 +260,7 @@ const AddPlatformModal = ModalHOC<{
       const existingIds = new Set(merged.map((m) => m.value));
       for (const sp of SPECIAL_PLATFORMS) {
         if (!existingIds.has(sp.value)) {
-          merged.push({ ...sp, needsKey: true });
+          merged.push({ ...sp, base_url: sp.base_url, needsKey: true });
         }
       }
       setProviderList(merged);
@@ -359,7 +359,7 @@ const AddPlatformModal = ModalHOC<{
       // 记录当前输入，防止切换后重复检测
       // Record current input to prevent redundant detection after switch
       setLastDetectionInput({ base_url: actualBaseUrl, api_key });
-      message.success(t('settings.platformSwitched', { platform: targetPlatform.name }));
+      message.success?.(t('settings.platformSwitched', { platform: targetPlatform.name }));
     }
   };
 
@@ -396,7 +396,7 @@ const AddPlatformModal = ModalHOC<{
   useEffect(() => {
     if (modelListState.data?.fix_base_url) {
       form.setFieldValue('base_url', modelListState.data.fix_base_url);
-      message.info(t('settings.baseUrlAutoFix', { base_url: modelListState.data.fix_base_url }));
+      message.info?.(t('settings.baseUrlAutoFix', { base_url: modelListState.data.fix_base_url }));
     }
   }, [modelListState.data?.fix_base_url, form]);
 
@@ -534,7 +534,7 @@ const AddPlatformModal = ModalHOC<{
                       if (plat) {
                         form.setFieldValue('platform', plat.value);
                         form.setFieldValue('model', '');
-                        message.info(t('settings.platformDetected', { platform: detected.name }));
+                        message.info?.(t('settings.platformDetected', { platform: detected.name }));
                       }
                     }
                   } catch {
@@ -696,25 +696,25 @@ const AddPlatformModal = ModalHOC<{
                   <Search
                     onClick={async () => {
                       if ((isCustom || isNewApi) && !base_url) {
-                        message.warning(t('settings.pleaseEnterBaseUrl'));
+                        message.warning?.(t('settings.pleaseEnterBaseUrl'));
                         return;
                       }
                       // For Bedrock, build bedrock_config from current form values and fetch models
                       if (isBedrock) {
                         const values = form.getFields();
                         if (!values.bedrockAuthMethod || !values.bedrockRegion) {
-                          message.warning(t('settings.bedrock.fillRequiredFields'));
+                          message.warning?.(t('settings.bedrock.fillRequiredFields'));
                           return;
                         }
                         if (
                           values.bedrockAuthMethod === 'accessKey' &&
                           (!values.bedrockAccessKeyId || !values.bedrockSecretAccessKey)
                         ) {
-                          message.warning(t('settings.bedrock.fillRequiredFields'));
+                          message.warning?.(t('settings.bedrock.fillRequiredFields'));
                           return;
                         }
                         if (values.bedrockAuthMethod === 'profile' && !values.bedrockProfile) {
-                          message.warning(t('settings.bedrock.fillRequiredFields'));
+                          message.warning?.(t('settings.bedrock.fillRequiredFields'));
                           return;
                         }
                         // Build bedrock_config and fetch models manually
@@ -747,13 +747,13 @@ const AddPlatformModal = ModalHOC<{
                           // Update the model list state manually
                           void modelListState.mutate({ models }, false);
                         } catch (error: any) {
-                          message.error(error.message || 'Failed to fetch models');
+                          message.error?.(error.message || 'Failed to fetch models');
                         }
                         return;
                       }
                       // For Gemini, no api_key check needed
                       if (!isGemini && !api_key) {
-                        message.warning(t('settings.pleaseEnterApiKey'));
+                        message.warning?.(t('settings.pleaseEnterApiKey'));
                         return;
                       }
                       // 增加 refresh token 强制 SWR 重新获取（解决闭包过期问题）
@@ -765,22 +765,6 @@ const AddPlatformModal = ModalHOC<{
                   />
                 )
               }
-              renderOption={(option: Record<string, unknown>) => {
-                const opt = option as unknown as { label: string; value: string; provider?: string };
-                const logo = opt.provider
-                  ? getProviderLogo({ name: opt.label, platform: opt.provider })
-                  : null;
-                return (
-                  <div className='flex items-center gap-8px'>
-                    {logo ? (
-                      <img src={logo} alt='' className='w-16px h-16px object-contain shrink-0' />
-                    ) : (
-                      <div className='w-16px h-16px shrink-0' />
-                    )}
-                    <span>{opt.label}</span>
-                  </div>
-                );
-              }}
               options={isFullUrl ? [] : modelListState.data?.models || []}
             />
           </Form.Item>

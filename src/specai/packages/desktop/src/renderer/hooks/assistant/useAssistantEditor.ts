@@ -230,7 +230,7 @@ export const useAssistantEditor = ({
     try {
       // Validate required fields
       if (!editName.trim()) {
-        message.error(t('settings.assistantNameRequired', { defaultValue: 'Assistant name is required' }));
+        message.error?.(t('settings.assistantNameRequired', { defaultValue: 'Assistant name is required' }));
         return;
       }
 
@@ -246,7 +246,7 @@ export const useAssistantEditor = ({
               await ipcBridge.fs.importSkillWithSymlink.invoke({ skill_path: pendingSkill.path });
             } catch (error) {
               console.error(`Failed to import skill "${pendingSkill.name}":`, error);
-              message.error(`Failed to import skill "${pendingSkill.name}"`);
+              message.error?.(`Failed to import skill "${pendingSkill.name}"`);
               return;
             }
           }
@@ -284,7 +284,7 @@ export const useAssistantEditor = ({
 
         setActiveAssistantId(created.id);
         await loadAssistants();
-        message.success(t('common.createSuccess', { defaultValue: 'Created successfully' }));
+        message.success?.(t('common.createSuccess', { defaultValue: 'Created successfully' }));
       } else {
         // Update existing assistant via backend
         if (!activeAssistant) return;
@@ -317,7 +317,7 @@ export const useAssistantEditor = ({
         }
 
         await loadAssistants();
-        message.success(t('common.saveSuccess', { defaultValue: 'Saved successfully' }));
+        message.success?.(t('common.saveSuccess', { defaultValue: 'Saved successfully' }));
       }
 
       setEditVisible(false);
@@ -325,7 +325,7 @@ export const useAssistantEditor = ({
       await refreshAgentDetection();
     } catch (error) {
       console.error('Failed to save assistant:', error);
-      message.error(t('common.failed', { defaultValue: 'Failed' }));
+      message.error?.(t('common.failed', { defaultValue: 'Failed' }));
     }
   };
 
@@ -333,12 +333,12 @@ export const useAssistantEditor = ({
     if (!activeAssistant) return;
     // Cannot delete builtin assistants
     if (isBuiltinAssistant(activeAssistant)) {
-      message.warning(t('settings.cannotDeleteBuiltin', { defaultValue: 'Cannot delete builtin assistants' }));
+      message.warning?.(t('settings.cannotDeleteBuiltin', { defaultValue: 'Cannot delete builtin assistants' }));
       return;
     }
     // Extension assistants are read-only
     if (isExtensionAssistant(activeAssistant)) {
-      message.warning(
+      message.warning?.(
         t('settings.extensionAssistantReadonly', {
           defaultValue: 'Extension assistants are read-only. You can duplicate it and edit the copy.',
         })
@@ -361,18 +361,18 @@ export const useAssistantEditor = ({
       await loadAssistants();
       setDeleteConfirmVisible(false);
       setEditVisible(false);
-      message.success(t('common.success', { defaultValue: 'Success' }));
+      message.success?.(t('common.success', { defaultValue: 'Success' }));
       await refreshAgentDetection();
     } catch (error) {
       console.error('Failed to delete assistant:', error);
-      message.error(t('common.failed', { defaultValue: 'Failed' }));
+      message.error?.(t('common.failed', { defaultValue: 'Failed' }));
     }
   };
 
   // Toggle assistant enabled state via override (works for all sources except extension)
   const handleToggleEnabled = async (assistant: AssistantListItem, enabled: boolean) => {
     if (isExtensionAssistant(assistant)) {
-      message.warning(
+      message.warning?.(
         t('settings.extensionAssistantReadonly', {
           defaultValue: 'Extension assistants are read-only. You can duplicate it and edit the copy.',
         })
@@ -386,7 +386,7 @@ export const useAssistantEditor = ({
       await refreshAgentDetection();
     } catch (error) {
       console.error('Failed to toggle assistant:', error);
-      message.error(t('common.failed', { defaultValue: 'Failed' }));
+      message.error?.(t('common.failed', { defaultValue: 'Failed' }));
     }
   };
 
