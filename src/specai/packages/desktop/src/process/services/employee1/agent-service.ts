@@ -14,7 +14,7 @@
  * @see docs/02-agent-core.md
  */
 
-import type { AgentSessionEvent, CreateAgentSessionOptions } from '@earendil-works/pi-coding-agent';
+import type { AgentSessionEvent, CreateAgentSessionOptions, SessionInfo } from '@earendil-works/pi-coding-agent';
 import { createAgentSession, AgentSession, SessionManager } from '@earendil-works/pi-coding-agent';
 import type { ImageContent } from '@earendil-works/pi-ai';
 import { getModel } from '@earendil-works/pi-ai';
@@ -112,6 +112,9 @@ export class Employee1AgentService {
   private _currentTraceSpanId: string | null = null
   private _compactingPromise: Promise<void> | undefined = undefined
   private static readonly MESSAGE_COMPACT_THRESHOLD = 30;
+  /** 上次自动压缩时间（配合 MIN_COMPACT_INTERVAL_MS 限频） */
+  private _lastCompactTime: number | null = null;
+  private static readonly MIN_COMPACT_INTERVAL_MS = 60_000;
 
   // -----------------------------------------------------------------------
   // Lifecycle
@@ -162,7 +165,7 @@ export class Employee1AgentService {
       result = await createAgentSession({
         model: model ?? getModel('anthropic', 'claude-sonnet-4-20250514'),
         tools: options.tools ?? ['read', 'bash', 'edit', 'write'],
-        customTools: allCustomTools,
+        customTools: allCustomTools as NonNullable<Parameters<typeof createAgentSession>[0]>['customTools'],
         cwd: options.cwd ?? process.cwd(),
         sessionManager,
       });
@@ -243,7 +246,8 @@ export class Employee1AgentService {
       if (this.session) {
         const msgs = this.session.messages;
         for (let i = msgs.length - 1; i >= 0; i--) {
-          const m = msgs[i];
+          // Pi SDK 消息类型用字面量 role 判别（assistant content 为数组），展开窄化会成 never
+          const m = msgs[i] as { role?: string; content?: unknown };
           if (m.role === 'assistant' && typeof m.content === 'string' && m.content.length > 0) {
             const outputCheck = await this.guardrails.checkOutput(m.content);
             if (outputCheck.action === 'warn') {
@@ -303,7 +307,7 @@ export class Employee1AgentService {
     const msgs = this.session.messages;
     if (!msgs) return null;
     for (let i = msgs.length - 1; i >= 0; i--) {
-      const m = msgs[i];
+      const m = msgs[i] as { role?: string; content?: unknown };
       if (m.role !== 'assistant') continue;
       // Pi SDK content may be a string or an array of content parts
       if (typeof m.content === 'string' && m.content.length > 0) return m.content;
@@ -352,7 +356,7 @@ export class Employee1AgentService {
     // Extract the last assistant message as result
     const msgs = this.session.messages
     for (let i = msgs.length - 1; i >= 0; i--) {
-      const m = msgs[i]
+      const m = msgs[i] as { role?: string; content?: unknown }
       if (m.role === 'assistant' && typeof m.content === 'string' && m.content.length > 0) {
         // Output guardrail check
         const outputCheck = await this.guardrails.checkOutput(m.content);
@@ -635,7 +639,7 @@ export class Employee1AgentService {
         await tg.initialize({ enabled: true, botToken: config.telegramBotToken })
       } catch (err) {
         console.error('[Channels] Telegram init failed, cleaning up:', err);
-        tg.dispose?.();
+        (tg as { dispose?: () => void }).dispose?.();
         throw err;
       }
       this.channelManager.register(tg)
@@ -680,7 +684,8 @@ export class Employee1AgentService {
   /** Load full skill content by name (Layer 2 — tool_result). */
   loadSkill(name: string): string | null {
     const skill = this.skills.get(name)
-    return skill ? skill.content : null
+    // SkillRegistryEntry 的字段为 context（此前写 content 导致运行时恒为 null）
+    return skill ? skill.context : null
   }
 
   // -----------------------------------------------------------------------
@@ -813,7 +818,8 @@ Complete this task and provide your result below.
     if (recentMessages.length === 0) return '';
 
     let context = '## Conversation Context (recent messages)\n\n';
-    for (const msg of recentMessages) {
+    for (const rawMsg of recentMessages) {
+      const msg = rawMsg as { role?: string; content?: unknown };
       if (msg.role === 'user' && typeof msg.content === 'string') {
         const truncated = msg.content.length > 500
           ? msg.content.substring(0, 500) + '...'
