@@ -38,6 +38,8 @@
   "googleLoginSuccess": "登入成功",
   "googleLoginFailed": "登入失敗，請重試",
   "googleLogout": "登出",
+  "signedIn": "已登入",
+  "account": "帳戶",
   "openai": "OpenAI",
   "proxyConfig": "代理",
   "yoloMode": "YOLO (Auto Allow)",

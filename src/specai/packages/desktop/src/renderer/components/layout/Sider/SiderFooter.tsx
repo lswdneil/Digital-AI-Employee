@@ -4,10 +4,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import type { AuthUser } from '@/common/auth';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Tooltip } from '@arco-design/web-react';
-import { ArrowCircleLeft, CloseOne, Moon, SettingTwo, SunOne } from '@icon-park/react';
+import { Dropdown, Menu, Tooltip } from '@arco-design/web-react';
+import { ArrowCircleLeft, CloseOne, Logout, Moon, SettingTwo, SunOne } from '@icon-park/react';
 import classNames from 'classnames';
 import { iconColors } from '@renderer/styles/colors';
 import type { SiderTooltipProps } from '@renderer/utils/ui/siderTooltip';
@@ -22,7 +23,17 @@ interface SiderFooterProps {
   onThemeToggle: () => void;
   showLogout?: boolean;
   onLogoutClick?: () => void;
+  /** Signed-in user — when present, the footer shows the openwork-style account seat. */
+  user?: AuthUser | null;
 }
+
+/** 账户名首字母（openwork accountInitials）：按空白/分隔符取前两段首字母。 */
+const accountInitials = (name: string): string => {
+  const parts = name.trim().split(/[\s@._-]+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+};
 
 const SiderFooter: React.FC<SiderFooterProps> = ({
   isMobile,
@@ -34,6 +45,7 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
   onThemeToggle,
   showLogout = false,
   onLogoutClick,
+  user,
 }) => {
   const { t } = useTranslation();
 
@@ -57,6 +69,63 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
   const showThemeToggle = isSettings && !collapsed;
   const themeTooltip = theme === 'dark' ? t('settings.lightMode') : t('settings.darkMode');
 
+  // openwork-style account seat: full-width trigger (initials avatar + name +
+  // more icon) that opens an upward dropdown with the logout action.
+  const renderAccountSeat = () => {
+    if (!showLogout || !onLogoutClick) return null;
+    const displayName = user?.username || t('settings.account', { defaultValue: 'Account' });
+    return (
+      <Dropdown
+        position='tl'
+        trigger='click'
+        droplist={
+          <Menu className='sider-account-menu' style={{ minWidth: 180 }}>
+            <Menu.Item key='account-info' disabled className='sider-account-menu__info'>
+              <div className='flex items-center gap-8px'>
+                <span className='sider-account-menu__avatar'>{accountInitials(displayName)}</span>
+                <span className='min-w-0 truncate text-13px font-medium'>{displayName}</span>
+              </div>
+            </Menu.Item>
+            <Menu.Item
+              key='logout'
+              data-testid='sider-logout-item'
+              className='sider-account-menu__logout'
+              onClick={onLogoutClick}
+            >
+              <span className='flex items-center gap-8px'>
+                <Logout theme='outline' size='14' fill='currentColor' className='shrink-0' />
+                {t('settings.googleLogout')}
+              </span>
+            </Menu.Item>
+          </Menu>
+        }
+      >
+        <div
+          data-testid='sider-account-seat'
+          className={classNames(
+            'group h-40px flex items-center rd-0.5rem cursor-pointer transition-colors',
+            collapsed ? 'w-full justify-center' : 'w-full justify-start gap-10px pl-10px pr-8px',
+            'hover:bg-fill-3 active:bg-fill-4',
+            isMobile && 'sider-footer-btn-mobile'
+          )}
+        >
+          <span className='size-24px shrink-0 flex items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--primary)_15%,transparent)] text-[10px] font-semibold text-[var(--primary)]'>
+            {accountInitials(displayName)}
+          </span>
+          <span className='collapsed-hidden min-w-0 flex-1 flex flex-col'>
+            <span className='truncate text-12px font-medium leading-16px text-t-primary'>{displayName}</span>
+            <span className='truncate text-10px leading-14px text-t-tertiary'>
+              {t('settings.signedIn', { defaultValue: '已登录' })}
+            </span>
+          </span>
+          <span className='collapsed-hidden shrink-0 text-t-tertiary' style={{ lineHeight: 0 }}>
+            <CloseOne theme='outline' size='14' fill='currentColor' />
+          </span>
+        </div>
+      </Dropdown>
+    );
+  };
+
   return (
     <div className='shrink-0 sider-footer mt-auto pt-8px pb-8px border-t border-solid border-[var(--color-border-2)] border-l-0 border-r-0 border-b-0'>
       <div className={classNames('flex', collapsed ? 'flex-col gap-2px' : 'items-center gap-2px')}>
@@ -79,31 +148,6 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
             </span>
           </div>
         </Tooltip>
-        {showLogout && onLogoutClick && (
-          <Tooltip {...siderTooltipProps} content={t('settings.googleLogout')} position='right'>
-            <div
-              onClick={onLogoutClick}
-              className={classNames(
-                'h-32px flex items-center rd-0.5rem cursor-pointer transition-colors hover:bg-[rgba(var(--primary-6),0.14)] active:bg-fill-2',
-                collapsed ? 'w-full justify-center' : 'flex-1 min-w-0 justify-start gap-10px px-14px',
-                isMobile && 'sider-footer-btn-mobile'
-              )}
-            >
-              <span className='size-20px flex items-center justify-center shrink-0'>
-                <CloseOne
-                  theme='outline'
-                  size='16'
-                  fill={iconColors.primary}
-                  className='block leading-none'
-                  style={{ lineHeight: 0 }}
-                />
-              </span>
-              <span className='collapsed-hidden text-t-primary text-14px font-[500] leading-24px truncate'>
-                {t('settings.googleLogout')}
-              </span>
-            </div>
-          </Tooltip>
-        )}
         {/* Theme toggle — lightweight icon button, only while inside Settings page (not in collapsed mode) */}
         {showThemeToggle && (
           <Tooltip {...siderTooltipProps} content={themeTooltip} position='right'>
@@ -126,6 +170,8 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
           </Tooltip>
         )}
       </div>
+      {/* openwork-style account seat with upward logout menu */}
+      {renderAccountSeat()}
     </div>
   );
 };

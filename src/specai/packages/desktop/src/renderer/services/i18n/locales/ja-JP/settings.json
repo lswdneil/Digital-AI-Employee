@@ -38,6 +38,8 @@
   "googleLoginSuccess": "ログインに成功しました",
   "googleLoginFailed": "ログインに失敗しました。もう一度お試しください。",
   "googleLogout": "ログアウト",
+  "signedIn": "ログイン済み",
+  "account": "アカウント",
   "openai": "OpenAI",
   "proxyConfig": "プロキシ",
   "yoloMode": "YOLO (Auto Allow)",

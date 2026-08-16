@@ -38,6 +38,8 @@
   "googleLoginSuccess": "Successfully logged in",
   "googleLoginFailed": "Login failed. Please try again.",
   "googleLogout": "Logout",
+  "signedIn": "Signed in",
+  "account": "Account",
   "openai": "OpenAI",
   "proxyConfig": "Proxy",
   "yoloMode": "YOLO (Auto Allow)",

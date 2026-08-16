@@ -38,6 +38,8 @@
   "googleLoginSuccess": "Giriş başarılı",
   "googleLoginFailed": "Giriş başarısız. Lütfen tekrar deneyin.",
   "googleLogout": "Çıkış Yap",
+  "signedIn": "Oturum açıldı",
+  "account": "Hesap",
   "openai": "OpenAI",
   "proxyConfig": "Proxy",
   "yoloMode": "YOLO (Otomatik İzin)",

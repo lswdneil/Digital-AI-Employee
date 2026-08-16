@@ -38,6 +38,8 @@
   "googleLoginSuccess": "Успішно увійшли",
   "googleLoginFailed": "Помилка входу. Будь ласка, спробуйте ще раз.",
   "googleLogout": "Вийти",
+  "signedIn": "Увійшли",
+  "account": "Акаунт",
   "openai": "OpenAI",
   "proxyConfig": "Проксі",
   "yoloMode": "YOLO (Автоматичний дозвіл)",

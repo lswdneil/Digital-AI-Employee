@@ -38,6 +38,8 @@
   "googleLoginSuccess": "성공적으로 로그인되었습니다",
   "googleLoginFailed": "로그인 실패. 다시 시도하세요.",
   "googleLogout": "로그아웃",
+  "signedIn": "로그인됨",
+  "account": "계정",
   "openai": "OpenAI",
   "proxyConfig": "프록시",
   "yoloMode": "YOLO (자동 허용)",

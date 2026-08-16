@@ -38,6 +38,8 @@
   "googleLoginSuccess": "登录成功",
   "googleLoginFailed": "登录失败，请重试",
   "googleLogout": "退出登录",
+  "signedIn": "已登录",
+  "account": "账户",
   "openai": "OpenAI",
   "proxyConfig": "代理",
   "yoloMode": "自动允许",
