@@ -85,6 +85,7 @@ type SortableQueueItemProps = {
   onEditCancel: () => void;
   steerDisabled: boolean;
   t: (key: string, options?: Record<string, unknown>) => string;
+  onRequestEdit?: (item: ConversationCommandQueueItem) => void;
   onEdit?: (item: ConversationCommandQueueItem) => void;
   onRemove: (commandId: string) => void;
   onClear: () => void;
@@ -106,6 +107,7 @@ type QueueItemCardProps = {
   onEditCancel: () => void;
   steerDisabled: boolean;
   t: (key: string, options?: Record<string, unknown>) => string;
+  onRequestEdit?: (item: ConversationCommandQueueItem) => void;
   onEdit?: (item: ConversationCommandQueueItem) => void;
   onRemove: (commandId: string) => void;
   onClear: () => void;
@@ -157,6 +159,7 @@ const QueueItemCard: React.FC<QueueItemCardProps> = ({
   onEditCancel,
   steerDisabled,
   t,
+  onRequestEdit,
   onEdit,
   onRemove,
   onClear,
@@ -283,7 +286,14 @@ const QueueItemCard: React.FC<QueueItemCardProps> = ({
               <Menu.Item
                 key='edit'
                 onClick={() => {
-                  onEdit?.(item);
+                  // Inline edit (dsh behavior): turn the row into an input.
+                  // `onEdit` is the legacy "remove + refill main box" fallback
+                  // kept only for hosts that don't support inline editing.
+                  if (onRequestEdit) {
+                    onRequestEdit(item);
+                  } else {
+                    onEdit?.(item);
+                  }
                 }}
               >
                 {t('conversation.commandQueue.edit', { defaultValue: 'Edit' })}
@@ -317,6 +327,7 @@ const SortableQueueItem: React.FC<SortableQueueItemProps> = ({
   onEditCancel,
   steerDisabled,
   t,
+  onRequestEdit,
   onEdit,
   onRemove,
   onClear,
@@ -352,6 +363,7 @@ const SortableQueueItem: React.FC<SortableQueueItemProps> = ({
         onEditCancel={onEditCancel}
         steerDisabled={steerDisabled}
         t={t}
+        onRequestEdit={onRequestEdit}
         onEdit={onEdit}
         onRemove={onRemove}
         onClear={onClear}
@@ -541,7 +553,8 @@ const CommandQueuePanel: React.FC<CommandQueuePanelProps> = ({
                       onEditCancel={cancelEdit}
                       steerDisabled={!running || steeringId !== null}
                       t={t}
-                      onEdit={onEdit ?? beginEdit}
+                      onRequestEdit={beginEdit}
+                      onEdit={onEdit}
                       onRemove={onRemove}
                       onClear={onClear}
                       onSteer={onSteer ? handleSteer : undefined}

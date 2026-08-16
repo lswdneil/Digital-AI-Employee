@@ -429,8 +429,10 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
     // Frontend expects: { id, type: 'text', content: { content: string }, conversation_id, position, status }
     const items = sliced.map((m) => ({
       id: m.id,
-      type: 'text' as const,
-      content: { content: typeof m.content === 'string' ? m.content : JSON.stringify(m.content) },
+      // Preserve a stored message type (e.g. 'plan') when present; plain
+      // messages default to 'text' so the frontend renders them normally.
+      type: ((m as { type?: string }).type) || 'text',
+      content: typeof m.content === 'string' ? { content: m.content } : m.content,
       conversation_id: convId,
       created_at: m.created_at,
       position: m.role === 'assistant' ? 'left' as const : 'right' as const,
