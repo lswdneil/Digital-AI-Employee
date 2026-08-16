@@ -229,6 +229,8 @@
   },
   "commandQueue": {
     "title": "Sıradaki Komutlar",
+    "count": "{{n}} sırada",
+    "steer": "Şimdi gönder (geçerli tura ekle)",
     "clear": "Kuyruğu Temizle",
     "edit": "Düzenle",
     "editing": "Düzenleniyor",

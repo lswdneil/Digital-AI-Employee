@@ -372,9 +372,11 @@ const RemoteSendBox: React.FC<{ conversation_id: string }> = ({ conversation_id 
     isInteractionLocked: isQueueInteractionLocked,
     hasPendingCommands,
     enqueue,
+    update,
     remove,
     clear,
     reorder,
+    steer,
     pause,
     resume,
     lockInteraction,
@@ -427,6 +429,35 @@ const RemoteSendBox: React.FC<{ conversation_id: string }> = ({ conversation_id 
     [remove, setAtPath, setContent, setUploadFile]
   );
 
+  /**
+   * Steer a queued command into the current running turn (no abort): the
+   * backend delivers it at the next step boundary; the queue hook removes it
+   * on success. Optimistically renders a user bubble so the steered message
+   * is visible in the transcript immediately.
+   */
+  const handleSteerQueuedCommand = useCallback(
+    async (item: ConversationCommandQueueItem): Promise<boolean> => {
+      const displayMessage = buildDisplayMessage(item.input, item.files, workspacePath);
+      addOrUpdateMessage({
+        id: item.id,
+        msg_id: item.id,
+        type: 'text',
+        position: 'right',
+        conversation_id,
+        content: { content: displayMessage },
+        created_at: Date.now(),
+      });
+      emitter.emit('chat.history.refresh');
+      return steer(item.id, async (queued) => {
+        await ipcBridge.conversation.steerMessage.invoke({
+          conversation_id,
+          message: queued.input,
+        });
+      });
+    },
+    [addOrUpdateMessage, conversation_id, emitter, steer, workspacePath]
+  );
+
   const appendSelectedFiles = useCallback(
     (files: string[]) => {
       setUploadFile((prev) => [...prev, ...files]);
@@ -460,14 +491,17 @@ const RemoteSendBox: React.FC<{ conversation_id: string }> = ({ conversation_id 
         items={queuedCommands}
         paused={isQueuePaused}
         interactionLocked={isQueueInteractionLocked}
+        running={aiProcessing}
         onPause={pause}
         onResume={resume}
         onInteractionLock={lockInteraction}
         onInteractionUnlock={unlockInteraction}
+        onUpdate={update}
         onEdit={handleEditQueuedCommand}
         onReorder={reorder}
         onRemove={remove}
         onClear={clear}
+        onSteer={handleSteerQueuedCommand}
       />
       <ThoughtDisplay thought={thought} running={aiProcessing} onStop={handleStop} />
 

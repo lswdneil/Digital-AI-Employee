@@ -550,6 +550,47 @@ export const useConversationCommandQueue = ({
     [conversation_id, enabled, updateState]
   );
 
+  /**
+   * Steer a queued command into the CURRENT running turn: deliver it at the
+   * next step boundary without aborting, then drop it from the queue. Only
+   * meaningful while the agent is busy (the caller gates the button on
+   * `isBusy`); the backend falls back to a normal prompt when idle.
+   */
+  const steer = useCallback(
+    async (commandId: string, onSteer: (item: ConversationCommandQueueItem) => Promise<void>): Promise<boolean> => {
+      if (!enabled) {
+        return false;
+      }
+
+      const currentState = normalizeQueueState(stateRef.current);
+      const item = currentState.items.find((candidate) => candidate.id === commandId);
+      if (!item) {
+        return false;
+      }
+
+      logCommandQueue(conversation_id, 'steered', {
+        commandId,
+        inputLength: item.input.length,
+      });
+      try {
+        await onSteer(item);
+        void updateState((state) => ({
+          items: removeQueuedCommand(state.items, commandId),
+          isPaused: state.items.length > 1 ? state.isPaused : false,
+        }));
+        return true;
+      } catch (error) {
+        console.error('[conversation-command-queue] Steer failed:', error);
+        logCommandQueue(conversation_id, 'steer-failed', {
+          commandId,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        return false;
+      }
+    },
+    [conversation_id, enabled, updateState]
+  );
+
   const reorder = useCallback(
     (activeCommandId: string, overCommandId: string) => {
       if (!enabled) {
@@ -716,6 +757,7 @@ export const useConversationCommandQueue = ({
     remove,
     clear,
     reorder,
+    steer,
     pause,
     resume,
     lockInteraction,

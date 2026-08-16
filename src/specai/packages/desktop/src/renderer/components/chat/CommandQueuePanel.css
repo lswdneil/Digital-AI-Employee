@@ -1,0 +1,29 @@
+/* CommandQueuePanel — D+B 队列条样式补充 */
+/* 行内编辑器：融入队列行背景，紧凑高度，聚焦用品牌色环 */
+.queue-inline-editor {
+  background: transparent;
+}
+
+.queue-inline-editor .arco-input {
+  background: transparent;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--color-text-1);
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--color-border-2) 70%, transparent);
+  padding: 1px 8px;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.queue-inline-editor .arco-input:hover,
+.queue-inline-editor .arco-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 12%, transparent);
+  background: var(--color-bg-1);
+}
+
+.queue-inline-editor .arco-input::placeholder {
+  color: var(--color-text-4);
+}

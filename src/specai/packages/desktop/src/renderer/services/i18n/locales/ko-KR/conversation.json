@@ -234,6 +234,8 @@
   },
   "commandQueue": {
     "title": "대기 중인 명령",
+    "count": "{{n}}개 대기 중",
+    "steer": "지금 보내기 (현재 턴에 주입)",
     "clear": "대기열 비우기",
     "edit": "편집",
     "editing": "편집 중",

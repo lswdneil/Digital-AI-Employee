@@ -112,12 +112,28 @@ export function setupWebSocketServer(deps: WsServerDeps): WebSocketServer {
         // that was valid at open time may have its token revoked mid-session,
         // and a client may skip the open-time handshake entirely.
         const wsAuthorized = (wsExt).authenticated === true;
-        if (msg.type === 'prompt' || msg.type === 'team') {
+        if (msg.type === 'prompt' || msg.type === 'team' || msg.type === 'steer') {
           if (!wsAuthorized) {
             console.warn('[Employee1Server] WebSocket rejected unauthenticated message type:', msg.type);
             ws.send(JSON.stringify({ type: 'error', id: msg.id || '0', payload: { error: 'Unauthorized' } }));
             return;
           }
+        }
+
+        // Steer: inject a message into the current running turn at the next
+        // step boundary (no abort). Idle agents fall back to a normal prompt.
+        if (msg.type === 'steer' && msg.payload?.message) {
+          const promptId = msg.id || '0';
+          (async () => {
+            try {
+              await agentService.steerMessage(String(msg.payload.message));
+              ws.send(JSON.stringify({ type: 'ack', id: promptId, payload: { status: 'steering' } }));
+            } catch (err) {
+              console.error('[Employee1Server] Steer failed:', err);
+              try { ws.send(JSON.stringify({ type: 'error', id: promptId, payload: { error: (err as Error).message || 'Unknown error' } })); } catch { /* WS closed */ }
+            }
+          })()
+          return;
         }
 
         if (msg.type === 'prompt' && msg.payload?.message) {

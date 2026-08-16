@@ -10,10 +10,11 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Button, Dropdown, Menu, Typography } from '@arco-design/web-react';
-import { CornerDownRight, Delete, Drag, MoreOne } from '@icon-park/react';
-import React, { useMemo, useRef } from 'react';
+import { Button, Dropdown, Input, Menu, Typography } from '@arco-design/web-react';
+import { CornerDownRight, Delete, Drag, MoreOne, Send } from '@icon-park/react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import './CommandQueuePanel.css';
 
 const getCommandPreview = (input: string): string => input.replace(/\s+/g, ' ').trim();
 
@@ -47,15 +48,20 @@ type CommandQueuePanelProps = {
   items: ConversationCommandQueueItem[];
   paused: boolean;
   interactionLocked: boolean;
+  /** True while the agent is running — gates the per-row steer action. */
+  running: boolean;
   onPause: () => void;
   onResume: () => void;
   onInteractionLock: () => void;
   onInteractionUnlock: () => void;
-  onUpdate?: (commandId: string, input: string) => boolean;
+  /** Match the queue hook's update signature: (commandId, { input }) => boolean. */
+  onUpdate?: (commandId: string, input: { input: string }) => boolean;
   onEdit?: (item: ConversationCommandQueueItem) => void;
   onReorder: (activeCommandId: string, overCommandId: string) => void;
   onRemove: (commandId: string) => void;
   onClear: () => void;
+  /** Steer a queued item into the current running turn. Returns true on success. */
+  onSteer?: (item: ConversationCommandQueueItem) => Promise<boolean>;
 };
 
 type RenderActionIconButtonArgs = {
@@ -72,10 +78,17 @@ type SortableQueueItemProps = {
   dragHandleLabel: string;
   preview: string;
   fileCountLabel: string | null;
+  editing: boolean;
+  editText: string;
+  onEditTextChange: (text: string) => void;
+  onEditCommit: () => void;
+  onEditCancel: () => void;
+  steerDisabled: boolean;
   t: (key: string, options?: Record<string, unknown>) => string;
   onEdit?: (item: ConversationCommandQueueItem) => void;
   onRemove: (commandId: string) => void;
   onClear: () => void;
+  onSteer?: (item: ConversationCommandQueueItem) => void;
   onDragHandlePointerDown: (event: React.PointerEvent<HTMLButtonElement>) => void;
 };
 
@@ -86,22 +99,29 @@ type QueueItemCardProps = {
   dragHandleLabel: string;
   preview: string;
   fileCountLabel: string | null;
+  editing: boolean;
+  editText: string;
+  onEditTextChange: (text: string) => void;
+  onEditCommit: () => void;
+  onEditCancel: () => void;
+  steerDisabled: boolean;
   t: (key: string, options?: Record<string, unknown>) => string;
   onEdit?: (item: ConversationCommandQueueItem) => void;
   onRemove: (commandId: string) => void;
   onClear: () => void;
+  onSteer?: (item: ConversationCommandQueueItem) => void;
   onDragHandlePointerDown: (event: React.PointerEvent<HTMLButtonElement>) => void;
   dragHandleButtonProps: React.ButtonHTMLAttributes<HTMLButtonElement>;
   dragHandleRef: (element: HTMLButtonElement | null) => void;
 };
 
-const renderQueueActionIconButton = ({
+const RenderQueueActionIconButton: React.FC<RenderActionIconButtonArgs> = ({
   ariaLabel,
   disabled = false,
   onClick,
   icon,
   danger = false,
-}: RenderActionIconButtonArgs) => (
+}) => (
   <Button
     size='mini'
     type='text'
@@ -130,10 +150,17 @@ const QueueItemCard: React.FC<QueueItemCardProps> = ({
   dragHandleLabel,
   preview,
   fileCountLabel,
+  editing,
+  editText,
+  onEditTextChange,
+  onEditCommit,
+  onEditCancel,
+  steerDisabled,
   t,
   onEdit,
   onRemove,
   onClear,
+  onSteer,
   onDragHandlePointerDown,
   dragHandleButtonProps,
   dragHandleRef,
@@ -194,30 +221,61 @@ const QueueItemCard: React.FC<QueueItemCardProps> = ({
             <CornerDownRight theme='outline' size='12' strokeWidth={2.3} />
           </span>
         </div>
-        <div className='min-w-0 flex-1 flex items-center gap-6px'>
-          <Typography.Ellipsis rows={1} showTooltip className='min-w-0 flex-1 text-11px leading-16px text-t-secondary'>
-            {preview}
-          </Typography.Ellipsis>
-          {fileCountLabel ? (
-            <span
-              className='inline-flex items-center rd-999px px-5px py-1px text-9px leading-none shrink-0'
-              style={{
-                color: 'var(--color-text-3)',
-                background: 'color-mix(in srgb, var(--color-fill-2) 72%, transparent)',
-              }}
-            >
-              {fileCountLabel}
-            </span>
-          ) : null}
-        </div>
+        {editing ? (
+          <Input
+            autoFocus
+            size='mini'
+            className='queue-inline-editor w-full min-w-0'
+            value={editText}
+            placeholder={t('conversation.commandQueue.editPlaceholder', {
+              defaultValue: 'Update the queued command before it runs.',
+            })}
+            onChange={(value) => onEditTextChange(value)}
+            onPressEnter={() => onEditCommit()}
+            onBlur={() => onEditCommit()}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.stopPropagation();
+                onEditCancel();
+              }
+            }}
+          />
+        ) : (
+          <div className='min-w-0 flex-1 flex items-center gap-6px'>
+            <Typography.Ellipsis rows={1} showTooltip className='min-w-0 flex-1 text-11px leading-16px text-t-secondary'>
+              {preview}
+            </Typography.Ellipsis>
+            {fileCountLabel ? (
+              <span
+                className='inline-flex items-center rd-999px px-5px py-1px text-9px leading-none shrink-0'
+                style={{
+                  color: 'var(--color-text-3)',
+                  background: 'color-mix(in srgb, var(--color-fill-2) 72%, transparent)',
+                }}
+              >
+                {fileCountLabel}
+              </span>
+            ) : null}
+          </div>
+        )}
       </div>
       <div className='flex items-center gap-0.5 shrink-0'>
-        {renderQueueActionIconButton({
-          ariaLabel: t('conversation.commandQueue.remove', { defaultValue: 'Remove' }),
-          onClick: () => onRemove(item.id),
-          icon: <Delete theme='outline' size='14' strokeWidth={2.5} />,
-          danger: true,
-        })}
+        {onSteer && (
+          <RenderQueueActionIconButton
+            ariaLabel={t('conversation.commandQueue.steer', {
+              defaultValue: 'Send now (inject into current turn)',
+            })}
+            disabled={steerDisabled}
+            onClick={() => onSteer(item)}
+            icon={<Send theme='outline' size='14' strokeWidth={2.5} />}
+          />
+        )}
+        <RenderQueueActionIconButton
+          ariaLabel={t('conversation.commandQueue.remove', { defaultValue: 'Remove' })}
+          onClick={() => onRemove(item.id)}
+          icon={<Delete theme='outline' size='14' strokeWidth={2.5} />}
+          danger={true}
+        />
         <Dropdown
           trigger='click'
           droplist={
@@ -236,10 +294,10 @@ const QueueItemCard: React.FC<QueueItemCardProps> = ({
             </Menu>
           }
         >
-          {renderQueueActionIconButton({
-            ariaLabel: t('conversation.commandQueue.moreActions', { defaultValue: 'More actions' }),
-            icon: <MoreOne theme='outline' size='14' strokeWidth={2.5} />,
-          })}
+          <RenderQueueActionIconButton
+            ariaLabel={t('conversation.commandQueue.moreActions', { defaultValue: 'More actions' })}
+            icon={<MoreOne theme='outline' size='14' strokeWidth={2.5} />}
+          />
         </Dropdown>
       </div>
     </div>
@@ -252,10 +310,17 @@ const SortableQueueItem: React.FC<SortableQueueItemProps> = ({
   dragHandleLabel,
   preview,
   fileCountLabel,
+  editing,
+  editText,
+  onEditTextChange,
+  onEditCommit,
+  onEditCancel,
+  steerDisabled,
   t,
   onEdit,
   onRemove,
   onClear,
+  onSteer,
   onDragHandlePointerDown,
 }) => {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
@@ -280,10 +345,17 @@ const SortableQueueItem: React.FC<SortableQueueItemProps> = ({
         dragHandleLabel={dragHandleLabel}
         preview={preview}
         fileCountLabel={fileCountLabel}
+        editing={editing}
+        editText={editText}
+        onEditTextChange={onEditTextChange}
+        onEditCommit={onEditCommit}
+        onEditCancel={onEditCancel}
+        steerDisabled={steerDisabled}
         t={t}
         onEdit={onEdit}
         onRemove={onRemove}
         onClear={onClear}
+        onSteer={onSteer}
         onDragHandlePointerDown={onDragHandlePointerDown}
         dragHandleRef={setActivatorNodeRef}
         dragHandleButtonProps={{
@@ -298,16 +370,23 @@ const SortableQueueItem: React.FC<SortableQueueItemProps> = ({
 const CommandQueuePanel: React.FC<CommandQueuePanelProps> = ({
   items,
   interactionLocked,
+  running,
   onInteractionLock,
   onInteractionUnlock,
+  onUpdate,
   onEdit,
   onReorder,
   onRemove,
   onClear,
+  onSteer,
 }) => {
   const { t } = useTranslation();
   const queueContainerRef = useRef<HTMLDivElement | null>(null);
   const activeDragHandleRef = useRef<HTMLButtonElement | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editText, setEditText] = useState('');
+  const [collapsed, setCollapsed] = useState(true);
+  const [steeringId, setSteeringId] = useState<string | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
@@ -345,6 +424,38 @@ const CommandQueuePanel: React.FC<CommandQueuePanelProps> = ({
     clearDragHandleFocus();
   };
 
+  const beginEdit = (item: ConversationCommandQueueItem) => {
+    setEditingId(item.id);
+    setEditText(item.input);
+  };
+
+  const commitEdit = () => {
+    if (editingId === null) return;
+    const trimmed = editText.trim();
+    if (trimmed !== '' && onUpdate && onUpdate(editingId, { input: trimmed })) {
+      setEditingId(null);
+      setEditText('');
+      return;
+    }
+    setEditingId(null);
+    setEditText('');
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditText('');
+  };
+
+  const handleSteer = async (item: ConversationCommandQueueItem) => {
+    if (!onSteer) return;
+    setSteeringId(item.id);
+    try {
+      await onSteer(item);
+    } finally {
+      setSteeringId(null);
+    }
+  };
+
   const dragHandleLabel = t('conversation.commandQueue.reorder', {
     defaultValue: 'Drag to reorder queued command',
   });
@@ -357,6 +468,14 @@ const CommandQueuePanel: React.FC<CommandQueuePanelProps> = ({
     return null;
   }
 
+  // Multiple queued commands: collapsed count header by default (dsh-style);
+  // a single queued command stays fully expanded.
+  const expanded = items.length === 1 || !collapsed;
+  const countLabel = t('conversation.commandQueue.count', {
+    n: items.length,
+    defaultValue: `${items.length} queued`,
+  });
+
   return (
     <div className='relative z-1 mb--12px px-8px pt-8px pb-12px'>
       <div
@@ -367,53 +486,75 @@ const CommandQueuePanel: React.FC<CommandQueuePanelProps> = ({
           background: 'color-mix(in srgb, var(--color-fill-1) 84%, var(--color-bg-1))',
         }}
       >
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragStart={handleDragStart}
-          onDragEnd={handleDragEnd}
-          onDragCancel={handleDragCancel}
-          modifiers={dragModifiers}
-        >
-          <SortableContext items={items.map((item) => item.id)} strategy={verticalListSortingStrategy}>
-            <div
-              ref={queueContainerRef}
-              data-command-queue-list='true'
-              data-drag-axis='vertical'
-              data-drag-bounds='queue'
-              className='p-6px flex flex-col gap-4px'
-            >
-              {items.map((item) => {
-                const preview = getCommandPreview(item.input);
-                const fileCountLabel =
-                  item.files.length > 0
-                    ? t('conversation.commandQueue.files', {
-                        count: item.files.length,
-                        defaultValue: `${item.files.length} files`,
-                      })
-                    : null;
+        {items.length > 1 && (
+          <button
+            type='button'
+            aria-expanded={expanded}
+            onClick={() => setCollapsed((value) => !value)}
+            className='w-full flex items-center justify-between px-10px py-4px text-11px leading-16px text-t-secondary cursor-pointer hover:bg-fill-2 transition-colors border-none bg-transparent'
+          >
+            <span>{countLabel}</span>
+            <span className='text-10px text-t-tertiary' aria-hidden='true'>
+              {expanded ? '▾' : '▸'}
+            </span>
+          </button>
+        )}
+        {expanded && (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+            onDragCancel={handleDragCancel}
+            modifiers={dragModifiers}
+          >
+            <SortableContext items={items.map((item) => item.id)} strategy={verticalListSortingStrategy}>
+              <div
+                ref={queueContainerRef}
+                data-command-queue-list='true'
+                data-drag-axis='vertical'
+                data-drag-bounds='queue'
+                className='p-6px flex flex-col gap-4px'
+              >
+                {items.map((item) => {
+                  const preview = getCommandPreview(item.input);
+                  const fileCountLabel =
+                    item.files.length > 0
+                      ? t('conversation.commandQueue.files', {
+                          count: item.files.length,
+                          defaultValue: `${item.files.length} files`,
+                        })
+                      : null;
 
-                return (
-                  <SortableQueueItem
-                    key={item.id}
-                    item={item}
-                    dragDisabled={false}
-                    dragHandleLabel={dragHandleLabel}
-                    preview={preview}
-                    fileCountLabel={fileCountLabel}
-                    t={t}
-                    onEdit={onEdit}
-                    onRemove={onRemove}
-                    onClear={onClear}
-                    onDragHandlePointerDown={(event) => {
-                      activeDragHandleRef.current = event.currentTarget;
-                    }}
-                  />
-                );
-              })}
-            </div>
-          </SortableContext>
-        </DndContext>
+                  return (
+                    <SortableQueueItem
+                      key={item.id}
+                      item={item}
+                      dragDisabled={false}
+                      dragHandleLabel={dragHandleLabel}
+                      preview={preview}
+                      fileCountLabel={fileCountLabel}
+                      editing={editingId === item.id}
+                      editText={editingId === item.id ? editText : item.input}
+                      onEditTextChange={setEditText}
+                      onEditCommit={commitEdit}
+                      onEditCancel={cancelEdit}
+                      steerDisabled={!running || steeringId !== null}
+                      t={t}
+                      onEdit={onEdit ?? beginEdit}
+                      onRemove={onRemove}
+                      onClear={onClear}
+                      onSteer={onSteer ? handleSteer : undefined}
+                      onDragHandlePointerDown={(event) => {
+                        activeDragHandleRef.current = event.currentTarget;
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </SortableContext>
+          </DndContext>
+        )}
       </div>
     </div>
   );

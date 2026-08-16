@@ -234,6 +234,8 @@
   },
   "commandQueue": {
     "title": "排队指令",
+    "count": "{{n}} 条排队中",
+    "steer": "立即发送（注入当前回合）",
     "clear": "清空队列",
     "edit": "编辑",
     "editing": "编辑中",

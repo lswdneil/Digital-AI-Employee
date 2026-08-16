@@ -234,6 +234,8 @@
   },
   "commandQueue": {
     "title": "Queued Commands",
+    "count": "{{n}} queued",
+    "steer": "Send now (inject into current turn)",
     "clear": "Clear Queue",
     "edit": "Edit",
     "editing": "Editing",

@@ -33,6 +33,9 @@ const { h, hmf } = vi.hoisted(() => {
     abort: vi.fn(async () => {}),
     dispose: vi.fn(() => {}),
     subscribe: vi.fn(() => () => {}),
+    steer: vi.fn(async () => {}),
+    getSteeringMessages: vi.fn(() => []),
+    getFollowUpMessages: vi.fn(() => []),
   };
   const createAgentSessionMock = vi.fn(async (_opts?: any) => ({ session: sess }));
   return {
@@ -141,5 +144,50 @@ describe('Employee1AgentService', () => {
     // Verify images were passed through (Employee1AgentService wraps images internally)
     const callArgs = h.session.prompt.mock.calls[0];
     expect(callArgs[0]).toBe('Describe this');
+  });
+
+  // ── Steer (inject into running turn) ───────────────────────────────
+
+  it('steerMessage() while streaming calls session.steer()', async () => {
+    await service.initialize({});
+    h.session.isStreaming = true;
+    await service.steerMessage('change of plans');
+    expect(h.session.steer).toHaveBeenCalledWith('change of plans', undefined);
+    expect(h.session.prompt).not.toHaveBeenCalled();
+  });
+
+  it('steerMessage() while idle falls back to prompt()', async () => {
+    await service.initialize({});
+    h.session.isStreaming = false;
+    await service.steerMessage('idle steer');
+    expect(h.session.prompt).toHaveBeenCalled();
+    expect(h.session.steer).not.toHaveBeenCalled();
+  });
+
+  it('steerMessage() passes images through to session.steer()', async () => {
+    await service.initialize({});
+    h.session.isStreaming = true;
+    await service.steerMessage('with image', ['base64img']);
+    expect(h.session.steer).toHaveBeenCalledWith('with image', ['base64img']);
+  });
+
+  it('steerMessage() throws before initialize()', async () => {
+    await expect(service.steerMessage('test')).rejects.toThrow(/not initialized/i);
+  });
+
+  it('getSteeringMessages() returns pending steering list', async () => {
+    await service.initialize({});
+    h.session.getSteeringMessages.mockReturnValue(['one', 'two']);
+    expect(service.getSteeringMessages()).toEqual(['one', 'two']);
+  });
+
+  it('getSteeringMessages() returns [] when uninitialized', () => {
+    expect(service.getSteeringMessages()).toEqual([]);
+  });
+
+  it('getFollowUpMessages() returns pending follow-up list', async () => {
+    await service.initialize({});
+    h.session.getFollowUpMessages.mockReturnValue(['later']);
+    expect(service.getFollowUpMessages()).toEqual(['later']);
   });
 });

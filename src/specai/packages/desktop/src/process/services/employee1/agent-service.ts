@@ -378,6 +378,53 @@ export class Employee1AgentService {
   }
 
   /**
+   * Steer the running agent: queue a user message that is delivered at the
+   * next step boundary (after the current assistant turn finishes its tool
+   * calls, before the next LLM call) — without aborting the in-flight request.
+   *
+   * Uses the Pi SDK's native `session.steer()` (same semantics as
+   * deepseek-harness-desktop's `agent.steer()` → next-step inbox). When the
+   * agent is idle, the message is sent as a normal prompt instead.
+   *
+   * @param text - user message to inject into the current turn.
+   * @param images - optional image attachments.
+   */
+  async steerMessage(text: string, images?: ImageContent[]): Promise<void> {
+    if (!this.session) {
+      throw new Error('Employee1AgentService not initialized. Call initialize() first.');
+    }
+    if (this.session.isStreaming) {
+      // Running: queue for the next step boundary. Pi SDK expands skill
+      // commands and prompt templates, and errors on extension commands.
+      await this.session.steer(text, images);
+      return;
+    }
+    // Idle: a plain prompt is the correct delivery (matches dsh: steer while
+    // idle becomes a woken prompt turn).
+    await this.prompt(text, images);
+  }
+
+  /** Read-only list of pending steering messages (for queue UI). */
+  getSteeringMessages(): string[] {
+    if (!this.session) return [];
+    try {
+      return [...this.session.getSteeringMessages()];
+    } catch {
+      return [];
+    }
+  }
+
+  /** Read-only list of pending follow-up messages (for queue UI). */
+  getFollowUpMessages(): string[] {
+    if (!this.session) return [];
+    try {
+      return [...this.session.getFollowUpMessages()];
+    } catch {
+      return [];
+    }
+  }
+
+  /**
    * Return a snapshot of the current session state for the IPC consumer.
    */
   getState(): Employee1SessionState {

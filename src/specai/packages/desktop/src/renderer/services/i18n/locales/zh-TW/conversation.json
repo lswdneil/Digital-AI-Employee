@@ -234,6 +234,8 @@
   },
   "commandQueue": {
     "title": "佇列中的指令",
+    "count": "{{n}} 筆排隊中",
+    "steer": "立即傳送（注入目前回合）",
     "clear": "清空佇列",
     "edit": "編輯",
     "editing": "編輯中",

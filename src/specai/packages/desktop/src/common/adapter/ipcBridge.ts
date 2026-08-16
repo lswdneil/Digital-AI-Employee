@@ -199,6 +199,14 @@ export const conversation = {
       inject_skills: p.inject_skills,
     })
   ),
+  /**
+   * Steer a message into the current running turn (next step boundary, no
+   * abort). Backed by POST /api/conversations/:id/steer.
+   */
+  steerMessage: httpPost<{ status: string }, { conversation_id: string; message: string }>(
+    (p) => `/api/conversations/${p.conversation_id}/steer`,
+    (p) => ({ message: p.message })
+  ),
   getSlashCommands: httpGet<Array<{ command: string; description: string }>, { conversation_id: string }>(
     (p) => `/api/conversations/${p.conversation_id}/slash-commands`
   ),

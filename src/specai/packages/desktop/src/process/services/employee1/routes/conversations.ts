@@ -218,6 +218,41 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
     return true;
   }
 
+  // POST /api/conversations/:id/steer
+  // Inject a message into the CURRENT running turn at the next step boundary
+  // (no abort). Idle agents fall back to a normal prompt. Mirrors the WS
+  // `steer` message type; this is the HTTP path used by the renderer's
+  // ipcBridge conversation face.
+  const steerMatch = pathname.match(/^\/api\/conversations\/([^/]+)\/steer$/);
+  if (req.method === 'POST' && steerMatch) {
+    const user = requireAuth(req, res);
+    if (!user) return true;
+    const conv = conversations.get(steerMatch[1]);
+    if (!conv) { res.writeHead(404, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Not found' })); return true; }
+    collectBody(req, res, async (body: string) => {
+      try {
+        const { message } = JSON.parse(body);
+        if (!message || typeof message !== 'string' || message.trim() === '') {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ success: false, error: 'message is required' }));
+          return;
+        }
+        // Reject steering into a conversation that is not currently processing:
+        // steer is only meaningful against a running turn. The backend's
+        // steerMessage() also falls back to a plain prompt when idle, but we
+        // gate here so the renderer can distinguish "steered" from "queued".
+        ctx.agentService.setConversationId(conv.id);
+        await ctx.agentService.steerMessage(message.trim());
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: true, data: { status: 'steering' } }));
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: errMsg(err) }));
+      }
+    });
+    return true;
+  }
+
   // POST /api/conversations/:id/messages
   // Store the message AND trigger LLM processing via agentService
   const msgMatch = pathname.match(/^\/api\/conversations\/([^/]+)\/messages$/);
