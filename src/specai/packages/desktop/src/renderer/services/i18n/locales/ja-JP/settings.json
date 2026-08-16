@@ -40,6 +40,7 @@
   "googleLogout": "ログアウト",
   "signedIn": "ログイン済み",
   "account": "アカウント",
+  "accountMenu": "アカウントとステータス",
   "openai": "OpenAI",
   "proxyConfig": "プロキシ",
   "yoloMode": "YOLO (Auto Allow)",

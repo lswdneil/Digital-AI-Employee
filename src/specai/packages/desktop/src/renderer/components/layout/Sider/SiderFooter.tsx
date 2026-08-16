@@ -8,9 +8,8 @@ import type { AuthUser } from '@/common/auth';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dropdown, Menu, Tooltip } from '@arco-design/web-react';
-import { ArrowCircleLeft, CloseOne, Logout, Moon, SettingTwo, SunOne } from '@icon-park/react';
+import { ArrowCircleLeft, Logout, Moon, More, SettingTwo, SunOne } from '@icon-park/react';
 import classNames from 'classnames';
-import { iconColors } from '@renderer/styles/colors';
 import type { SiderTooltipProps } from '@renderer/utils/ui/siderTooltip';
 
 interface SiderFooterProps {
@@ -100,12 +99,18 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
           </Menu>
         }
       >
-        <div
+        {/* openwork uses a real <button> trigger (keyboard-reachable); the
+            account seat doubles as the dropdown trigger. */}
+        <button
+          type='button'
           data-testid='sider-account-seat'
+          aria-haspopup='menu'
+          aria-label={t('settings.accountMenu', { defaultValue: 'Account and status' })}
           className={classNames(
             'group h-40px flex items-center rd-0.5rem cursor-pointer transition-colors',
             collapsed ? 'w-full justify-center' : 'w-full justify-start gap-10px pl-10px pr-8px',
             'hover:bg-fill-3 active:bg-fill-4',
+            'border-none bg-transparent text-left',
             isMobile && 'sider-footer-btn-mobile'
           )}
         >
@@ -119,9 +124,9 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
             </span>
           </span>
           <span className='collapsed-hidden shrink-0 text-t-tertiary' style={{ lineHeight: 0 }}>
-            <CloseOne theme='outline' size='14' fill='currentColor' />
+            <More theme='outline' size='14' fill='currentColor' />
           </span>
-        </div>
+        </button>
       </Dropdown>
     );
   };

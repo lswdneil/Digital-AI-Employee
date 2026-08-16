@@ -40,6 +40,7 @@
   "googleLogout": "Вийти",
   "signedIn": "Увійшли",
   "account": "Акаунт",
+  "accountMenu": "Акаунт і статус",
   "openai": "OpenAI",
   "proxyConfig": "Проксі",
   "yoloMode": "YOLO (Автоматичний дозвіл)",

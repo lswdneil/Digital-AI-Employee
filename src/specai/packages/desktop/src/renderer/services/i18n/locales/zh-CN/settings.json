@@ -40,6 +40,7 @@
   "googleLogout": "退出登录",
   "signedIn": "已登录",
   "account": "账户",
+  "accountMenu": "账户与状态",
   "openai": "OpenAI",
   "proxyConfig": "代理",
   "yoloMode": "自动允许",

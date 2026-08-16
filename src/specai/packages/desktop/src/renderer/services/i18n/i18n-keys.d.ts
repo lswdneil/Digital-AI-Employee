@@ -971,6 +971,7 @@ export type I18nKey =
   | 'preview.word.watch.startFailed'
   | 'settings.about'
   | 'settings.account'
+  | 'settings.accountMenu'
   | 'settings.addCustomAgent'
   | 'settings.addCustomAgentTitle'
   | 'settings.addEnvVar'
