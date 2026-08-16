@@ -69,6 +69,32 @@ describe('MessageStatsLine', () => {
     expect(screen.queryByText(/成本/)).toBeNull();
   });
 
+  it('shows cache-hit percent only when cacheRead > 0', () => {
+    render(
+      <MessageStatsLine
+        totalTokens={10500}
+        inputTokens={10000}
+        outputTokens={500}
+        runtimeStats={{ turns: 1, steps: 1, llmMs: 1000, toolMs: 0, outputTokens: 500, cacheRead: 9000, cacheWrite: 1000 }}
+      />
+    );
+    // 9000 / (10000 + 9000 + 1000) = 45%
+    expect(screen.getByText(/缓存命中/)).toBeTruthy();
+    expect(screen.getByText(/45%/)).toBeTruthy();
+  });
+
+  it('omits cache-hit group when cacheRead is zero or absent', () => {
+    render(
+      <MessageStatsLine
+        totalTokens={10500}
+        inputTokens={10000}
+        outputTokens={500}
+        runtimeStats={{ turns: 1, steps: 1, llmMs: 1000, toolMs: 0, outputTokens: 500 }}
+      />
+    );
+    expect(screen.queryByText(/缓存命中/)).toBeNull();
+  });
+
   it('applies D+B semantic color classes per data group', () => {
     render(
       <MessageStatsLine

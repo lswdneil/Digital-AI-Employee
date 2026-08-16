@@ -40,7 +40,20 @@ export interface RuntimeStats {
   llmMs: number;
   toolMs: number;
   outputTokens: number;
+  cacheRead?: number;
+  cacheWrite?: number;
 }
+
+/** 缓存命中占比：cacheRead / (input + cacheRead + cacheWrite)。
+ *  仅当确有 cacheRead 时返回百分比（避免普通对话显示「缓存命中 0%」噪音），
+ *  无可计费输入时为 null（对齐 dsh cacheHitPercent）。 */
+const cacheHitPercent = (inputTokens: number, stats?: RuntimeStats): number | null => {
+  const read = stats?.cacheRead ?? 0;
+  const write = stats?.cacheWrite ?? 0;
+  const denominator = inputTokens + read + write;
+  if (read <= 0 || denominator <= 0) return null;
+  return Math.round((read / denominator) * 100);
+};
 
 const MessageStatsLine: React.FC<{
   totalTokens: number;
@@ -70,6 +83,16 @@ const MessageStatsLine: React.FC<{
         </span>
       );
     }
+  }
+
+  // dsh 风格：缓存命中率作为独立组（`缓存命中 X%`），置于 tokens 组之前
+  const cacheHit = cacheHitPercent(inputTokens ?? 0, runtimeStats);
+  if (cacheHit !== null) {
+    groups.push(
+      <span key='cacheHit' className={styles.groupCacheHit}>
+        缓存命中 <b className={styles.cacheHit}>{cacheHit}%</b>
+      </span>
+    );
   }
 
   groups.push(

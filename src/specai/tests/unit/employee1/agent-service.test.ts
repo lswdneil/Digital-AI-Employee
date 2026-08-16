@@ -198,7 +198,15 @@ describe('Employee1AgentService', () => {
     h.session.isStreaming = true;
     await service.steerMessage('x');
     service.resetStats();
-    expect(service.getStatsSnapshot()).toEqual({ turns: 0, steps: 0, llmMs: 0, toolMs: 0, outputTokens: 0 });
+    expect(service.getStatsSnapshot()).toEqual({
+      turns: 0,
+      steps: 0,
+      llmMs: 0,
+      toolMs: 0,
+      outputTokens: 0,
+      cacheRead: 0,
+      cacheWrite: 0,
+    });
   });
 
   it('getStatsSnapshot() reflects folded lifecycle events', async () => {
@@ -220,9 +228,27 @@ describe('Employee1AgentService', () => {
     expect(snapshot.turns).toBe(2);
     expect(snapshot.steps).toBe(2);
     expect(snapshot.outputTokens).toBe(5);
+    expect(snapshot.cacheRead).toBe(0);
+    expect(snapshot.cacheWrite).toBe(0);
     // llmMs/toolMs are time-based — assert they are >= 0 and finite
     expect(snapshot.llmMs).toBeGreaterThanOrEqual(0);
     expect(snapshot.toolMs).toBeGreaterThanOrEqual(0);
+  });
+
+  it('stats fold accumulates cache read/write tokens', async () => {
+    await service.initialize({});
+    service['foldStatsEvent']({
+      type: 'message_end',
+      message: { usage: { input: 10, output: 5, cacheRead: 100, cacheWrite: 20 } },
+    });
+    service['foldStatsEvent']({
+      type: 'message_end',
+      message: { usage: { input: 4, output: 2, cacheRead: 50, cacheWrite: 10 } },
+    });
+    const snapshot = service.getStatsSnapshot();
+    expect(snapshot.cacheRead).toBe(150);
+    expect(snapshot.cacheWrite).toBe(30);
+    expect(snapshot.outputTokens).toBe(7);
   });
 
   it('stats fold ignores non-numeric usage', async () => {

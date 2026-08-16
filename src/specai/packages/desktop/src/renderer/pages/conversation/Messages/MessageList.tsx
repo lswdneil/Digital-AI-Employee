@@ -272,6 +272,8 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
             llmMs: number;
             toolMs: number;
             outputTokens: number;
+            cacheRead?: number;
+            cacheWrite?: number;
           }
         }
       | undefined

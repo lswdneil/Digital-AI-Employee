@@ -976,6 +976,8 @@ Complete this task and provide your result below.
     llmMs: number;
     toolMs: number;
     outputTokens: number;
+    cacheRead: number;
+    cacheWrite: number;
     lastTurnIndex: number | null;
     turnStartTs: number | null;
     toolStartTs: Map<string, number>;
@@ -985,6 +987,8 @@ Complete this task and provide your result below.
     llmMs: 0,
     toolMs: 0,
     outputTokens: 0,
+    cacheRead: 0,
+    cacheWrite: 0,
     lastTurnIndex: null,
     turnStartTs: null,
     toolStartTs: new Map(),
@@ -998,6 +1002,8 @@ Complete this task and provide your result below.
       llmMs: 0,
       toolMs: 0,
       outputTokens: 0,
+      cacheRead: 0,
+      cacheWrite: 0,
       lastTurnIndex: null,
       turnStartTs: null,
       toolStartTs: new Map(),
@@ -1011,6 +1017,8 @@ Complete this task and provide your result below.
     llmMs: number;
     toolMs: number;
     outputTokens: number;
+    cacheRead: number;
+    cacheWrite: number;
   } {
     return {
       turns: this.stats.turns,
@@ -1018,6 +1026,8 @@ Complete this task and provide your result below.
       llmMs: this.stats.llmMs,
       toolMs: this.stats.toolMs,
       outputTokens: this.stats.outputTokens,
+      cacheRead: this.stats.cacheRead,
+      cacheWrite: this.stats.cacheWrite,
     };
   }
 
@@ -1059,6 +1069,16 @@ Complete this task and provide your result below.
         const output = usage.output as number | undefined;
         if (typeof output === 'number' && Number.isFinite(output) && output >= 0) {
           this.stats.outputTokens += output;
+        }
+        // Prompt-side cache buckets (billed as input, but cheap) — folded so
+        // the stats line can show a cache-hit share like the dsh reference.
+        const cacheRead = usage.cacheRead as number | undefined;
+        if (typeof cacheRead === 'number' && Number.isFinite(cacheRead) && cacheRead >= 0) {
+          this.stats.cacheRead += cacheRead;
+        }
+        const cacheWrite = usage.cacheWrite as number | undefined;
+        if (typeof cacheWrite === 'number' && Number.isFinite(cacheWrite) && cacheWrite >= 0) {
+          this.stats.cacheWrite += cacheWrite;
         }
       }
     }
@@ -1150,8 +1170,8 @@ Complete this task and provide your result below.
             if (u.cost !== undefined) payload.cost = u.cost;
           }
           // Attach the runtime session statistics (turns/steps/llm+tool wall
-          // time/output tokens) so the renderer can render a dsh-style stats
-          // line without replaying the event log.
+          // time/output tokens/cache buckets) so the renderer can render a
+          // dsh-style stats line without replaying the event log.
           payload.runtime_stats = this.getStatsSnapshot();
           // Keep the pure-text shape when no usage/stats enrich the message;
           // otherwise deliver the object (both shapes are handled downstream).

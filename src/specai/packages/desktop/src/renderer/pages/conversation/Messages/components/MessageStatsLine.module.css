@@ -21,6 +21,13 @@
 .groupDurations {
   color: var(--warning);
 }
+.groupCacheHit {
+  color: var(--text-2);
+}
+.cacheHit {
+  color: var(--info);
+  font-weight: 600;
+}
 .groupTokens {
   color: var(--text-2);
 }

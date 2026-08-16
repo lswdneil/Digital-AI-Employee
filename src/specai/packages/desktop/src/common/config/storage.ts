@@ -225,6 +225,10 @@ export interface RuntimeStatsData {
   llmMs: number;
   toolMs: number;
   outputTokens: number;
+  /** Prompt-side cache-read tokens (billed as input, but cheap) */
+  cacheRead?: number;
+  /** Prompt-side cache-write tokens (billed as input, but cheap) */
+  cacheWrite?: number;
 }
 
 export type TChatConversation =
