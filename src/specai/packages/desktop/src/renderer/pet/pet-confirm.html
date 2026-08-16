@@ -9,32 +9,32 @@
         box-sizing: border-box;
       }
 
-      /* Light theme (default) */
+      /* Light theme (default) — D+B palette (floating card = bg-1 surface) */
       :root {
         --card-bg: #ffffff;
         /* Soft layered shadow — gentle falloff, clearly visible on white backgrounds.
            Matches clawd-on-desk's bubble shadow intensity. */
         --card-shadow: 0 4px 16px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.08);
         --card-border: rgba(0, 0, 0, 0.08);
-        --text-primary: #1d2129;
-        --text-secondary: #86909c;
-        --border: #e5e6eb;
-        --bg-hover: #f3f4f6;
-        --shortcut-bg: rgba(229, 230, 235, 0.6);
-        --shortcut-text: #86909c;
+        --text-primary: #14161a;
+        --text-secondary: #474d56;
+        --border: #e1e4e9;
+        --bg-hover: #edeff2;
+        --shortcut-bg: rgba(225, 228, 233, 0.6);
+        --shortcut-text: #474d56;
       }
 
-      /* Dark theme */
+      /* Dark theme — D+B palette (bg-2 panel) */
       [data-theme='dark'] {
-        --card-bg: #262626;
+        --card-bg: #1d2025;
         --card-shadow: 0 4px 16px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.2);
         --card-border: rgba(255, 255, 255, 0.08);
-        --text-primary: #e5e5e5;
-        --text-secondary: #a6a6a6;
-        --border: #333333;
-        --bg-hover: #333333;
-        --shortcut-bg: rgba(64, 64, 64, 0.6);
-        --shortcut-text: #a6a6a6;
+        --text-primary: #e8eaee;
+        --text-secondary: #a6acb6;
+        --border: #262a31;
+        --bg-hover: #262a31;
+        --shortcut-bg: rgba(38, 42, 49, 0.6);
+        --shortcut-text: #a6acb6;
       }
 
       html,

@@ -5,33 +5,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SPEC 1# — Control Panel</title>
 <style>
-/* ── SPEC 1# Design System ── */
+/* ── SPEC 1# Design System (D+B — matches default-color-scheme.css) ── */
 :root {
-  /* Brand colors (from specai default-color-scheme.css) */
-  --brand: #7583b2;
-  --brand-light: #eff0f6;
-  --brand-hover: #596590;
+  /* Brand colors — D+B 品牌红褐 */
+  --brand: #a8432e;
+  --brand-light: #f6ebe6;
+  --brand-hover: #8f3725;
 
-  /* Backgrounds */
-  --bg-base: #ffffff;
-  --bg-1: #f9fafb;
-  --bg-2: #f2f3f5;
-  --bg-3: #e5e6eb;
-  --bg-hover: #f3f4f6;
+  /* Backgrounds — D+B 中性蓝灰 */
+  --bg-base: #f7f8fa;
+  --bg-1: #ffffff;
+  --bg-2: #edeff2;
+  --bg-3: #e1e4e9;
+  --bg-hover: #edeff2;
 
   /* Text */
-  --text-primary: #000000;
-  --text-secondary: #454d5f;
+  --text-primary: #14161a;
+  --text-secondary: #474d56;
   --text-disabled: #c9cdd4;
 
   /* Semantic */
-  --status-running: #00b42a;
+  --status-running: #2e9e5b;
   --status-idle: #86909c;
-  --status-error: #f53f3f;
-  --primary: #165dff;
+  --status-error: #d64545;
+  --primary: #a8432e;
 
   /* Border */
-  --border-base: #e5e6eb;
+  --border-base: #e1e4e9;
 
   /* Radius */
   --radius-sm: 6px;
@@ -41,6 +41,32 @@
   /* Font */
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+}
+
+/* Dark theme — D+B 暗色 */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --brand: #c25b43;
+    --brand-light: #2a241f;
+    --brand-hover: #d97a62;
+
+    --bg-base: #101216;
+    --bg-1: #17191d;
+    --bg-2: #1d2025;
+    --bg-3: #262a31;
+    --bg-hover: #262a31;
+
+    --text-primary: #e8eaee;
+    --text-secondary: #a6acb6;
+    --text-disabled: #5a5f68;
+
+    --status-running: #3fbf77;
+    --status-idle: #8b919b;
+    --status-error: #e06c6c;
+    --primary: #c25b43;
+
+    --border-base: #262a31;
+  }
 }
 
 /* ── Reset + Base ── */
@@ -221,9 +247,9 @@ body {
   font-size: 11px;
   font-weight: 500;
 }
-.badge-running { background: #e8f8ee; color: #009a24; }
-.badge-idle { background: #f2f3f5; color: #4e5969; }
-.badge-error { background: #ffece8; color: #d63026; }
+.badge-running { background: color-mix(in srgb, var(--status-running) 12%, transparent); color: var(--status-running); }
+.badge-idle { background: var(--bg-2); color: var(--text-secondary); }
+.badge-error { background: color-mix(in srgb, var(--status-error) 10%, transparent); color: var(--status-error); }
 
 /* Table — matches specai table style */
 .table-wrap {
