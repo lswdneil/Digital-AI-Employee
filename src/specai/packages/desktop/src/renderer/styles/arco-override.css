@@ -14,9 +14,65 @@ body[arco-theme='light'] {
   --color-fill-2: #edeff2;
   --color-fill-3: #e1e4e9;
   --color-fill-4: #c9cdd4;
+  /* Text — D+B 灰阶（--color-text-2/3/4；text-1 由主题层定义） */
+  --color-text-2: #474d56;
+  --color-text-3: #8b919b;
+  --color-text-4: #a9aeb6;
   /* Menu (left sider) surface — D+B 底色，与右栏 DetailsPanel 对称 */
   --color-menu-light-bg: var(--bg-0);
   --color-menu-dark-bg: var(--bg-0);
+  /* Arco 色阶（RGB 三元组，供 rgb(var(--primary-6)) / text-primary-6 等）：
+     D+B 红褐语义色阶，替代 Arco 默认蓝 #165DFF / 绿 #00B42A 等 */
+  --primary-1: 242,227,224;
+  --primary-2: 225,189,182;
+  --primary-3: 207,152,140;
+  --primary-4: 190,114,98;
+  --primary-5: 175,82,63;
+  --primary-6: 168,67,46;
+  --primary-7: 138,55,38;
+  --primary-8: 104,42,29;
+  --primary-9: 71,28,19;
+  --primary-10: 42,17,12;
+  --success-1: 224,240,230;
+  --success-2: 182,221,198;
+  --success-3: 140,202,165;
+  --success-4: 98,182,132;
+  --success-5: 63,166,104;
+  --success-6: 46,158,91;
+  --success-7: 38,130,75;
+  --success-8: 29,98,56;
+  --success-9: 19,66,38;
+  --success-10: 12,40,23;
+  --warning-1: 247,235,217;
+  --warning-2: 235,207,166;
+  --warning-3: 224,180,115;
+  --warning-4: 213,153,64;
+  --warning-5: 203,130,20;
+  --warning-6: 199,119,0;
+  --warning-7: 163,98,0;
+  --warning-8: 123,74,0;
+  --warning-9: 84,50,0;
+  --warning-10: 50,30,0;
+  --danger-1: 249,227,227;
+  --danger-2: 241,190,190;
+  --danger-3: 232,153,153;
+  --danger-4: 224,116,116;
+  --danger-5: 217,84,84;
+  --danger-6: 214,69,69;
+  --danger-7: 175,57,57;
+  --danger-8: 133,43,43;
+  --danger-9: 90,29,29;
+  --danger-10: 54,17,17;
+  /* 中性灰阶（StarOfficeMonitorCard 等使用） */
+  --gray-1: 244,245,247;
+  --gray-2: 225,228,233;
+  --gray-3: 201,205,212;
+  --gray-4: 173,179,188;
+  --gray-5: 139,145,155;
+  --gray-6: 107,112,120;
+  --gray-7: 71,77,86;
+  --gray-8: 30,34,40;
+  --gray-9: 15,17,21;
 }
 body[arco-theme='dark'] {
   --color-bg-1: #17191d;
@@ -30,9 +86,64 @@ body[arco-theme='dark'] {
   --color-fill-2: #262a31;
   --color-fill-3: #2e333c;
   --color-fill-4: #3a4049;
+  /* Text — D+B 灰阶（--color-text-2/3/4；text-1 由主题层定义） */
+  --color-text-2: #a6acb6;
+  --color-text-3: #6c727c;
+  --color-text-4: #565b64;
   /* Menu (left sider) surface — D+B 底色，与右栏 DetailsPanel 对称 */
   --color-menu-light-bg: var(--bg-0);
   --color-menu-dark-bg: var(--bg-0);
+  /* Arco 色阶（RGB 三元组）— D+B 红褐语义色阶，替代 Arco 默认蓝/绿 */
+  --primary-1: 246,230,227;
+  --primary-2: 234,198,189;
+  --primary-3: 221,165,152;
+  --primary-4: 209,132,114;
+  --primary-5: 199,104,82;
+  --primary-6: 194,91,67;
+  --primary-7: 159,75,55;
+  --primary-8: 120,56,42;
+  --primary-9: 81,38,28;
+  --primary-10: 49,23,17;
+  --success-1: 226,245,235;
+  --success-2: 188,233,207;
+  --success-3: 149,220,180;
+  --success-4: 111,207,153;
+  --success-5: 78,196,130;
+  --success-6: 63,191,119;
+  --success-7: 52,157,98;
+  --success-8: 39,118,74;
+  --success-9: 26,80,50;
+  --success-10: 16,48,30;
+  --warning-1: 249,241,226;
+  --warning-2: 242,222,187;
+  --warning-3: 234,203,148;
+  --warning-4: 227,185,109;
+  --warning-5: 220,169,76;
+  --warning-6: 217,161,60;
+  --warning-7: 178,132,49;
+  --warning-8: 135,100,37;
+  --warning-9: 91,68,25;
+  --warning-10: 54,40,15;
+  --danger-1: 250,233,233;
+  --danger-2: 244,204,204;
+  --danger-3: 238,174,174;
+  --danger-4: 232,145,145;
+  --danger-5: 226,120,120;
+  --danger-6: 224,108,108;
+  --danger-7: 184,89,89;
+  --danger-8: 139,67,67;
+  --danger-9: 94,45,45;
+  --danger-10: 56,27,27;
+  /* 中性灰阶（StarOfficeMonitorCard 等使用） */
+  --gray-1: 244,245,247;
+  --gray-2: 225,228,233;
+  --gray-3: 201,205,212;
+  --gray-4: 173,179,188;
+  --gray-5: 139,145,155;
+  --gray-6: 107,112,120;
+  --gray-7: 71,77,86;
+  --gray-8: 30,34,40;
+  --gray-9: 15,17,21;
 }
 
 /* Arco's arco.css puts 'Inter' first in font-family, which causes very thin

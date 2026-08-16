@@ -45,6 +45,7 @@
   /* 别名（设计语言层，供组件 CSS 使用；= --text-primary / --text-secondary） */
   --text-1: #14161a;
   --text-2: #474d56;
+  --text-3: #8b919b; /* 三级文本（占位/次要标注，= --text-disabled） */
   /* 背景别名（= --bg-base） */
   --bg-0: #f7f8fa;
 
@@ -122,6 +123,7 @@
   /* 别名（= --text-primary / --text-secondary） */
   --text-1: #e8eaee;
   --text-2: #a6acb6;
+  --text-3: #6c727c; /* 三级文本（占位/次要标注，= --text-disabled） */
   /* 背景别名（= --bg-base） */
   --bg-0: #101216;
 
