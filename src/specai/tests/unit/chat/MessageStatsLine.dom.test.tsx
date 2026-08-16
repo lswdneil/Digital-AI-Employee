@@ -1,0 +1,71 @@
+/**
+ * @license
+ * Copyright 2025 specai (specai.com)
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React from 'react';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import MessageStatsLine from '@/renderer/pages/conversation/Messages/components/MessageStatsLine';
+
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key,
+  }),
+}));
+
+describe('MessageStatsLine', () => {
+  it('renders token counts and cost without runtime stats', () => {
+    render(
+      <MessageStatsLine
+        totalTokens={10500}
+        inputTokens={10000}
+        outputTokens={500}
+        cost={0.00006}
+      />
+    );
+    // 10K 输入 · 500 输出 · 成本 ¥0.00006 · tokens · 本回合
+    expect(screen.getByText(/10K/)).toBeTruthy();
+    expect(screen.getByText(/500/)).toBeTruthy();
+    expect(screen.getByText(/¥0\.00006/)).toBeTruthy();
+    expect(screen.getByText(/tokens · 本回合/)).toBeTruthy();
+  });
+
+  it('renders turns/steps group and llm+tool durations when runtime stats present', () => {
+    render(
+      <MessageStatsLine
+        totalTokens={10500}
+        inputTokens={10000}
+        outputTokens={500}
+        runtimeStats={{ turns: 2, steps: 3, llmMs: 125000, toolMs: 40000, outputTokens: 500 }}
+      />
+    );
+    expect(screen.getByText(/2 轮 · 3 步/)).toBeTruthy();
+    expect(screen.getByText(/模型 2m5s/)).toBeTruthy();
+    expect(screen.getByText(/工具 40s/)).toBeTruthy();
+    // tok/s = 500 tokens / 125s = 4 tok/s
+    expect(screen.getByText(/4\s*tok\/s/)).toBeTruthy();
+  });
+
+  it('omits duration groups when times are zero', () => {
+    render(
+      <MessageStatsLine
+        totalTokens={100}
+        inputTokens={100}
+        outputTokens={0}
+        runtimeStats={{ turns: 1, steps: 1, llmMs: 0, toolMs: 0, outputTokens: 0 }}
+      />
+    );
+    expect(screen.getByText(/1 轮 · 1 步/)).toBeTruthy();
+    expect(screen.queryByText(/模型/)).toBeNull();
+    expect(screen.queryByText(/工具/)).toBeNull();
+  });
+
+  it('omits cost when cost is missing or falsy', () => {
+    render(
+      <MessageStatsLine totalTokens={100} inputTokens={100} outputTokens={0} />
+    );
+    expect(screen.queryByText(/成本/)).toBeNull();
+  });
+});
