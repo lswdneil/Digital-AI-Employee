@@ -1,178 +1,187 @@
-/* Default Theme - AOU Purple Theme / 默认主题 */
+/* Default Theme - D+B (DeepSeek 质感 + 红褐品牌锚点) / 默认主题 */
 /* 此主题展示了系统默认的颜色变量，您可以基于此进行自定义 */
 /* This theme shows the system default color variables, you can customize based on this */
+/* 与 styles/themes/default-color-scheme.css 保持一致；本文件经主题系统注入，优先级更高 */
 
 :root {
-  /* Primary Colors - 主色调 */
-  --color-primary: #165dff;
-  --primary: #165dff;
-  --color-primary-light-1: #4080ff;
-  --color-primary-light-2: #6aa1ff;
-  --color-primary-light-3: #94bfff;
-  --color-primary-dark-1: #0e42d2;
-  --primary-rgb: 22, 93, 255;
+  /* Primary Colors - 主色调（品牌红褐） */
+  --color-primary: #a8432e;
+  --primary: #a8432e;
+  --color-primary-light-1: #b85843;
+  --color-primary-light-2: #c97760;
+  --color-primary-light-3: #dc9c86;
+  --color-primary-dark-1: #8f3725;
+  --primary-rgb: 168, 67, 46;
 
   /* Brand Colors - 品牌色 */
-  --brand: #7583b2;
-  --brand-light: #eff0f6;
-  --brand-hover: #b5bcd6;
-  --color-brand-fill: #7583b2;
-  --color-brand-bg: #eff0f6;
+  --brand: #a8432e;
+  --brand-light: #f6ebe6;
+  --brand-hover: #8f3725;
+  --color-brand-fill: #a8432e;
+  --color-brand-bg: #f6ebe6;
 
-  /* AOU Brand Colors - AOU 品牌色板 */
-  --aou-1: #eff0f6;
-  --aou-2: #e5e7f0;
-  --aou-3: #d1d5e5;
-  --aou-4: #b5bcd6;
-  --aou-5: #97a0c5;
-  --aou-6: #7583b2;
-  --aou-7: #596590;
-  --aou-8: #3f4868;
-  --aou-9: #262c41;
-  --aou-10: #0d101c;
+  /* AOU Brand Colors - AOU 品牌色板（红褐色阶） */
+  --aou-1: #f9efeb;
+  --aou-2: #f3e0d8;
+  --aou-3: #e8c4b6;
+  --aou-4: #d9a08a;
+  --aou-5: #c67d60;
+  --aou-6: #a8432e;
+  --aou-7: #8f3725;
+  --aou-8: #6e2a1c;
+  --aou-9: #4a1c13;
+  --aou-10: #2b100a;
 
-  /* Background Colors - 背景色 */
-  --color-bg-1: #f9fafb;
-  --bg-1: #f9fafb;
-  --color-bg-2: #f2f3f5;
-  --bg-2: #f2f3f5;
-  --color-bg-3: #e5e6eb;
-  --bg-3: #e5e6eb;
+  /* Background Colors - 背景色（中性蓝灰） */
+  --color-bg-1: #ffffff;
+  --bg-1: #ffffff;
+  --color-bg-2: #edeff2;
+  --bg-2: #edeff2;
+  --color-bg-3: #e1e4e9;
+  --bg-3: #e1e4e9;
   --color-bg-4: #c9cdd4;
   --bg-4: #c9cdd4;
-  --bg-base: #ffffff;
-  --bg-5: #adb4c1;
-  --bg-6: #86909c;
-  --bg-8: #4e5969;
-  --bg-9: #1d2129;
-  --bg-10: #0c0e12;
+  --bg-base: #f7f8fa;
+  --bg-5: #adb3bc;
+  --bg-6: #8b919b;
+  --bg-8: #474d56;
+  --bg-9: #1e2228;
+  --bg-10: #0f1115;
 
   /* Interactive State Colors - 交互状态色 */
-  --bg-hover: #f3f4f6;
-  --bg-active: #e5e6eb;
+  --bg-hover: #eef0f3;
+  --bg-active: #e4e7eb;
 
   /* Fill Colors - 填充色 */
-  --fill: #f7f8fa;
-  --color-fill: #f7f8fa;
+  --fill: #f4f5f7;
+  --color-fill: #f4f5f7;
   --fill-0: #ffffff;
   --fill-white-to-black: #ffffff;
   --dialog-fill-0: #ffffff;
   --inverse: #ffffff;
 
   /* Text Colors - 文字色 */
-  --color-text-1: #000000;
-  --text-primary: #000000;
-  --color-text-2: #4e5969;
-  --text-secondary: #454d5f;
-  --color-text-3: #86909c;
-  --text-disabled: #c9cdd4;
-  --text-0: #000000;
+  --color-text-1: #14161a;
+  --text-primary: #14161a;
+  --color-text-2: #474d56;
+  --text-secondary: #474d56;
+  --color-text-3: #8b919b;
+  --text-disabled: #8b919b;
+  --text-0: #14161a;
   --text-white: #ffffff;
+  /* 设计语言别名（组件 CSS 使用） */
+  --text-1: #14161a;
+  --text-2: #474d56;
+  --bg-0: #f7f8fa;
 
   /* Border Colors - 边框色 */
-  --color-border: #e5e6eb;
-  --color-border-1: #e5e6eb;
-  --color-border-2: #f2f3f5;
-  --border-base: #e5e6eb;
-  --border-light: #f2f3f5;
-  --border-special: var(--bg-3);
+  --color-border: #e1e4e9;
+  --color-border-1: #e1e4e9;
+  --color-border-2: #eceff1;
+  --border-base: #e1e4e9;
+  --border-light: #eceff1;
+  --border-special: #e1e4e9;
 
   /* Semantic Colors - 语义色 */
-  --success: #00b42a;
-  --warning: #ff7d00;
-  --danger: #f53f3f;
-  --info: #165dff;
+  --success: #2e9e5b;
+  --warning: #c77700;
+  --danger: #d64545;
+  --info: #4176e6;
 
   /* Message & UI Component Colors - 消息和组件色 */
-  --message-user-bg: #e9efff;
-  --message-tips-bg: #f0f4ff;
-  --workspace-btn-bg: #eff0f1;
+  --message-user-bg: #f3eae3;
+  --message-tips-bg: #f6f8fc;
+  --workspace-btn-bg: #edeff2;
 }
 
 /* Dark Mode Overrides - 深色模式覆盖 */
 [data-theme='dark'] {
   /* Primary Colors - Dark Mode */
-  --color-primary: #4d9fff;
-  --primary: #4d9fff;
-  --color-primary-light-1: #6aa8ff;
-  --color-primary-light-2: #87b7ff;
-  --color-primary-light-3: #a4c6ff;
-  --color-primary-dark-1: #306acc;
-  --primary-rgb: 77, 159, 255;
+  --color-primary: #c25b43;
+  --primary: #c25b43;
+  --color-primary-light-1: #cf6f58;
+  --color-primary-light-2: #dd8c78;
+  --color-primary-light-3: #e8ad9c;
+  --color-primary-dark-1: #9c4630;
+  --primary-rgb: 194, 91, 67;
 
   /* Brand Colors - Dark Mode */
-  --brand: #a1aacb;
-  --brand-light: #3d4150;
-  --brand-hover: #6a749b;
-  --color-brand-fill: #a1aacb;
-  --color-brand-bg: #3d4150;
+  --brand: #c25b43;
+  --brand-light: #2a241f;
+  --brand-hover: #d97a62;
+  --color-brand-fill: #c25b43;
+  --color-brand-bg: #2a241f;
 
   /* AOU Brand Colors - Dark Mode */
-  --aou-1: #2a2a2a;
-  --aou-2: #3d4150;
-  --aou-3: #525a77;
-  --aou-4: #6a749b;
-  --aou-5: #838fba;
-  --aou-6: #a1aacb;
-  --aou-7: #b5bcd6;
-  --aou-8: #d1d5e5;
-  --aou-9: #e5e7f0;
-  --aou-10: #eff0f6;
+  --aou-1: #2b211d;
+  --aou-2: #352722;
+  --aou-3: #4a342b;
+  --aou-4: #6e4636;
+  --aou-5: #96573f;
+  --aou-6: #c25b43;
+  --aou-7: #d97a62;
+  --aou-8: #e8a08c;
+  --aou-9: #f3c8ba;
+  --aou-10: #f9ece6;
 
   /* Background Colors - Dark Mode */
-  --color-bg-1: #1a1a1a;
-  --bg-1: #1a1a1a;
-  --color-bg-2: #262626;
-  --bg-2: #262626;
-  --color-bg-3: #333333;
-  --bg-3: #333333;
-  --color-bg-4: #404040;
-  --bg-4: #404040;
-  --bg-base: #0e0e0e;
-  --bg-5: #4d4d4d;
-  --bg-6: #5a5a5a;
-  --bg-8: #737373;
-  --bg-9: #a6a6a6;
-  --bg-10: #d9d9d9;
+  --color-bg-1: #17191d;
+  --bg-1: #17191d;
+  --color-bg-2: #1d2025;
+  --bg-2: #1d2025;
+  --color-bg-3: #262a31;
+  --bg-3: #262a31;
+  --color-bg-4: #2e333c;
+  --bg-4: #2e333c;
+  --bg-base: #101216;
+  --bg-5: #3a4049;
+  --bg-6: #6c727c;
+  --bg-8: #a6acb6;
+  --bg-9: #e8eaee;
+  --bg-10: #f4f5f7;
 
   /* Interactive State Colors - Dark Mode */
-  --bg-hover: #1f1f1f;
-  --bg-active: #2d2d2d;
+  --bg-hover: #1c1f24;
+  --bg-active: #262a31;
 
   /* Fill Colors - Dark Mode */
-  --fill: #1a1a1a;
-  --color-fill: #1a1a1a;
+  --fill: #17191d;
+  --color-fill: #17191d;
   --fill-0: rgba(255, 255, 255, 0.08);
   --fill-white-to-black: #000000;
-  --dialog-fill-0: #333333;
+  --dialog-fill-0: #1d2025;
   --inverse: #ffffff;
 
   /* Text Colors - Dark Mode */
-  --color-text-1: #ffffff;
-  --text-primary: #ffffff;
-  --color-text-2: #a6a6a6;
-  --text-secondary: #ced3da;
-  --color-text-3: #737373;
-  --text-disabled: #737373;
-  --text-0: #ffffff;
+  --color-text-1: #e8eaee;
+  --text-primary: #e8eaee;
+  --color-text-2: #a6acb6;
+  --text-secondary: #a6acb6;
+  --color-text-3: #6c727c;
+  --text-disabled: #6c727c;
+  --text-0: #e8eaee;
   --text-white: #ffffff;
+  /* 设计语言别名 */
+  --text-1: #e8eaee;
+  --text-2: #a6acb6;
+  --bg-0: #101216;
 
   /* Border Colors - Dark Mode */
-  --color-border: #333333;
-  --color-border-1: #333333;
-  --color-border-2: #262626;
-  --border-base: #333333;
-  --border-light: #262626;
-  --border-special: #60677e;
+  --color-border: #262a31;
+  --color-border-1: #262a31;
+  --color-border-2: #1d2025;
+  --border-base: #262a31;
+  --border-light: #1d2025;
+  --border-special: #31363f;
 
   /* Semantic Colors - Dark Mode */
-  --success: #23c343;
-  --warning: #ff9a2e;
-  --danger: #f76560;
-  --info: #4d9fff;
+  --success: #3fbf77;
+  --warning: #d9a13c;
+  --danger: #e06c6c;
+  --info: #5b8def;
 
   /* Message & UI Component Colors - Dark Mode */
-  --message-user-bg: #1e2a3a;
-  --message-tips-bg: #1a2333;
-  --workspace-btn-bg: #1f1f1f;
+  --message-user-bg: #2a241f;
+  --message-tips-bg: #1b1e24;
+  --workspace-btn-bg: #1d2025;
 }
