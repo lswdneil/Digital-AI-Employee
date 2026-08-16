@@ -27,6 +27,8 @@ const AionrsModelSelector: React.FC<{
   const defaultModelLabel = t('common.defaultModel');
 
   const current_model = selection?.current_model;
+  // Stable compound key for "is this the currently selected model" comparisons
+  const currentModelKey = current_model?.id && current_model?.use_model ? `${current_model.id}${current_model.use_model}` : '';
 
   const renderLogo = () => <Brain theme='outline' size='14' fill={iconColors.secondary} className='shrink-0' />;
 
@@ -79,12 +81,12 @@ const AionrsModelSelector: React.FC<{
                   <Menu.Item
                     key={`${provider.id}-${modelName}`}
                     data-testid={`aionrs-model-option-${modelName}`}
-                    className={current_model?.id + current_model?.use_model === provider.id + modelName ? '!text-[#52c41a] !font-semibold' : ''}
+                    className={currentModelKey === provider.id + modelName ? '!text-[#52c41a] !font-semibold' : ''}
                     onClick={() => void handleSelectModel(provider, modelName)}
                   >
                     <div className='flex items-center gap-8px w-full'>
-                      <span className={current_model?.id + current_model?.use_model === provider.id + modelName ? 'text-[#52c41a] font-semibold' : ''}>{modelName}</span>
-                      {current_model?.id + current_model?.use_model === provider.id + modelName && (
+                      <span className={currentModelKey === provider.id + modelName ? 'text-[#52c41a] font-semibold' : ''}>{modelName}</span>
+                      {currentModelKey === provider.id + modelName && (
                         <span className='ml-auto text-[#52c41a] text-12px'>✓</span>
                       )}
                     </div>

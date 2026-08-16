@@ -181,7 +181,7 @@ const AionrsConversationPanel: React.FC<{ conversation: AionrsConversation; slid
     isTemporaryWorkspace: (conversation.extra as { is_temporary_workspace?: boolean } | undefined)
       ?.is_temporary_workspace,
     // Employee1 conversations should show Employee1 logo (not aionrs)
-    backend: (conversation.type === 'employee1' ? 'employee1' : 'aionrs') as const,
+    backend: (conversation as TChatConversation).type === 'employee1' ? 'employee1' : 'aionrs',
     presetAssistant: presetAssistantInfo ? { ...presetAssistantInfo, id: aionrsAssistantId } : undefined,
   };
 
@@ -274,7 +274,7 @@ const ChatConversation: React.FC<{
           <OpenClawChat
             key={conversation.id}
             conversation_id={conversation.id}
-            workspace={conversation.extra?.workspace}
+            workspace={conversation.extra?.workspace ?? ''}
             cron_job_id={(conversation.extra as { cron_job_id?: string })?.cron_job_id}
             loadedSkills={(conversation.extra as { skills?: string[] } | undefined)?.skills}
           />
@@ -284,7 +284,7 @@ const ChatConversation: React.FC<{
           <NanobotChat
             key={conversation.id}
             conversation_id={conversation.id}
-            workspace={conversation.extra?.workspace}
+            workspace={conversation.extra?.workspace ?? ''}
             cron_job_id={(conversation.extra as { cron_job_id?: string })?.cron_job_id}
             loadedSkills={(conversation.extra as { skills?: string[] } | undefined)?.skills}
           />
@@ -294,7 +294,7 @@ const ChatConversation: React.FC<{
           <RemoteChat
             key={conversation.id}
             conversation_id={conversation.id}
-            workspace={conversation.extra?.workspace}
+            workspace={conversation.extra?.workspace ?? ''}
             cron_job_id={(conversation.extra as { cron_job_id?: string })?.cron_job_id}
             loadedSkills={(conversation.extra as { skills?: string[] } | undefined)?.skills}
           />
@@ -353,17 +353,15 @@ const ChatConversation: React.FC<{
           backend:
             conversation?.type === 'acp'
               ? conversation?.extra?.backend
-              : conversation?.type === 'aionrs'
-                ? 'aionrs'
-                : conversation?.type === 'codex'
-                  ? 'codex'
-                  : conversation?.type === 'openclaw-gateway'
-                    ? 'openclaw-gateway'
-                    : conversation?.type === 'nanobot'
-                      ? 'nanobot'
-                      : conversation?.type === 'remote'
-                        ? 'remote'
-                        : undefined,
+              : conversation?.type === 'codex'
+                ? 'codex'
+                : conversation?.type === 'openclaw-gateway'
+                  ? 'openclaw-gateway'
+                  : conversation?.type === 'nanobot'
+                    ? 'nanobot'
+                    : conversation?.type === 'remote'
+                      ? 'remote'
+                      : undefined,
           agent_name: conversationAgentName,
         };
 
@@ -394,7 +392,7 @@ const ChatConversation: React.FC<{
 
   return (
     <ChatLayout
-      title={conversation?.name || conversation?.title || t('conversation.welcome.newConversation')}
+      title={conversation?.name || t('conversation.welcome.newConversation')}
       {...chatLayoutProps}
       headerExtra={headerExtraNode}
       siderTitle={sliderTitle}

@@ -134,7 +134,7 @@ const ChatWorkspace: React.FC<WorkspaceProps> = ({
   });
 
   // Context menu calculations
-  const hasOriginalFiles = treeHook.files.length > 0 && treeHook.files[0]?.children?.length > 0;
+  const hasOriginalFiles = treeHook.files.length > 0 && (treeHook.files[0]?.children?.length ?? 0) > 0;
   const rootName = treeHook.files[0]?.name ?? '';
 
   // Hide root directory when there's a single root with children, as Toolbar serves as the first-level directory
@@ -359,10 +359,11 @@ const ChatWorkspace: React.FC<WorkspaceProps> = ({
                 }}
                 multiple
                 renderTitle={(node) => {
-                  const relativePath = node.dataRef.relativePath;
-                  const isFile = node.dataRef.isFile;
+                  const nodeData = node.dataRef as IDirOrFile | undefined;
+                  if (!nodeData) return null;
+                  const relativePath = nodeData.relativePath;
+                  const isFile = nodeData.isFile;
                   const isPasteTarget = !isFile && pasteHook.pasteTargetFolder === relativePath;
-                  const nodeData = node.dataRef as IDirOrFile;
 
                   return (
                     <div
@@ -453,8 +454,10 @@ const ChatWorkspace: React.FC<WorkspaceProps> = ({
                   treeHook.setExpandedKeys(keys);
                 }}
                 loadMore={(treeNode) => {
-                  const path = treeNode.props.dataRef.fullPath;
-                  const targetRelPath = treeNode.props.dataRef.relativePath;
+                  const nodeData = treeNode.props.dataRef as IDirOrFile | undefined;
+                  if (!nodeData) return Promise.resolve();
+                  const path = nodeData.fullPath;
+                  const targetRelPath = nodeData.relativePath;
                   return ipcBridge.conversation.getWorkspace
                     .invoke({ conversation_id, workspace, path })
                     .then((res) => {

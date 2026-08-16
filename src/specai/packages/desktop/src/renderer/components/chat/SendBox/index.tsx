@@ -1182,15 +1182,15 @@ const SendBox: React.FC<{
     if (enableBtw && btwQuestion !== null) {
       const normalizedQuestion = btwQuestion.trim();
       if (!normalizedQuestion) {
-        message.warning(t('conversation.sideQuestion.emptyQuestion'));
+        message.warning?.(t('conversation.sideQuestion.emptyQuestion'));
         return;
       }
       if (btwCommand.isLoading) {
-        message.warning(t('conversation.sideQuestion.alreadyRunning'));
+        message.warning?.(t('conversation.sideQuestion.alreadyRunning'));
         return;
       }
       if (hasPendingAttachments || domSnippets.length > 0) {
-        message.warning(t('conversation.sideQuestion.attachmentsNotAllowed'));
+        message.warning?.(t('conversation.sideQuestion.attachmentsNotAllowed'));
         return;
       }
       historyDraftRef.current = null;
@@ -1207,7 +1207,7 @@ const SendBox: React.FC<{
         isLoading,
         loading,
       });
-      message.warning(t('messages.conversationInProgress'));
+      message.warning?.(t('messages.conversationInProgress'));
       return;
     }
     if (!input.trim() && domSnippets.length === 0) {
