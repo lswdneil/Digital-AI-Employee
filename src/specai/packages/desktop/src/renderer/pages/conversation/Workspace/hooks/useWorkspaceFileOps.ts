@@ -90,7 +90,7 @@ export function useWorkspaceFileOps(options: UseWorkspaceFileOpsOptions) {
       try {
         await ipcBridge.shell.openFile.invoke(nodeData.fullPath);
       } catch (error) {
-        messageApi.error(t('conversation.workspace.contextMenu.openFailed') || 'Failed to open');
+        messageApi.error?.(t('conversation.workspace.contextMenu.openFailed') || 'Failed to open');
       }
     },
     [messageApi, t]
@@ -106,7 +106,7 @@ export function useWorkspaceFileOps(options: UseWorkspaceFileOpsOptions) {
       try {
         await ipcBridge.shell.showItemInFolder.invoke(nodeData.fullPath);
       } catch (error) {
-        messageApi.error(t('conversation.workspace.contextMenu.revealFailed') || 'Failed to reveal');
+        messageApi.error?.(t('conversation.workspace.contextMenu.revealFailed') || 'Failed to reveal');
       }
     },
     [messageApi, t]
@@ -136,7 +136,7 @@ export function useWorkspaceFileOps(options: UseWorkspaceFileOpsOptions) {
       setDeleteModal((prev) => ({ ...prev, loading: true }));
       await removeWorkspaceEntry(deleteModal.target.fullPath);
 
-      messageApi.success(t('conversation.workspace.contextMenu.deleteSuccess'));
+      messageApi.success?.(t('conversation.workspace.contextMenu.deleteSuccess'));
       setSelected([]);
       selectedKeysRef.current = [];
       selectedNodeRef.current = null;
@@ -144,7 +144,7 @@ export function useWorkspaceFileOps(options: UseWorkspaceFileOpsOptions) {
       closeDeleteModal();
       setTimeout(() => refreshWorkspace(), 200);
     } catch (error) {
-      messageApi.error(t('conversation.workspace.contextMenu.deleteFailed'));
+      messageApi.error?.(t('conversation.workspace.contextMenu.deleteFailed'));
       setDeleteModal((prev) => ({ ...prev, loading: false }));
     }
   }, [
@@ -193,7 +193,7 @@ export function useWorkspaceFileOps(options: UseWorkspaceFileOpsOptions) {
     const trimmedName = renameModal.value.trim();
 
     if (!trimmedName) {
-      messageApi.warning(t('conversation.workspace.contextMenu.renameEmpty'));
+      messageApi.warning?.(t('conversation.workspace.contextMenu.renameEmpty'));
       return;
     }
 
@@ -239,12 +239,12 @@ export function useWorkspaceFileOps(options: UseWorkspaceFileOpsOptions) {
         selectedNodeRef.current = null;
       }
 
-      messageApi.success(t('conversation.workspace.contextMenu.renameSuccess'));
+      messageApi.success?.(t('conversation.workspace.contextMenu.renameSuccess'));
     } catch (error) {
       if (error instanceof Error && error.message === 'timeout') {
-        messageApi.error(t('conversation.workspace.contextMenu.renameTimeout'));
+        messageApi.error?.(t('conversation.workspace.contextMenu.renameTimeout'));
       } else {
-        messageApi.error(t('conversation.workspace.contextMenu.renameFailed'));
+        messageApi.error?.(t('conversation.workspace.contextMenu.renameFailed'));
       }
     } finally {
       setRenameLoading(false);
@@ -283,7 +283,7 @@ export function useWorkspaceFileOps(options: UseWorkspaceFileOpsOptions) {
       };
 
       emitter.emit(`${eventPrefix}.selected.file.append`, [payload]);
-      messageApi.success(t('conversation.workspace.contextMenu.addedToChat'));
+      messageApi.success?.(t('conversation.workspace.contextMenu.addedToChat'));
     },
     [closeContextMenu, ensureNodeSelected, eventPrefix, messageApi, t]
   );
@@ -309,16 +309,18 @@ export function useWorkspaceFileOps(options: UseWorkspaceFileOpsOptions) {
           content = '';
         } else if (contentType === 'image') {
           // 图片: 读取为 Base64 格式 / Image: Read as Base64 format
-          content = await ipcBridge.fs.getImageBase64.invoke({ path: nodeData.fullPath, workspace });
-          if (content == null) {
+          const imageBase64 = await ipcBridge.fs.getImageBase64.invoke({ path: nodeData.fullPath, workspace });
+          if (imageBase64 == null) {
             throw null;
           }
+          content = imageBase64;
         } else {
           // 文本文件：使用 UTF-8 编码读取 / Text files: Read using UTF-8 encoding
-          content = await ipcBridge.fs.readFile.invoke({ path: nodeData.fullPath, workspace });
-          if (content == null) {
+          const textContent = await ipcBridge.fs.readFile.invoke({ path: nodeData.fullPath, workspace });
+          if (textContent == null) {
             throw null;
           }
+          content = textContent;
 
           // 大文本仅保留前一段预览内容，避免切换/关闭 tab 时卡顿
           // Keep only first chunk for large text preview to reduce tab switch/close jank
@@ -342,7 +344,7 @@ export function useWorkspaceFileOps(options: UseWorkspaceFileOpsOptions) {
         });
       } catch (error) {
         const kind = classifyPreviewError(error);
-        messageApi.error(t(previewErrorToI18nKey(kind)));
+        messageApi.error?.(t(previewErrorToI18nKey(kind)));
       }
     },
     [closeContextMenu, openPreview, workspace, messageApi, t]
@@ -373,9 +375,9 @@ export function useWorkspaceFileOps(options: UseWorkspaceFileOpsOptions) {
 
       try {
         await downloadFileFromPath(nodeData.fullPath, nodeData.name, workspace);
-        messageApi.success(t('conversation.workspace.contextMenu.downloadSuccess'));
+        messageApi.success?.(t('conversation.workspace.contextMenu.downloadSuccess'));
       } catch (error) {
-        messageApi.error(t('conversation.workspace.contextMenu.downloadFailed'));
+        messageApi.error?.(t('conversation.workspace.contextMenu.downloadFailed'));
       }
     },
     [closeContextMenu, messageApi, t]

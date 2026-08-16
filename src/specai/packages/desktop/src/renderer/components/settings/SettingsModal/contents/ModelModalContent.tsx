@@ -182,9 +182,9 @@ const ModelModalContent: React.FC = () => {
         // 409 Conflict — duplicate id (rare pre-launch); different toast
         const msg = error instanceof Error ? error.message : String(error);
         if (msg.includes('409')) {
-          message.error(t('settings.providerIdConflict', { defaultValue: 'Provider id already exists, retry.' }));
+          message.error?.(t('settings.providerIdConflict', { defaultValue: 'Provider id already exists, retry.' }));
         } else {
-          message.error(t('settings.saveModelConfigFailed'));
+          message.error?.(t('settings.saveModelConfigFailed'));
         }
       });
   };
@@ -200,7 +200,7 @@ const ModelModalContent: React.FC = () => {
       .catch((error) => {
         void mutate();
         console.error('Failed to delete provider:', error);
-        message.error(t('settings.saveModelConfigFailed'));
+        message.error?.(t('settings.saveModelConfigFailed'));
       });
   };
 
@@ -237,6 +237,10 @@ const ModelModalContent: React.FC = () => {
 
   // 执行健康检测（复用现有对话请求逻辑）
   const performHealthCheck = async (platform: IProvider, modelName: string) => {
+    let tempConversationId: string | null = null;
+    let unsubscribe: (() => void) | null = null;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
     const loadingKey = `${platform.id}-${modelName}`;
     setHealthCheckLoading((prev) => ({ ...prev, [loadingKey]: true }));
 
@@ -251,8 +255,8 @@ const ModelModalContent: React.FC = () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          base_url: platform.base_url || platform.baseUrl,
-          api_key: platform.api_key || platform.apiKey,
+          base_url: platform.base_url,
+          api_key: platform.api_key,
           model: modelName,
         }),
       });
@@ -268,7 +272,7 @@ const ModelModalContent: React.FC = () => {
           model_health[modelName] = { status: 'healthy', latency: checkLatency, last_check: Date.now() };
           await ipcBridge.mode.updateProvider.invoke({ id: platform.id, model_health });
         }
-        message.success(`${platform.name} - ${modelName}: ${t('common.success')} (${checkLatency}ms)`);
+        message.success?.(`${platform.name} - ${modelName}: ${t('common.success')} (${checkLatency}ms)`);
         setHealthCheckLoading((prev) => ({ ...prev, [loadingKey]: false }));
         await mutate();
         return;
@@ -464,11 +468,10 @@ const ModelModalContent: React.FC = () => {
         console.error('Failed to save health check result:', saveError);
       }
     } finally {
-      // 清理
+      // 清理：unsubscribe 在闭包内赋值，TS 控制流在 finally 中视为初始值，断言类型后调用
+      const unsub = unsubscribe as (() => void) | null;
       if (timeoutId) clearTimeout(timeoutId);
-      if (unsubscribe) {
-        unsubscribe();
-      }
+      if (unsub) unsub();
       if (tempConversationId) {
         // 删除临时对话
         ipcBridge.conversation.remove.invoke({ id: tempConversationId }).catch(() => {});
@@ -498,7 +501,7 @@ const ModelModalContent: React.FC = () => {
       .catch((error) => {
         void mutate();
         console.error('Failed to clear health status:', error);
-        message.error(t('settings.saveModelConfigFailed'));
+        message.error?.(t('settings.saveModelConfigFailed'));
       });
   };
 

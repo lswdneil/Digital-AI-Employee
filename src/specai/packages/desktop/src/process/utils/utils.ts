@@ -161,7 +161,7 @@ export async function readDirectoryRecursive(
       process?: { file: number; dir: number };
     };
   }
-): Promise<IDirOrFile> {
+): Promise<IDirOrFile | null> {
   const { root = dirPath, maxDepth = 1, fileService, search, abortController } = options || {};
   const { text: searchText, onProcess: onSearchProcess = () => {}, process = { file: 0, dir: 1 } } = search || {};
 
@@ -188,6 +188,8 @@ export async function readDirectoryRecursive(
     isFile: false,
     children: [],
   };
+  // Local alias so TypeScript can prove `children` is always defined
+  const resultChildren = result.children ?? [];
   let searchResult = matchSearch(result.name);
   onSearchProcess({
     ...process,
@@ -223,21 +225,23 @@ export async function readDirectoryRecursive(
         ...options,
         maxDepth: searchText ? maxDepth : maxDepth - 1,
         root,
-        search: {
-          ...search,
-          process,
-          onProcess(searchResult) {
-            if (searchResult.match) {
-              if (!result.children.find((v) => v.fullPath === searchResult.match.fullPath)) {
-                result.children.push(searchResult.match);
-              }
-              onSearchProcess({ ...process, match: result });
+        search: search
+          ? {
+              ...search,
+              process,
+              onProcess(searchResult) {
+                if (searchResult.match) {
+                  if (!resultChildren.find((v) => v.fullPath === searchResult.match?.fullPath)) {
+                    resultChildren.push(searchResult.match);
+                  }
+                  onSearchProcess({ ...process, match: result });
+                }
+              },
             }
-          },
-        },
+          : undefined,
       });
       if (child && !searchText) {
-        result.children.push(child);
+        resultChildren.push(child);
       }
     } else {
       const children = {
@@ -248,12 +252,12 @@ export async function readDirectoryRecursive(
         isFile: true,
       };
       if (!searchText) {
-        result.children.push(children);
+        resultChildren.push(children);
         continue;
       }
       searchResult = matchSearch(children.name);
       if (searchResult) {
-        result.children.push(children);
+        resultChildren.push(children);
       }
       process.file += 1;
       onSearchProcess({
@@ -262,7 +266,7 @@ export async function readDirectoryRecursive(
       });
     }
   }
-  result.children.sort((a, b) => {
+  resultChildren.sort((a, b) => {
     if (a.isDir && !b.isDir) return -1;
     if (!a.isDir && b.isDir) return 1;
     return a.name.localeCompare(b.name);
