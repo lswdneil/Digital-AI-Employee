@@ -117,6 +117,9 @@ export default defineConfig(({ mode }) => {
                   // Using ** would flatten all nested files into the dest root.
                   { src: 'packages/desktop/src/renderer/assets/logos/*', dest: 'static/images' },
                   { src: 'packages/desktop/src/renderer/assets/devtools.html', dest: 'static' },
+                  // WebUI control panel served at GET / — copy alongside devtools so
+                  // the backend can resolve it via out/main/static/control-panel.html.
+                  { src: 'packages/desktop/src/renderer/assets/control-panel.html', dest: 'static' },
                 ],
               }),
             ]

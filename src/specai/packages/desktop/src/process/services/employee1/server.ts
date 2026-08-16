@@ -592,15 +592,25 @@ export async function startEmployee1Server(
 
 // GET / — Control Panel
       if (req.method === 'GET' && (pathname === '/' || pathname === '/control-panel')) {
-        try {
-          const panelPath = path.resolve(__dirname, '../../renderer/assets/control-panel.html');
-          if (fs.existsSync(panelPath)) {
-            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-            res.end(fs.readFileSync(panelPath, 'utf-8'));
-            return;
+        // Resolve from multiple locations (mirrors /devtools):
+        //   Electron built:    static/control-panel.html (copied by viteStaticCopy)
+        //   WebUI tsx source:  packages/desktop/src/renderer/assets/control-panel.html
+        const panelCandidates = [
+          path.resolve(__dirname, 'static/control-panel.html'),
+          path.resolve(__dirname, '../../renderer/assets/control-panel.html'),
+          path.resolve(__dirname, '../../../src/renderer/assets/control-panel.html'),
+          path.resolve(process.cwd(), 'packages/desktop/src/renderer/assets/control-panel.html'),
+        ];
+        for (const panelPath of panelCandidates) {
+          try {
+            if (fs.existsSync(panelPath)) {
+              res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+              res.end(fs.readFileSync(panelPath, 'utf-8'));
+              return;
+            }
+          } catch {
+            // try next candidate
           }
-        } catch {
-          // Fall through to 404 if file not found
         }
       }
 
