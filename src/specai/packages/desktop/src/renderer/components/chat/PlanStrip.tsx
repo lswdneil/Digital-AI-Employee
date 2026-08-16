@@ -61,7 +61,6 @@ const PlanStrip: React.FC<PlanStripProps> = ({ conversation_id }) => {
   }
 
   const doneCount = entries.filter((e) => e.status === 'completed').length;
-  const inProgress = entries.some((e) => e.status === 'in_progress');
 
   return (
     <div className={styles.strip} data-plan-strip=''>
@@ -89,7 +88,7 @@ const PlanStrip: React.FC<PlanStripProps> = ({ conversation_id }) => {
                   className={`${styles.glyph} ${styles['glyph_' + status]}`}
                   aria-label={t(`conversation.planStrip.status.${status}`, { defaultValue: status })}
                 >
-                  {status === 'completed' ? '✓' : status === 'in_progress' ? (inProgress ? '◐' : '○') : '○'}
+                  {status === 'completed' ? '✓' : status === 'in_progress' ? '◐' : '○'}
                 </span>
                 <span className={styles.text}>{entry.content}</span>
               </li>

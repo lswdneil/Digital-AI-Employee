@@ -89,13 +89,13 @@ const AionrsModelSelector: React.FC<{
                   <Menu.Item
                     key={`${provider.id}-${modelName}`}
                     data-testid={`aionrs-model-option-${modelName}`}
-                    className={currentModelKey === provider.id + modelName ? '!text-[#52c41a] !font-semibold' : ''}
+                    className={currentModelKey === provider.id + modelName ? '!text-success !font-semibold' : ''}
                     onClick={() => void handleSelectModel(provider, modelName)}
                   >
                     <div className='flex items-center gap-8px w-full'>
-                      <span className={currentModelKey === provider.id + modelName ? 'text-[#52c41a] font-semibold' : ''}>{modelName}</span>
+                      <span className={currentModelKey === provider.id + modelName ? 'text-success font-semibold' : ''}>{modelName}</span>
                       {currentModelKey === provider.id + modelName && (
-                        <span className='ml-auto text-[#52c41a] text-12px'>✓</span>
+                        <span className='ml-auto text-success text-12px'>✓</span>
                       )}
                     </div>
                   </Menu.Item>
@@ -113,14 +113,14 @@ const AionrsModelSelector: React.FC<{
           !inSendbox && 'header-model-btn',
           compact && '!max-w-[120px]',
           isMobileHeaderCompact && '!max-w-[160px]',
-          current_model?.use_model && '!text-[#52c41a] !border-[#52c41a]'
+          current_model?.use_model && '!text-success !border-success'
         )}
         shape='round'
         size='small'
       >
         <span className='flex items-center gap-6px min-w-0'>
           {renderLogo()}
-          <span className={classNames(compact ? 'block truncate' : undefined, current_model?.use_model && '!text-[#52c41a]')}>{label}</span>
+          <span className={classNames(compact ? 'block truncate' : undefined, current_model?.use_model && '!text-success')}>{label}</span>
           <Down theme='outline' size={12} fill={iconColors.secondary} className='shrink-0' />
         </span>
       </Button>
