@@ -212,7 +212,7 @@ const ConfirmationDetails: React.FC<{
             })}
           </Radio.Group>
           <div className='flex justify-start pl-20px'>
-            <Button type='primary' size='mini' disabled={!selected} onClick={() => onConfirm(selected)}>
+            <Button type='primary' size='mini' disabled={!selected} onClick={() => onConfirm(selected!)}>
               {t('messages.confirm')}
             </Button>
           </div>
@@ -277,7 +277,7 @@ const ImageDisplay: React.FC<{
               [blob.type]: blob,
             }),
           ]);
-          messageApi.success(t('messages.copySuccess', { defaultValue: 'Copied' }));
+          messageApi.success?.(t('messages.copySuccess', { defaultValue: 'Copied' }));
           return;
         } catch (clipboardError) {
           console.warn('[ImageDisplay] Clipboard API failed, trying fallback:', clipboardError);
@@ -301,11 +301,11 @@ const ImageDisplay: React.FC<{
       ctx.drawImage(img, 0, 0);
       canvas.toBlob(async (canvasBlob) => {
         if (!canvasBlob) {
-          messageApi.error(t('messages.copyFailed', { defaultValue: 'Failed to copy' }));
+          messageApi.error?.(t('messages.copyFailed', { defaultValue: 'Failed to copy' }));
           return;
         }
         if (!navigator.clipboard || !window.isSecureContext || typeof navigator.clipboard.write !== 'function') {
-          messageApi.error(t('messages.copyFailed', { defaultValue: 'Failed to copy' }));
+          messageApi.error?.(t('messages.copyFailed', { defaultValue: 'Failed to copy' }));
           return;
         }
         try {
@@ -314,15 +314,15 @@ const ImageDisplay: React.FC<{
               'image/png': canvasBlob,
             }),
           ]);
-          messageApi.success(t('messages.copySuccess', { defaultValue: 'Copied' }));
+          messageApi.success?.(t('messages.copySuccess', { defaultValue: 'Copied' }));
         } catch (canvasError) {
           console.error('[ImageDisplay] Canvas fallback also failed:', canvasError);
-          messageApi.error(t('messages.copyFailed', { defaultValue: 'Failed to copy' }));
+          messageApi.error?.(t('messages.copyFailed', { defaultValue: 'Failed to copy' }));
         }
       }, 'image/png');
     } catch (error) {
       console.error('Failed to copy image:', error);
-      messageApi.error(t('messages.copyFailed', { defaultValue: 'Failed to copy' }));
+      messageApi.error?.(t('messages.copyFailed', { defaultValue: 'Failed to copy' }));
     }
   }, [getImageBlob, imageUrl, t, messageApi]);
 
@@ -341,10 +341,10 @@ const ImageDisplay: React.FC<{
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      messageApi.success(t('messages.downloadSuccess', { defaultValue: 'Download successful' }));
+      messageApi.success?.(t('messages.downloadSuccess', { defaultValue: 'Download successful' }));
     } catch (error) {
       console.error('Failed to download image:', error);
-      messageApi.error(t('messages.downloadFailed', { defaultValue: 'Failed to download' }));
+      messageApi.error?.(t('messages.downloadFailed', { defaultValue: 'Failed to download' }));
     }
   }, [getImageBlob, relativePath, t, messageApi]);
 

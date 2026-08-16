@@ -10,7 +10,12 @@ import { removeImageGenerationEnvKeys, resolveImageGenerationMcpEnv } from '@/co
 import { mcpService } from '@/common/adapter/ipcBridge';
 import { type IMcpServer, BUILTIN_IMAGE_GEN_ID, BUILTIN_IMAGE_GEN_NAME } from '@/common/config/storage';
 import { isImageGenSupported } from '@/common/utils/imageModelAllowlist';
-import type { SpeechToTextConfig, SpeechToTextProvider } from '@/common/types/provider/speech';
+import type {
+  DeepgramSpeechToTextConfig,
+  OpenAISpeechToTextConfig,
+  SpeechToTextConfig,
+  SpeechToTextProvider,
+} from '@/common/types/provider/speech';
 import { getAgents } from '@/renderer/hooks/agent/useAgents';
 import { Divider, Form, Tooltip, Message, Button, Dropdown, Menu, Modal, Switch, Input } from '@arco-design/web-react';
 import { Help, Down, Plus, Refresh } from '@icon-park/react';
@@ -69,13 +74,12 @@ const normalizeSpeechToTextConfig = (config?: SpeechToTextConfig): SpeechToTextC
   openai: {
     ...DEFAULT_SPEECH_TO_TEXT_CONFIG.openai,
     ...config?.openai,
-  },
+  } as OpenAISpeechToTextConfig,
   deepgram: {
     ...DEFAULT_SPEECH_TO_TEXT_CONFIG.deepgram,
     ...config?.deepgram,
-  },
+  } as DeepgramSpeechToTextConfig,
 });
-
 const SpeechToTextSettingsSection: React.FC<{
   config: SpeechToTextConfig;
   onChange: (updater: (current: SpeechToTextConfig) => SpeechToTextConfig) => void;
@@ -110,7 +114,7 @@ const SpeechToTextSettingsSection: React.FC<{
         openai: {
           ...current.openai,
           [field]: value,
-        },
+        } as OpenAISpeechToTextConfig,
       }));
     },
     [onChange]
@@ -123,7 +127,7 @@ const SpeechToTextSettingsSection: React.FC<{
         deepgram: {
           ...current.deepgram,
           [field]: value,
-        },
+        } as DeepgramSpeechToTextConfig,
       }));
     },
     [onChange]
@@ -281,10 +285,10 @@ const ModalMcpManagementSection: React.FC<{
       const result = await login(server);
 
       if (result.success) {
-        message.success(`${server.name}: ${t('settings.mcpOAuthLoginSuccess') || 'Login successful'}`);
+        message.success?.(`${server.name}: ${t('settings.mcpOAuthLoginSuccess') || 'Login successful'}`);
         void handleTestMcpConnection(server);
       } else {
-        message.error(`${server.name}: ${result.error || t('settings.mcpOAuthLoginFailed') || 'Login failed'}`);
+        message.error?.(`${server.name}: ${result.error || t('settings.mcpOAuthLoginFailed') || 'Login failed'}`);
       }
     },
     [login, message, t, handleTestMcpConnection]
@@ -345,7 +349,7 @@ const ModalMcpManagementSection: React.FC<{
         const agents = await getAgents();
         setDetectedAgents(
           agents.map((agent) => ({
-            backend: agent.backend,
+            backend: agent.backend ?? '',
             name: agent.name,
           }))
         );
@@ -745,7 +749,7 @@ const ToolsModalContent: React.FC = () => {
         // Sync env vars to the built-in MCP server
         void syncMcpServerEnv(newImageGenerationModel).catch((error) => {
           console.error('Failed to sync image generation MCP env:', error);
-          mcpMessage.error(error instanceof Error ? error.message : t('settings.mcpSyncError'));
+          mcpMessage.error?.(error instanceof Error ? error.message : t('settings.mcpSyncError'));
         });
         return newImageGenerationModel;
       });
@@ -762,7 +766,7 @@ const ToolsModalContent: React.FC = () => {
       try {
         if (checked) {
           if (!imageGenerationModel?.id || !imageGenerationModel.use_model) {
-            mcpMessage.error(t('settings.mcpSyncError'));
+            mcpMessage.error?.(t('settings.mcpSyncError'));
             return;
           }
           await syncMcpServerEnv(imageGenerationModel);
@@ -771,7 +775,7 @@ const ToolsModalContent: React.FC = () => {
         await reloadMcpServers();
 
         if (updatedServer.enabled !== checked) {
-          mcpMessage.error(checked ? t('settings.mcpSyncError') : t('settings.mcpRemoveError'));
+          mcpMessage.error?.(checked ? t('settings.mcpSyncError') : t('settings.mcpRemoveError'));
           return;
         }
 
