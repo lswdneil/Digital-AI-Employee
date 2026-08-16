@@ -1,25 +1,49 @@
-/* MessageStatsLine — D+B 统计行 */
+/* MessageStatsLine — D+B 统计行。
+   列对齐由外层包装承担（与消息行一致的 max-w-780px mx-auto px-8px），
+   本组件只负责内部排版与语义色。
+   字号/行高对齐系统 12px 次要文本。
+   数据项语义色：counts=中性、durations=warning、input=info、output/throughput=success、cost=brand。 */
 .stats {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
-  font-size: 11px;
+  font-size: 12px;
+  line-height: 20px;
   color: var(--text-2);
-  margin: 6px 0 2px;
-  padding-left: 42px;
+  margin: 4px 0 2px;
+  width: 100%;
   flex-wrap: wrap;
 }
-.stats b {
+/* 数据项分组语义色 */
+.groupCounts {
+  color: var(--text-2);
+}
+.groupDurations {
+  color: var(--warning);
+}
+.groupTokens {
+  color: var(--text-2);
+}
+.input {
   color: var(--info);
+  font-weight: 600;
+}
+.output {
+  color: var(--success);
+  font-weight: 600;
+}
+.throughput {
+  color: var(--success);
+}
+.groupCost {
+  color: var(--brand);
+}
+.cost {
   font-weight: 600;
 }
 .sep {
   color: var(--text-3);
   margin: 0 2px;
-}
-.throughput {
-  color: var(--text-3);
 }
 .label {
   margin-left: auto;

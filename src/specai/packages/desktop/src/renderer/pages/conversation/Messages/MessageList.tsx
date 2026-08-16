@@ -556,13 +556,17 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
                 );
               })}
               {showStatsLine && lastTokenUsage && (
-                <MessageStatsLine
-                  totalTokens={lastTokenUsage.total_tokens ?? 0}
-                  inputTokens={lastTokenUsage.input_tokens}
-                  outputTokens={lastTokenUsage.output_tokens}
-                  cost={lastTokenUsage.cost}
-                  runtimeStats={lastRuntimeStats}
-                />
+                // Same centered column as message rows (max-w-780px mx-auto px-8px) so the
+                // stats line scales with the window in lockstep with the conversation content.
+                <div className='min-w-0 px-8px m-t-10px max-w-full md:max-w-780px mx-auto'>
+                  <MessageStatsLine
+                    totalTokens={lastTokenUsage.total_tokens ?? 0}
+                    inputTokens={lastTokenUsage.input_tokens}
+                    outputTokens={lastTokenUsage.output_tokens}
+                    cost={lastTokenUsage.cost}
+                    runtimeStats={lastRuntimeStats}
+                  />
+                </div>
               )}
               <div className='h-20px' />
             </div>

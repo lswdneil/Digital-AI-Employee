@@ -2,6 +2,7 @@
  * MessageStatsLine — 本回合 token/耗时统计行（D+B）。
  * 数据来自 conversation.extra.last_token_usage（后端 finish 事件携带的真实 usage）
  * + last_runtime_stats（后端从 Pi 生命周期事件折算的 turns/steps/llm/tool 耗时）。
+ * 数据项按 D+B 语义色着色：轮次/步数=中性、耗时=warning、输入=info、输出/吞吐=success、成本=brand。
  */
 import React from 'react';
 import styles from './MessageStatsLine.module.css';
@@ -55,7 +56,7 @@ const MessageStatsLine: React.FC<{
 
   if (runtimeStats && (runtimeStats.steps > 0 || runtimeStats.turns > 0)) {
     groups.push(
-      <span key='counts'>
+      <span key='counts' className={styles.groupCounts}>
         {runtimeStats.turns} 轮 · {runtimeStats.steps} 步
       </span>
     );
@@ -64,14 +65,18 @@ const MessageStatsLine: React.FC<{
     if (runtimeStats.toolMs > 0) durations.push(`工具 ${formatDuration(runtimeStats.toolMs)}`);
     if (durations.length > 0) {
       groups.push(
-        <span key='durations'>{durations.join(' · ')}</span>
+        <span key='durations' className={styles.groupDurations}>
+          {durations.join(' · ')}
+        </span>
       );
     }
   }
 
   groups.push(
-    <span key='tokens'>
-      输入 <b>{formatTokens(inputTokens ?? 0)}</b> · 输出 <b>{formatTokens(outputTokens ?? 0)}</b>
+    <span key='tokens' className={styles.groupTokens}>
+      输入 <b className={styles.input}>{formatTokens(inputTokens ?? 0)}</b>
+      {' · '}
+      输出 <b className={styles.output}>{formatTokens(outputTokens ?? 0)}</b>
       {runtimeStats && runtimeStats.outputTokens > 0 && runtimeStats.llmMs > 0 ? (
         <span className={styles.throughput}>
           {' · '}
@@ -84,8 +89,8 @@ const MessageStatsLine: React.FC<{
 
   if (costText) {
     groups.push(
-      <span key='cost'>
-        成本 <b>{costText}</b>
+      <span key='cost' className={styles.groupCost}>
+        成本 <b className={styles.cost}>{costText}</b>
       </span>
     );
   }

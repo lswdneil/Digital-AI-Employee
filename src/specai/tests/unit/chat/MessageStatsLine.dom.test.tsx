@@ -68,4 +68,30 @@ describe('MessageStatsLine', () => {
     );
     expect(screen.queryByText(/成本/)).toBeNull();
   });
+
+  it('applies D+B semantic color classes per data group', () => {
+    render(
+      <MessageStatsLine
+        totalTokens={10500}
+        inputTokens={10000}
+        outputTokens={500}
+        cost={0.00006}
+        runtimeStats={{ turns: 2, steps: 3, llmMs: 125000, toolMs: 40000, outputTokens: 500 }}
+      />
+    );
+    const stats = screen.getByText(/tokens · 本回合/).parentElement!;
+    const hasClass = (text: RegExp, cls: string): boolean => {
+      // CSS Modules hashes class names in tests (e.g. _output_1ybif_1),
+      // and group classes mix case (groupCost), so match case-insensitively.
+      return Array.from(stats.querySelectorAll('span, b')).some(
+        (n) => n.textContent && text.test(n.textContent) && String(n.className).toLowerCase().includes(cls.toLowerCase())
+      );
+    };
+    // durations group → warning; input b → info; output b → success; cost b → brand
+    expect(hasClass(/模型 2m5s/, 'groupDurations')).toBe(true);
+    expect(hasClass(/^10K$/, 'input')).toBe(true);
+    expect(hasClass(/^500$/, 'output')).toBe(true);
+    expect(hasClass(/¥0\.00006/, 'cost')).toBe(true);
+    expect(hasClass(/tokens · 本回合/, 'label')).toBe(true);
+  });
 });
