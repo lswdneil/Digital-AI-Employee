@@ -32,13 +32,17 @@ import {
   HttpError,
   authFetch,
   fetchCurrentUser,
+  fetchAuthStatus,
+  setupFirstUser,
 } from '@/common/auth';
 
 interface AuthContextValue {
   ready: boolean;
   user: AuthUser | null;
   status: AuthStatus;
+  needsSetup: boolean;
   login: (params: LoginParams) => Promise<LoginResult>;
+  setup: (username: string, password: string) => Promise<LoginResult>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
   clearAuthCache: () => void;
@@ -47,11 +51,10 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-const isDesktopRuntime = typeof window !== 'undefined' && Boolean(window.electronAPI);
-
 export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [status, setStatus] = useState<AuthStatus>('checking');
+  const [needsSetup, setNeedsSetup] = useState(false);
   const [ready, setReady] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const accessTokenRef = useRef<string | null>(getStoredAccessToken());
@@ -61,13 +64,6 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
   }, []);
 
   const refresh = useCallback(async () => {
-    if (isDesktopRuntime) {
-      setStatus('authenticated');
-      setUser(null);
-      setReady(true);
-      return;
-    }
-
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -78,10 +74,14 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
       setUser(currentUser);
       accessTokenRef.current = getStoredAccessToken();
       setStatus('authenticated');
+      setNeedsSetup(false);
     } else {
       setUser(null);
       accessTokenRef.current = null;
       setStatus('unauthenticated');
+      // Check whether the backend still needs first-run admin setup.
+      const authStatus = await fetchAuthStatus();
+      setNeedsSetup(authStatus.needsSetup);
     }
     setReady(true);
   }, []);
@@ -95,12 +95,7 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
 
   const login = useCallback(async ({ username, password }: LoginParams): Promise<LoginResult> => {
     try {
-      if (isDesktopRuntime) {
-        setReady(true);
-        return { success: true };
-      }
-
-      // JWT login: POST credentials, receive tokens
+      // JWT login: POST credentials, receive tokens (desktop + WebUI)
       const data = await authFetch<{
         accessToken: string;
         refreshToken: string;
@@ -169,14 +164,55 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
     }
   }, []);
 
-  const logout = useCallback(async () => {
-    if (isDesktopRuntime) {
-      setUser(null);
+  const setup = useCallback(async (username: string, password: string): Promise<LoginResult> => {
+    try {
+      const { tokens, user } = await setupFirstUser(username, password);
+      accessTokenRef.current = tokens.accessToken;
+      setUser(user);
       setStatus('authenticated');
+      setNeedsSetup(false);
       setReady(true);
-      return;
-    }
 
+      // Re-enable WebSocket reconnection after successful setup (WebUI mode only)
+      if (typeof window !== 'undefined' && (window as unknown as Record<string, unknown>).__websocketReconnect) {
+        ((window as unknown as Record<string, unknown>).__websocketReconnect as () => void)();
+      }
+
+      return {
+        success: true,
+        tokens,
+        user,
+      };
+    } catch (error) {
+      console.error('Setup request failed:', error);
+
+      if (error instanceof HttpError) {
+        let code: LoginErrorCode = 'unknown';
+        if (error.status === 401) {
+          code = 'invalidCredentials';
+        } else if (error.status === 429) {
+          code = 'tooManyAttempts';
+        } else if (error.status === 409) {
+          code = 'unknown';
+        } else if (error.status >= 500) {
+          code = 'serverError';
+        }
+        return {
+          success: false,
+          message: error.message,
+          code,
+        };
+      }
+
+      return {
+        success: false,
+        message: 'Network error. Please try again.',
+        code: 'networkError',
+      };
+    }
+  }, []);
+
+  const logout = useCallback(async () => {
     const currentToken = accessTokenRef.current ?? getStoredAccessToken();
 
     try {
@@ -201,13 +237,15 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
       ready,
       user,
       status,
+      needsSetup,
       login,
+      setup,
       logout,
       refresh,
       clearAuthCache,
       getAccessToken,
     }),
-    [getAccessToken, login, logout, ready, refresh, status, user]
+    [getAccessToken, login, logout, ready, refresh, setup, status, user, needsSetup]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

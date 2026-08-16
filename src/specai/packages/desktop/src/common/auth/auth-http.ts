@@ -15,7 +15,7 @@
  */
 
 import type { AuthUser, JwtTokens } from './auth-types';
-import { AUTH_REFRESH_ENDPOINT, AUTH_USER_ENDPOINT } from './auth-constants';
+import { AUTH_REFRESH_ENDPOINT, AUTH_USER_ENDPOINT, AUTH_SETUP_ENDPOINT, AUTH_STATUS_ENDPOINT } from './auth-constants';
 import {
   storeTokens,
   clearStoredTokens,
@@ -39,7 +39,20 @@ export function setAuthBaseUrl(url: string): void {
 
 /** Current base URL — empty string means same-origin. */
 function getBaseUrl(): string {
-  return _baseUrl;
+  // Explicit override wins (WebUI or test setups).
+  if (_baseUrl) {
+    return _baseUrl;
+  }
+  // Electron desktop renderer: the preload bridge exposes the backend port
+  // as `window.__backendPort`; auth requests must hit that origin instead of
+  // the renderer's own origin (vite dev server / packaged file://).
+  const bp = (typeof window !== 'undefined' && (window as { __backendPort?: number }).__backendPort) || 0;
+  if (bp > 0) {
+    return `http://127.0.0.1:${bp}`;
+  }
+  // WebUI browser mode (no preload): same-origin; the web host reverse-proxies
+  // /api/* to the backend.
+  return '';
 }
 
 // ── HTTP error ────────────────────────────────────────────────────────
@@ -200,4 +213,55 @@ export async function fetchCurrentUser(signal?: AbortSignal): Promise<AuthUser |
 
     return null;
   }
+}
+
+// ── First-run setup (create admin) ─────────────────────────────────────
+
+/**
+ * Check whether the backend still needs first-run setup (no users yet).
+ * Public endpoint — no token required.
+ */
+export async function fetchAuthStatus(): Promise<{ needsSetup: boolean; userCount: number }> {
+  try {
+    const data = await authFetch<{ user_count?: number; needs_setup?: boolean }>(AUTH_STATUS_ENDPOINT, {
+      method: 'GET',
+    });
+    return {
+      needsSetup: Boolean(data.needs_setup ?? (data.user_count ?? 0) === 0),
+      userCount: data.user_count ?? 0,
+    };
+  } catch {
+    // Backend unreachable — assume not needing setup so the app can still
+    // surface a login screen (server error will show on submit).
+    return { needsSetup: false, userCount: 0 };
+  }
+}
+
+/**
+ * Create the first admin user (only valid when no users exist).
+ * Returns tokens + user on success, mirroring the login payload.
+ */
+export async function setupFirstUser(username: string, password: string): Promise<{
+  tokens: JwtTokens;
+  user: AuthUser;
+}> {
+  const data = await authFetch<{
+    accessToken: string;
+    refreshToken: string;
+    tokenType: string;
+    expiresIn: number;
+    user: AuthUser;
+  }>(AUTH_SETUP_ENDPOINT, {
+    method: 'POST',
+    body: JSON.stringify({ username, password }),
+  });
+
+  const tokens: JwtTokens = {
+    accessToken: data.accessToken,
+    refreshToken: data.refreshToken,
+    tokenType: data.tokenType,
+    expiresIn: data.expiresIn,
+  };
+  storeTokens(tokens);
+  return { tokens, user: data.user };
 }

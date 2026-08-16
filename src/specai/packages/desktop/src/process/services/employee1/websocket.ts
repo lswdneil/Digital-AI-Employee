@@ -49,11 +49,9 @@ export function setupWebSocketServer(deps: WsServerDeps): WebSocketServer {
       }
     }
   };
-  // Desktop mode (running inside Electron): WebSocket auth is waived, matching
-  // requireAuth() for HTTP. Outside Electron (WebUI / standalone / remote), a
-  // valid JWT is mandatory — an unauthenticated connection is closed outright.
-  // The waive check is a function so tests can flip process.versions.electron.
-  const isElectronRuntime = typeof process.versions?.electron === 'string';
+  // Authentication is mandatory in ALL modes (desktop + WebUI): the desktop
+  // renderer logs in via JWT and attaches the token as a query parameter,
+  // matching the WebUI flow. Unauthenticated connections are closed outright.
 
   wss.on('connection', (ws, req) => {
     // Extract JWT token from URL query parameter (sent by browser.ts)
@@ -70,10 +68,10 @@ export function setupWebSocketServer(deps: WsServerDeps): WebSocketServer {
     (wsExt).authenticated = wsAuthenticated;
     (wsExt).authChecked = !!queryToken;
 
-    // Security: outside Electron, reject connections without a valid JWT.
+    // Security: reject connections without a valid JWT in every runtime.
     // Previously an empty token was accepted and the prompt handler never
     // checked authentication, letting any local page drive the agent.
-    if (!isElectronRuntime && !wsAuthenticated) {
+    if (!wsAuthenticated) {
       console.log('[Employee1Server] WebSocket rejected: missing or invalid token');
       try {
         ws.send(JSON.stringify({ name: 'auth-expired', data: { reason: queryToken ? 'Invalid or expired token' : 'Missing token' } }));
@@ -113,7 +111,7 @@ export function setupWebSocketServer(deps: WsServerDeps): WebSocketServer {
         // Security: enforce authentication at message level too. A connection
         // that was valid at open time may have its token revoked mid-session,
         // and a client may skip the open-time handshake entirely.
-        const wsAuthorized = isElectronRuntime || (wsExt).authenticated === true;
+        const wsAuthorized = (wsExt).authenticated === true;
         if (msg.type === 'prompt' || msg.type === 'team') {
           if (!wsAuthorized) {
             console.warn('[Employee1Server] WebSocket rejected unauthenticated message type:', msg.type);

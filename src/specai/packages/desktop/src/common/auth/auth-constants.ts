@@ -12,6 +12,8 @@ export const AUTH_USER_ENDPOINT = '/api/auth/user';
 export const AUTH_LOGIN_ENDPOINT = '/api/auth/login';
 export const AUTH_LOGOUT_ENDPOINT = '/api/auth/logout';
 export const AUTH_REFRESH_ENDPOINT = '/api/auth/refresh';
+export const AUTH_SETUP_ENDPOINT = '/api/auth/setup';
+export const AUTH_STATUS_ENDPOINT = '/api/auth/status';
 
 // ── JWT ───────────────────────────────────────────────────────────────
 

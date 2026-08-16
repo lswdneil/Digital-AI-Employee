@@ -116,16 +116,12 @@ export async function startEmployee1Server(
   }
 
   function requireAuth(req: http.IncomingMessage, res: http.ServerResponse): { id: string; username: string } | null {
-    // Try JWT auth first
+    // JWT auth is mandatory in ALL modes (desktop + WebUI) — the desktop
+    // renderer now performs a real login and attaches the access token.
+    // No-token requests (except public /api/auth/* endpoints) get 401 and
+    // the frontend routes to /login.
     const user = getUserFromRequest(req);
     if (user) return user;
-
-    // Desktop mode (running inside Electron): no token needed.
-    // Check if Electron runtime is available.
-    const isElectron = typeof process.versions?.electron === 'string';
-    if (isElectron) {
-      return { id: 'desktop-user', username: 'user' };
-    }
 
     res.writeHead(401, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ success: false, error: 'Unauthorized' }));

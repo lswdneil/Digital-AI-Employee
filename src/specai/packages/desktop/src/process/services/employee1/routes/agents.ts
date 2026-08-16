@@ -39,14 +39,14 @@ registerHandler((ctx: RouteCtx, req, res, pathname, url): boolean => {
         }];
         // Detect locally installed CLI agents by probing PATH
         const cliAgents = [
-          { id: 'claude', name: 'Claude', backend: 'claude', agent_type: 'acp', cmd: 'claude', args: [], desc: 'Anthropic Claude Code CLI' },
-          { id: 'codex', name: 'Codex CLI', backend: 'codex', agent_type: 'acp', cmd: 'codex', args: [], desc: 'OpenAI Codex CLI' },
-          { id: 'openclaw', name: 'OpenClaw', backend: 'openclaw-gateway', agent_type: 'openclaw-gateway', cmd: 'openclaw', args: [], desc: 'OpenClaw Gateway' },
-          { id: 'nanobot', name: 'Nanobot', backend: 'nanobot', agent_type: 'nanobot', cmd: 'nanobot', args: [], desc: 'Nanobot' },
-          { id: 'hermes', name: 'Hermes', backend: 'hermes', agent_type: 'acp', cmd: 'hermes', args: [], desc: 'Hermes Agent CLI' },
-          { id: 'opencode', name: 'OpenCode', backend: 'opencode', agent_type: 'acp', cmd: 'opencode', args: [], desc: 'OpenCode CLI' },
-          { id: 'deepseek', name: 'DeepSeek', backend: 'deepseek', agent_type: 'acp', cmd: 'deepseek', args: [], desc: 'DeepSeek TUI' },
-          { id: 'oh-my-pi', name: 'Oh My Pi', backend: 'oh-my-pi', agent_type: 'acp', cmd: 'omp', args: [], desc: 'Oh My Pi CLI' },
+          { id: 'claude', name: 'Claude', backend: 'claude', agent_type: 'acp', cmd: 'claude', args: [] as string[], desc: 'Anthropic Claude Code CLI' },
+          { id: 'codex', name: 'Codex CLI', backend: 'codex', agent_type: 'acp', cmd: 'codex', args: [] as string[], desc: 'OpenAI Codex CLI' },
+          { id: 'openclaw', name: 'OpenClaw', backend: 'openclaw-gateway', agent_type: 'openclaw-gateway', cmd: 'openclaw', args: [] as string[], desc: 'OpenClaw Gateway' },
+          { id: 'nanobot', name: 'Nanobot', backend: 'nanobot', agent_type: 'nanobot', cmd: 'nanobot', args: [] as string[], desc: 'Nanobot' },
+          { id: 'hermes', name: 'Hermes', backend: 'hermes', agent_type: 'acp', cmd: 'hermes', args: [] as string[], desc: 'Hermes Agent CLI' },
+          { id: 'opencode', name: 'OpenCode', backend: 'opencode', agent_type: 'acp', cmd: 'opencode', args: [] as string[], desc: 'OpenCode CLI' },
+          { id: 'deepseek', name: 'DeepSeek', backend: 'deepseek', agent_type: 'acp', cmd: 'deepseek', args: [] as string[], desc: 'DeepSeek TUI' },
+          { id: 'oh-my-pi', name: 'Oh My Pi', backend: 'oh-my-pi', agent_type: 'acp', cmd: 'omp', args: [] as string[], desc: 'Oh My Pi CLI' },
           { id: 'pi', name: 'Pi', backend: 'pi', agent_type: 'acp', cmd: 'pi', args: [], desc: 'Pi Coding Agent' },
         ];
         for (const cli of cliAgents) {

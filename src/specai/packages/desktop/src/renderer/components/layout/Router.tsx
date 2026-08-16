@@ -19,6 +19,7 @@ function AgentManagePlaceholder(){return React.createElement("div",{style:{paddi
 const PhoneSettings = React.lazy(() => import('@renderer/pages/settings/PhoneSettings'))
 const ExtensionSettingsPage = React.lazy(() => import('@renderer/pages/settings/ExtensionSettingsPage'));
 const LoginPage = React.lazy(() => import('@renderer/pages/login'));
+const SetupPage = React.lazy(() => import('@renderer/pages/setup/SetupPage'));
 const ComponentsShowcase = React.lazy(() => import('@renderer/pages/TestShowcase'));
 const ScheduledTasksPage = React.lazy(() => import('@renderer/pages/cron/ScheduledTasksPage'));
 const TaskDetailPage = React.lazy(() => import('@renderer/pages/cron/ScheduledTasksPage/TaskDetailPage'));
@@ -33,21 +34,21 @@ const withRouteFallback = (Component: React.LazyExoticComponent<React.ComponentT
 );
 
 const ProtectedLayout: React.FC<{ layout: React.ReactElement }> = ({ layout }) => {
-  const { status } = useAuth();
+  const { status, needsSetup } = useAuth();
 
   if (status === 'checking') {
     return <AppLoader />;
   }
 
   if (status !== 'authenticated') {
-    return <Navigate to='/login' replace />;
+    return <Navigate to={needsSetup ? '/setup' : '/login'} replace />;
   }
 
   return React.cloneElement(layout);
 };
 
 const PanelRoute: React.FC<{ layout: React.ReactElement }> = ({ layout }) => {
-  const { status } = useAuth();
+  const { status, needsSetup } = useAuth();
 
   return (
     <HashRouter>
@@ -55,6 +56,18 @@ const PanelRoute: React.FC<{ layout: React.ReactElement }> = ({ layout }) => {
         <Route
           path='/login'
           element={status === 'authenticated' ? <Navigate to='/guid' replace /> : withRouteFallback(LoginPage)}
+        />
+        <Route
+          path='/setup'
+          element={
+            status === 'authenticated' ? (
+              <Navigate to='/guid' replace />
+            ) : needsSetup ? (
+              withRouteFallback(SetupPage)
+            ) : (
+              <Navigate to='/login' replace />
+            )
+          }
         />
         <Route element={<ProtectedLayout layout={layout} />}>
           <Route index element={<Navigate to='/guid' replace />} />
@@ -89,7 +102,10 @@ const PanelRoute: React.FC<{ layout: React.ReactElement }> = ({ layout }) => {
           <Route path='/multi-agent/orchestrate' element={withRouteFallback(MultiAgentPage)} />
           <Route path='/multi-agent/agents' element={React.createElement(AgentManagePlaceholder)} />
         </Route>
-        <Route path='*' element={<Navigate to={status === 'authenticated' ? '/guid' : '/login'} replace />} />
+        <Route
+          path='*'
+          element={<Navigate to={status === 'authenticated' ? '/guid' : needsSetup ? '/setup' : '/login'} replace />}
+        />
       </Routes>
     </HashRouter>
   );

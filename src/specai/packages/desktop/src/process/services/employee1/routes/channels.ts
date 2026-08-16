@@ -221,7 +221,16 @@ function buildSessions(plugin: ChannelPlugin): IChannelSession[] {
   if (plugin instanceof LarkChannel || plugin instanceof WeComChannel) {
     users = plugin.getAuthorizedUsers();
   }
-  return users.map((u) => ({
+  return users.map((u): {
+    id: string;
+    user_id: string;
+    agent_type: string;
+    conversation_id: string | undefined;
+    workspace: string | undefined;
+    chatId: string;
+    created_at: number;
+    lastActivity: number;
+  } => ({
     id: u.session_id || ('sess-' + plugin.id + '-' + u.platformUserId),
     user_id: u.id,
     agent_type: 'employee1',

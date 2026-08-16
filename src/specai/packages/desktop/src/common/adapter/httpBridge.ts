@@ -6,6 +6,8 @@
  * so existing renderer code works without changes.
  */
 
+import { getStoredAccessToken } from '@/common/auth/auth-storage';
+
 // ---------------------------------------------------------------------------
 // Base URL
 // ---------------------------------------------------------------------------
@@ -70,11 +72,21 @@ export function getBaseUrl(): string {
 }
 
 function getWsUrl(): string {
+  // Attach the JWT access token as a query parameter — the backend's
+  // WebSocket server rejects connections without a valid token in every
+  // runtime (desktop + WebUI).
+  let token = '';
+  try {
+    token = getStoredAccessToken() ?? '';
+  } catch {
+    token = '';
+  }
+  const wsTokenParam = token ? `?token=${encodeURIComponent(token)}` : '';
   if (isWebUiBrowserMode()) {
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    return `${proto}//${window.location.host}/ws`;
+    return `${proto}//${window.location.host}/ws${wsTokenParam}`;
   }
-  return `ws://127.0.0.1:${getBackendPort()}/ws`;
+  return `ws://127.0.0.1:${getBackendPort()}/ws${wsTokenParam}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -181,6 +193,22 @@ export async function waitForBackend(timeoutMs = 15_000, intervalMs = 500): Prom
 }
 
 /**
+ * Read the JWT access token for outbound bridge requests.
+ *
+ * Runs in the renderer (localStorage) or the main process (no localStorage —
+ * returns null so main-process calls stay unauthenticated; they use internal
+ * services directly instead of HTTP).
+ */
+function getAccessTokenForBridge(): string | null {
+  // Reuse the shared auth-storage helper (guards localStorage availability).
+  try {
+    return getStoredAccessToken();
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Per-request overrides for `httpRequest`.
  *
  * `silentStatuses` lets known-soft failures (e.g. `GET /:id/model` returning
@@ -221,6 +249,17 @@ export async function httpRequest<T>(
 
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
+  }
+
+  // Attach the JWT access token when available. Public auth endpoints
+  // (login/refresh/setup/status) must stay callable without a token; for
+  // everything else the token gates access (desktop + WebUI both require it).
+  const PUBLIC_PATHS = ['/api/auth/login', '/api/auth/refresh', '/api/auth/setup', '/api/auth/status', '/api/health'];
+  if (!PUBLIC_PATHS.some((p) => path.startsWith(p))) {
+    const token = getAccessTokenForBridge();
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
   }
 
   console.debug(

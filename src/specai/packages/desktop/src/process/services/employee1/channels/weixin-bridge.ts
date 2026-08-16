@@ -141,7 +141,7 @@ async function checkBridgeHealth(port: number): Promise<boolean> {
       signal: AbortSignal.timeout(3000),
     });
     if (!res.ok) return false;
-    const data = await res.json().catch(() => null) as Record<string, unknown> | null;
+    const data = await res.json().catch((): null => null) as Record<string, unknown> | null;
     return data?.ok === true || data?.status === 'live';
   } catch { return false; }
 }

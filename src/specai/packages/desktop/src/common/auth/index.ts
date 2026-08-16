@@ -31,6 +31,8 @@ export {
   AUTH_LOGIN_ENDPOINT,
   AUTH_LOGOUT_ENDPOINT,
   AUTH_REFRESH_ENDPOINT,
+  AUTH_SETUP_ENDPOINT,
+  AUTH_STATUS_ENDPOINT,
   ACCESS_TOKEN_KEY,
   REFRESH_TOKEN_KEY,
 } from './auth-constants';
@@ -53,4 +55,6 @@ export {
   authFetch,
   attemptTokenRefresh,
   fetchCurrentUser,
+  fetchAuthStatus,
+  setupFirstUser,
 } from './auth-http';

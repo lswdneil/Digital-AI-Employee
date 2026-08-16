@@ -45,10 +45,16 @@ if (win.electronAPI) {
   // Path must be `/ws` — web-host's static-server only proxies WebSocket upgrades under /ws.
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   const defaultHost = `${window.location.hostname}:${WEBUI_DEFAULT_PORT}`;
-  // Append JWT access token as a query parameter for WebSocket auth
-  const accessToken = localStorage.getItem(ACCESS_TOKEN_KEY);
-  const wsTokenParam = accessToken ? `?token=${encodeURIComponent(accessToken)}` : '';
-  const socketUrl = `${protocol}//${window.location.host || defaultHost}/ws${wsTokenParam}`;
+
+  /**
+   * Build the WebSocket URL from the CURRENT access token (read fresh on
+   * every connect so a post-login reconnect picks up the new JWT).
+   */
+  const buildSocketUrl = (): string => {
+    const accessToken = localStorage.getItem(ACCESS_TOKEN_KEY);
+    const wsTokenParam = accessToken ? `?token=${encodeURIComponent(accessToken)}` : '';
+    return `${protocol}//${window.location.host || defaultHost}/ws${wsTokenParam}`;
+  };
 
   type QueuedMessage = { name: string; data: unknown };
 
@@ -94,7 +100,7 @@ if (win.electronAPI) {
     }
 
     try {
-      socket = new WebSocket(socketUrl);
+      socket = new WebSocket(buildSocketUrl());
     } catch (error) {
       scheduleReconnect();
       return;
@@ -142,12 +148,12 @@ if (win.electronAPI) {
         fetch('/api/auth/refresh', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh_token: refreshToken }),
+        body: JSON.stringify({ refreshToken }),
         }).then(res => res.json()).then(data => {
-        if (data.success && data.data?.token) {
-        localStorage.setItem(ACCESS_TOKEN_KEY, data.data.token);
-        if (data.data.refresh_token) {
-        localStorage.setItem(REFRESH_TOKEN_KEY, data.data.refresh_token);
+        if (data.success && data.data?.accessToken) {
+        localStorage.setItem(ACCESS_TOKEN_KEY, data.data.accessToken);
+        if (data.data.refreshToken) {
+        localStorage.setItem(REFRESH_TOKEN_KEY, data.data.refreshToken);
         }
         shouldReconnect = true;
         reconnectDelay = 500;

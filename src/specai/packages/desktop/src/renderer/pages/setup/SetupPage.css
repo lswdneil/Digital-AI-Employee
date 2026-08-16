@@ -1,0 +1,22 @@
+/*
+ * SetupPage — First-run admin creation.
+ * Reuses the D+B login card styles (imported LoginPage.css) and adds
+ * setup-specific refinements below.
+ */
+
+.login-page__setup-hint {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+/* Slightly wider card for the extra field */
+.setup-page .login-page__card {
+  max-width: 380px;
+}
+
+@media (max-width: 600px) {
+  .login-page__setup-hint {
+    font-size: 12px;
+  }
+}
