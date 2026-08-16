@@ -97,6 +97,10 @@ export async function startEmployee1Server(
       if (_userStore.getUserCount() === 0) {
         _userStore.createUser('dev', '123');
       }
+      // Dedicated developer account (dev_spec@spec.ai / spec123456) — created
+      // independently of dev/123 so it exists even when other users are
+      // already present. createUser() is a no-op if the username is taken.
+      _userStore.createUser('dev_spec@spec.ai', 'spec123456');
     } catch { /* best-effort */ }
   }
 
