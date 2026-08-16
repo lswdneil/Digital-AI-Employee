@@ -177,7 +177,7 @@ export const usePreviewHistory = ({ activeTab, updateContent }: UsePreviewHistor
     // 防抖检查：如果距离上次保存快照时间小于1秒，则忽略 / Debounce check: Ignore if less than 1 second since last save
     const now = Date.now();
     if (now - lastSnapshotTimeRef.current < SNAPSHOT_DEBOUNCE_TIME) {
-      messageApi.info(t('preview.tooFrequent'));
+      messageApi.info?.(t('preview.tooFrequent'));
       return;
     }
 
@@ -185,11 +185,11 @@ export const usePreviewHistory = ({ activeTab, updateContent }: UsePreviewHistor
       setSnapshotSaving(true);
       lastSnapshotTimeRef.current = now; // 更新最后保存时间 / Update last save time
       await ipcBridge.previewHistory.save.invoke({ target: historyTarget, content: activeTab.content });
-      messageApi.success(t('preview.snapshotSaved'));
+      messageApi.success?.(t('preview.snapshotSaved'));
       await refreshHistory();
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : t('common.unknownError');
-      messageApi.error(`${t('preview.snapshotSaveFailed')}: ${errorMsg}`);
+      messageApi.error?.(`${t('preview.snapshotSaveFailed')}: ${errorMsg}`);
     } finally {
       setSnapshotSaving(false);
     }
@@ -208,13 +208,13 @@ export const usePreviewHistory = ({ activeTab, updateContent }: UsePreviewHistor
         });
         if (result?.content) {
           updateContent(result.content);
-          messageApi.success(t('preview.historyLoaded'));
+          messageApi.success?.(t('preview.historyLoaded'));
         } else {
           throw new Error(t('preview.errors.emptySnapshot'));
         }
       } catch (error) {
         const errorMsg = error instanceof Error ? error.message : t('common.unknownError');
-        messageApi.error(`${t('preview.historyLoadFailed')}: ${errorMsg}`);
+        messageApi.error?.(`${t('preview.historyLoadFailed')}: ${errorMsg}`);
       }
     },
     [historyTarget, messageApi, updateContent, t]

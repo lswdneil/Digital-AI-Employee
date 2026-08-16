@@ -57,7 +57,7 @@ export const useMcpOperations = (
           const truncatedErrors = truncateErrorMessage(failedNames, 200);
           const partialFailedKey = operation === 'sync' ? 'mcpSyncPartialFailed' : 'mcpRemovePartialFailed';
           await globalMessageQueue.add(() => {
-            message.warning({
+            message.warning?.({
               content: t(`settings.${partialFailedKey}`, { errors: truncatedErrors }),
               duration: 6000,
             });
@@ -65,7 +65,7 @@ export const useMcpOperations = (
         } else {
           if (successMessage) {
             await globalMessageQueue.add(() => {
-              message.success(successMessage);
+              message.success?.(successMessage);
             });
           }
           // 不再显示"开始操作"消息，因为已经在操作开始时显示了
@@ -77,7 +77,7 @@ export const useMcpOperations = (
         const failedKey = operation === 'sync' ? 'mcpSyncFailed' : 'mcpRemoveFailed';
         const errorMsg = truncateErrorMessage(t('settings.unknownError'));
         await globalMessageQueue.add(() => {
-          message.error({ content: t(`settings.${failedKey}`, { error: errorMsg }), duration: 6000 });
+          message.error?.({ content: t(`settings.${failedKey}`, { error: errorMsg }), duration: 6000 });
         });
       }
     },
@@ -88,7 +88,7 @@ export const useMcpOperations = (
   const removeMcpFromAgents = useCallback(
     async (server_name: string, successMessage?: string, _transport_type?: string) => {
       await globalMessageQueue.add(() => {
-        message.info(t('settings.mcpRemoveStarted'));
+        message.info?.(t('settings.mcpRemoveStarted'));
       });
 
       const removeResponse = await mcpService.removeMcpFromAgents.invoke({
@@ -103,7 +103,7 @@ export const useMcpOperations = (
   const syncMcpToAgents = useCallback(
     async (server: IMcpServer, skipRecheck = false) => {
       await globalMessageQueue.add(() => {
-        message.info(t('settings.mcpSyncStarted'));
+        message.info?.(t('settings.mcpSyncStarted'));
       });
 
       const syncResponse = await mcpService.syncMcpToAgents.invoke({

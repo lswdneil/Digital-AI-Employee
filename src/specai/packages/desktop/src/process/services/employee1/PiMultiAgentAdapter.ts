@@ -17,6 +17,9 @@ import { DeepPlanner, DeepEvaluator, AgentCluster, type DeepPlan, type SubTask }
 import { SubAgentSession } from './orchestration/sub-agent-session';
 import { MessageBus } from './orchestration/message-bus';
 import type { StrategyResult } from './orchestration/team-strategy';
+import { getModel } from '@earendil-works/pi-ai';
+import * as os from 'os';
+import * as path from 'path';
 
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || '';
 const DEEPSEEK_BASE_URL = 'https://api.deepseek.com';
@@ -47,7 +50,7 @@ export class PiMultiAgentOrchestrator {
   constructor() {
     this.planner = new DeepPlanner(DEEPSEEK_API_KEY, DEEPSEEK_BASE_URL);
     this.evaluator = new DeepEvaluator(DEEPSEEK_API_KEY, DEEPSEEK_BASE_URL);
-    this.messageBus = new MessageBus({ dir: '', inMemory: true });
+    this.messageBus = new MessageBus(path.join(os.tmpdir(), 'employee1-multi-agent'));
   }
 
   /**
@@ -71,10 +74,10 @@ export class PiMultiAgentOrchestrator {
         name: spec.name,
         messageBus: this.messageBus,
         sessionOptions: {
-          model: { provider: 'deepseek', model: 'deepseek-chat' },
+          model: getModel('deepseek', 'deepseek-v4-flash'),
           cwd: process.cwd(),
-          tools: spec.tools,
         },
+        tools: spec.tools,
       });
       try {
         await session.execute(spec.task, { to: 'orchestrator' });
@@ -87,15 +90,15 @@ export class PiMultiAgentOrchestrator {
     }
 
     // 3. 质量评估
-    const evalResult = await this.evaluator.evaluate(plan, results.map(r => r.summary));
     const finalOutput = results.map(r => `[${r.agentName}]\n${r.summary}`).join('\n\n');
+    const evalResult = await this.evaluator.evaluate(finalOutput, goal);
 
     return {
       success: evalResult.passed,
       plan,
       results,
       finalOutput,
-      evaluationScore: evalResult.score,
+      evaluationScore: evalResult.overallScore,
     };
   }
 
@@ -125,6 +128,6 @@ export class PiMultiAgentOrchestrator {
    * 释放资源
    */
   async dispose(): Promise<void> {
-    await this.messageBus.dispose();
+    // MessageBus has no dispose in the local implementation; nothing to release.
   }
 }

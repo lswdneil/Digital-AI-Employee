@@ -260,18 +260,18 @@ const EditModeModal = ModalHOC<{ data?: IProvider; onChange(data: IProvider): vo
                   if (isBedrock) {
                     const values = form.getFields();
                     if (!values.bedrockAuthMethod || !values.bedrockRegion) {
-                      message.error(t('settings.bedrock.fillRequiredFields'));
+                      message.error?.(t('settings.bedrock.fillRequiredFields'));
                       return;
                     }
                     if (
                       values.bedrockAuthMethod === 'accessKey' &&
                       (!values.bedrockAccessKeyId || !values.bedrockSecretAccessKey)
                     ) {
-                      message.error(t('settings.bedrock.fillRequiredFields'));
+                      message.error?.(t('settings.bedrock.fillRequiredFields'));
                       return;
                     }
                     if (values.bedrockAuthMethod === 'profile' && !values.bedrockProfile) {
-                      message.error(t('settings.bedrock.fillRequiredFields'));
+                      message.error?.(t('settings.bedrock.fillRequiredFields'));
                       return;
                     }
                     // Build bedrock_config and fetch models manually
@@ -298,13 +298,13 @@ const EditModeModal = ModalHOC<{ data?: IProvider; onChange(data: IProvider): vo
                           if (typeof v === 'string') {
                             return { label: v, value: v };
                           } else {
-                            return { label: v.name, value: v.id };
+                            return { label: v.name ?? v.id, value: v.id };
                           }
                         }) || [];
                       // Update the model list state manually
                       void modelListState.mutate({ models }, false);
                     } catch (error: any) {
-                      message.error(error.message || 'Failed to fetch models');
+                      message.error?.(error.message || 'Failed to fetch models');
                     }
                     return;
                   }
