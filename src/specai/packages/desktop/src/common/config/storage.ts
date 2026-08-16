@@ -218,6 +218,15 @@ export interface TokenUsageData {
   cost?: { input?: number; output?: number; cacheRead?: number; cacheWrite?: number } | number;
 }
 
+// 会话运行时统计（dsh sessionStats 风格的轻量版）
+export interface RuntimeStatsData {
+  turns: number;
+  steps: number;
+  llmMs: number;
+  toolMs: number;
+  outputTokens: number;
+}
+
 export type TChatConversation =
   | Omit<
       IChatConversation<
@@ -247,6 +256,8 @@ export type TChatConversation =
           acp_session_updated_at?: number;
           /** Last context usage from usage_update */
           last_token_usage?: TokenUsageData;
+          /** Last runtime statistics (turns/steps/llm+tool time/output tokens) */
+          last_runtime_stats?: RuntimeStatsData;
           /** Context window capacity from usage_update */
           last_context_limit?: number;
           /** Persisted session mode for resume support / 持久化的会话模式，用于恢复 */

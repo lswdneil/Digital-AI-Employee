@@ -263,6 +263,19 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
         }
       | undefined
   )?.last_token_usage;
+  const lastRuntimeStats = (
+    activeConversation?.extra as
+      | {
+          last_runtime_stats?: {
+            turns: number;
+            steps: number;
+            llmMs: number;
+            toolMs: number;
+            outputTokens: number;
+          }
+        }
+      | undefined
+  )?.last_runtime_stats;
   const showStatsLine =
     !!lastTokenUsage && typeof lastTokenUsage.total_tokens === 'number' && lastTokenUsage.total_tokens > 0;
   useAutoPreviewOfficeFiles(conversationContext);
@@ -548,6 +561,7 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
                   inputTokens={lastTokenUsage.input_tokens}
                   outputTokens={lastTokenUsage.output_tokens}
                   cost={lastTokenUsage.cost}
+                  runtimeStats={lastRuntimeStats}
                 />
               )}
               <div className='h-20px' />

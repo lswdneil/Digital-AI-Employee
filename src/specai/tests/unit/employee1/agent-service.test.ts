@@ -190,4 +190,53 @@ describe('Employee1AgentService', () => {
     h.session.getFollowUpMessages.mockReturnValue(['later']);
     expect(service.getFollowUpMessages()).toEqual(['later']);
   });
+
+  // ── Runtime statistics (turns/steps/times/tokens) ────────────────────
+
+  it('resetStats() zeroes the accumulator', async () => {
+    await service.initialize({});
+    h.session.isStreaming = true;
+    await service.steerMessage('x');
+    service.resetStats();
+    expect(service.getStatsSnapshot()).toEqual({ turns: 0, steps: 0, llmMs: 0, toolMs: 0, outputTokens: 0 });
+  });
+
+  it('getStatsSnapshot() reflects folded lifecycle events', async () => {
+    await service.initialize({});
+    // Turn 0 + turn 1 → 2 turns, 2 steps
+    service['foldStatsEvent']({ type: 'turn_start', turnIndex: 0 });
+    service['foldStatsEvent']({ type: 'turn_end' });
+    service['foldStatsEvent']({ type: 'turn_start', turnIndex: 1 });
+    service['foldStatsEvent']({ type: 'turn_end' });
+    // One tool execution
+    service['foldStatsEvent']({ type: 'tool_execution_start', toolCallId: 't1' });
+    service['foldStatsEvent']({ type: 'tool_execution_end', toolCallId: 't1' });
+    // One message_end with usage.output
+    service['foldStatsEvent']({
+      type: 'message_end',
+      message: { usage: { input: 10, output: 5 } },
+    });
+    const snapshot = service.getStatsSnapshot();
+    expect(snapshot.turns).toBe(2);
+    expect(snapshot.steps).toBe(2);
+    expect(snapshot.outputTokens).toBe(5);
+    // llmMs/toolMs are time-based — assert they are >= 0 and finite
+    expect(snapshot.llmMs).toBeGreaterThanOrEqual(0);
+    expect(snapshot.toolMs).toBeGreaterThanOrEqual(0);
+  });
+
+  it('stats fold ignores non-numeric usage', async () => {
+    await service.initialize({});
+    service['foldStatsEvent']({
+      type: 'message_end',
+      message: { usage: { input: 'bad', output: undefined } },
+    });
+    expect(service.getStatsSnapshot().outputTokens).toBe(0);
+  });
+
+  it('stats fold drops tool entries with no start', async () => {
+    await service.initialize({});
+    service['foldStatsEvent']({ type: 'tool_execution_end', toolCallId: 'ghost' });
+    expect(service.getStatsSnapshot().toolMs).toBe(0);
+  });
 });

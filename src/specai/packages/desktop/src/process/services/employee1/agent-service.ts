@@ -134,6 +134,7 @@ export class Employee1AgentService {
     this.totalTokens = 0;
     this.errorCount = 0;
     this.lastError = null;
+    this.resetStats();
 
     this.sessionDir = options.sessionDir ?? this.getDefaultSessionDir();
 
@@ -962,6 +963,107 @@ Complete this task and provide your result below.
    */
   private _currentConversationId: string | null = null;
 
+  /**
+   * Runtime turn/tool/token statistics for the current session, folded from
+   * Pi SDK lifecycle events (turn_start/end, tool_execution_start/end,
+   * message_end usage). Mirrors the sessionStats projection of
+   * deepseek-harness-desktop, but computed live on the event stream instead
+   * of replayed from a durable log.
+   */
+  private stats: {
+    turns: number;
+    steps: number;
+    llmMs: number;
+    toolMs: number;
+    outputTokens: number;
+    lastTurnIndex: number | null;
+    turnStartTs: number | null;
+    toolStartTs: Map<string, number>;
+  } = {
+    turns: 0,
+    steps: 0,
+    llmMs: 0,
+    toolMs: 0,
+    outputTokens: 0,
+    lastTurnIndex: null,
+    turnStartTs: null,
+    toolStartTs: new Map(),
+  };
+
+  /** Reset the runtime statistics accumulator (called on initialize). */
+  resetStats(): void {
+    this.stats = {
+      turns: 0,
+      steps: 0,
+      llmMs: 0,
+      toolMs: 0,
+      outputTokens: 0,
+      lastTurnIndex: null,
+      turnStartTs: null,
+      toolStartTs: new Map(),
+    };
+  }
+
+  /** Snapshot of the current runtime statistics (for the finish payload). */
+  getStatsSnapshot(): {
+    turns: number;
+    steps: number;
+    llmMs: number;
+    toolMs: number;
+    outputTokens: number;
+  } {
+    return {
+      turns: this.stats.turns,
+      steps: this.stats.steps,
+      llmMs: this.stats.llmMs,
+      toolMs: this.stats.toolMs,
+      outputTokens: this.stats.outputTokens,
+    };
+  }
+
+  /** Fold one Pi SDK lifecycle event into the runtime statistics. */
+  private foldStatsEvent(event: Record<string, unknown>): void {
+    const evtType = event.type as string;
+    const now = Date.now();
+    if (evtType === 'turn_start') {
+      const turnIndex = event.turnIndex as number | undefined;
+      this.stats.steps += 1;
+      this.stats.turnStartTs = now;
+      if (turnIndex !== undefined && this.stats.lastTurnIndex !== turnIndex) {
+        this.stats.turns += 1;
+        this.stats.lastTurnIndex = turnIndex;
+      }
+    } else if (evtType === 'turn_end') {
+      if (this.stats.turnStartTs !== null) {
+        this.stats.llmMs += Math.max(0, now - this.stats.turnStartTs);
+        this.stats.turnStartTs = null;
+      }
+    } else if (evtType === 'tool_execution_start') {
+      const toolCallId = event.toolCallId as string | undefined;
+      if (toolCallId !== undefined) {
+        this.stats.toolStartTs.set(toolCallId, now);
+      }
+    } else if (evtType === 'tool_execution_end') {
+      const toolCallId = event.toolCallId as string | undefined;
+      if (toolCallId !== undefined) {
+        const started = this.stats.toolStartTs.get(toolCallId);
+        if (started !== undefined) {
+          this.stats.toolMs += Math.max(0, now - started);
+          this.stats.toolStartTs.delete(toolCallId);
+        }
+      }
+    } else if (evtType === 'message_end') {
+      const msg = event.message as Record<string, unknown> | undefined;
+      const usage = msg?.usage as Record<string, unknown> | undefined;
+      if (usage && typeof usage === 'object') {
+        const output = usage.output as number | undefined;
+        if (typeof output === 'number' && Number.isFinite(output) && output >= 0) {
+          this.stats.outputTokens += output;
+        }
+      }
+    }
+  }
+
   /** Set the conversation ID for the next prompt. */
   setConversationId(id: string | null): void {
     this._currentConversationId = id;
@@ -999,6 +1101,9 @@ Complete this task and provide your result below.
         const evt = event as Record<string, unknown>;
         const evtType = evt.type as string;
 
+        // Fold lifecycle events into runtime statistics (turns/steps/times/tokens).
+        this.foldStatsEvent(evt);
+
         let frontendType = evtType;
         let data: unknown = evt;
 
@@ -1024,26 +1129,33 @@ Complete this task and provide your result below.
           frontendType = 'finish';
           // Extract final assistant text from message.content array
           const msg = evt.message as Record<string, unknown> | undefined;
+          let finalText = '';
           if (msg?.content) {
             const content = Array.isArray(msg.content) ? msg.content as Array<Record<string, unknown>> : [];
             const texts = content.filter((c) => c?.type === 'text');
-            data = texts.map((t) => t.text as string).join('');
+            finalText = texts.map((t) => t.text as string).join('');
           }
           // 携带真实 token usage（对齐 aionrs 的 finish 行为，供 renderer 存 last_token_usage）
           // Pi 运行时 usage 形状为 camelCase: { input, output, cacheRead, cacheWrite, totalTokens, cost }
           // 归一化为 renderer 期望的 snake_case（input_tokens/output_tokens/total_tokens）+ cost
           const usage = msg?.usage as Record<string, unknown> | undefined;
+          const payload: Record<string, unknown> = {};
           if (usage && typeof usage === 'object') {
             const u = usage as { input?: number; output?: number; totalTokens?: number; cost?: unknown };
             const inputTokens = u.input ?? 0;
             const outputTokens = u.output ?? 0;
-            data = {
-              input_tokens: inputTokens,
-              output_tokens: outputTokens,
-              total_tokens: u.totalTokens ?? inputTokens + outputTokens,
-              ...(u.cost !== undefined ? { cost: u.cost } : {}),
-            };
+            payload.input_tokens = inputTokens;
+            payload.output_tokens = outputTokens;
+            payload.total_tokens = u.totalTokens ?? inputTokens + outputTokens;
+            if (u.cost !== undefined) payload.cost = u.cost;
           }
+          // Attach the runtime session statistics (turns/steps/llm+tool wall
+          // time/output tokens) so the renderer can render a dsh-style stats
+          // line without replaying the event log.
+          payload.runtime_stats = this.getStatsSnapshot();
+          // Keep the pure-text shape when no usage/stats enrich the message;
+          // otherwise deliver the object (both shapes are handled downstream).
+          data = Object.keys(payload).length > 0 ? (finalText ? { ...payload, text: finalText } : payload) : finalText;
         } else if (evtType === 'error') {
           frontendType = 'error';
           data = { error: (evt.error as string) || String(evt) || 'Unknown error' };

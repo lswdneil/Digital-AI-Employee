@@ -20,6 +20,13 @@ type TokenUsage = {
   output_tokens?: number;
   total_tokens?: number;
   cost?: unknown;
+  runtime_stats?: {
+    turns: number;
+    steps: number;
+    llmMs: number;
+    toolMs: number;
+    outputTokens: number;
+  };
 };
 
 export const useAionrsMessage = (
@@ -237,10 +244,14 @@ export const useAionrsMessage = (
                 ...(usageData.cost !== undefined ? { cost: usageData.cost as TokenUsageData['cost'] } : {}),
               };
               setTokenUsage(newTokenUsage);
+              const extraUpdates: Record<string, unknown> = { last_token_usage: newTokenUsage };
+              if (usageData.runtime_stats) {
+                extraUpdates.last_runtime_stats = usageData.runtime_stats;
+              }
               void ipcBridge.conversation.update.invoke({
                 id: conversation_id,
                 updates: {
-                  extra: { last_token_usage: newTokenUsage } as TChatConversation['extra'],
+                  extra: extraUpdates as TChatConversation['extra'],
                 },
                 merge_extra: true,
               });

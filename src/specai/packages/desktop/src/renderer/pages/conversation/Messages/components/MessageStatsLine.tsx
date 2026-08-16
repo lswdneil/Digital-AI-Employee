@@ -1,11 +1,28 @@
 /**
- * MessageStatsLine — 本回合 token 统计行（D+B）。
- * 数据来自 conversation.extra.last_token_usage（后端 finish 事件携带的真实 usage）。
+ * MessageStatsLine — 本回合 token/耗时统计行（D+B）。
+ * 数据来自 conversation.extra.last_token_usage（后端 finish 事件携带的真实 usage）
+ * + last_runtime_stats（后端从 Pi 生命周期事件折算的 turns/steps/llm/tool 耗时）。
  */
 import React from 'react';
 import styles from './MessageStatsLine.module.css';
 
-const formatTokens = (n: number): string => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+const formatTokens = (n: number): string => {
+  if (n < 1_000) return String(n);
+  if (n < 1_000_000) {
+    const v = n / 1_000;
+    return `${v >= 100 ? Math.round(v) : Math.round(v * 10) / 10}K`;
+  }
+  const v = n / 1_000_000;
+  return `${v >= 100 ? Math.round(v) : Math.round(v * 10) / 10}M`;
+};
+
+const formatDuration = (ms: number): string => {
+  const s = ms / 1_000;
+  if (s < 60) return `${Math.round(s * 10) / 10}s`;
+  const whole = Math.round(s);
+  return `${Math.floor(whole / 60)}m${whole % 60}s`;
+};
+
 const formatCost = (c: unknown): string => {
   if (typeof c === 'number') return `¥${c.toFixed(5)}`;
   if (c && typeof c === 'object') {
@@ -16,33 +33,71 @@ const formatCost = (c: unknown): string => {
   return '';
 };
 
+export interface RuntimeStats {
+  turns: number;
+  steps: number;
+  llmMs: number;
+  toolMs: number;
+  outputTokens: number;
+}
+
 const MessageStatsLine: React.FC<{
   totalTokens: number;
   inputTokens?: number;
   outputTokens?: number;
   cost?: unknown;
-}> = ({ totalTokens, inputTokens, outputTokens, cost }) => {
+  runtimeStats?: RuntimeStats;
+}> = ({ totalTokens, inputTokens, outputTokens, cost, runtimeStats }) => {
   const costText = formatCost(cost);
+
+  // dsh 风格分组：`N 轮 · M 步 | 输入 X · 输出 Y | 耗时 ...`（组内 · 分隔，组间 | 分隔）
+  const groups: React.ReactNode[] = [];
+
+  if (runtimeStats && (runtimeStats.steps > 0 || runtimeStats.turns > 0)) {
+    groups.push(
+      <span key='counts'>
+        {runtimeStats.turns} 轮 · {runtimeStats.steps} 步
+      </span>
+    );
+    const durations: string[] = [];
+    if (runtimeStats.llmMs > 0) durations.push(`模型 ${formatDuration(runtimeStats.llmMs)}`);
+    if (runtimeStats.toolMs > 0) durations.push(`工具 ${formatDuration(runtimeStats.toolMs)}`);
+    if (durations.length > 0) {
+      groups.push(
+        <span key='durations'>{durations.join(' · ')}</span>
+      );
+    }
+  }
+
+  groups.push(
+    <span key='tokens'>
+      输入 <b>{formatTokens(inputTokens ?? 0)}</b> · 输出 <b>{formatTokens(outputTokens ?? 0)}</b>
+      {runtimeStats && runtimeStats.outputTokens > 0 && runtimeStats.llmMs > 0 ? (
+        <span className={styles.throughput}>
+          {' · '}
+          {formatTokens(Math.round((runtimeStats.outputTokens / (runtimeStats.llmMs / 1000)) * 10) / 10)}
+          tok/s
+        </span>
+      ) : null}
+    </span>
+  );
+
+  if (costText) {
+    groups.push(
+      <span key='cost'>
+        成本 <b>{costText}</b>
+      </span>
+    );
+  }
+
   return (
     <div className={styles.stats}>
-      <span>
-        合计 <b>{formatTokens(totalTokens)}</b>
-      </span>
-      {typeof inputTokens === 'number' && inputTokens > 0 && (
-        <span>
-          输入 <b>{formatTokens(inputTokens)}</b>
-        </span>
-      )}
-      {typeof outputTokens === 'number' && outputTokens > 0 && (
-        <span>
-          输出 <b>{formatTokens(outputTokens)}</b>
-        </span>
-      )}
-      {costText && (
-        <span>
-          成本 <b>{costText}</b>
-        </span>
-      )}
+      {groups.map((group, i) => (
+        <React.Fragment key={i}>
+          {i > 0 && <span className={styles.sep} aria-hidden>|</span>}
+          {group}
+        </React.Fragment>
+      ))}
       <span className={styles.label}>tokens · 本回合</span>
     </div>
   );
