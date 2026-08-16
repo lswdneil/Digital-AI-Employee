@@ -25,7 +25,7 @@ if (win.electronAPI) {
   // Electron 环境 - 使用 IPC 通信
   bridge.adapter({
     emit(name, data) {
-      return win.electronAPI.emit(name, data);
+      return win.electronAPI?.emit(name, data);
     },
     on(emitter) {
       win.electronAPI?.on((event) => {

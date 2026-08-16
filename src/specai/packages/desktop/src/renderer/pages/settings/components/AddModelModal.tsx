@@ -17,7 +17,7 @@ const AddModelModal = ModalHOC<{ data?: IProvider; onSubmit: (model: IProvider) 
     const [model, setModel] = useState('');
     const [modelProtocol, setModelProtocol] = useState<string>('openai');
     const isNewApi = isNewApiPlatform(data?.platform ?? '');
-    const { data: modelList, isLoading } = useModeModeList(data?.platform, data?.base_url, data?.api_key);
+    const { data: modelList, isLoading } = useModeModeList(data?.platform ?? '', data?.base_url, data?.api_key);
     const existingModels = data?.models || [];
     const optionsList = useMemo(() => {
       // 处理新的数据格式，可能包含 fix_base_url
@@ -33,7 +33,7 @@ const AddModelModal = ModalHOC<{ data?: IProvider; onSubmit: (model: IProvider) 
 
     const handleConfirm = useCallback(() => {
       if (!model) return;
-      const updatedData: IProvider = { ...data, models: [...existingModels, model] };
+      const updatedData: IProvider = { ...(data as IProvider), models: [...existingModels, model] };
 
       // new-api 平台：添加模型协议配置 / new-api platform: add model protocol config
       if (isNewApi) {

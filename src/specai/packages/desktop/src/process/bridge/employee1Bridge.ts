@@ -103,10 +103,8 @@ export function initEmployee1Bridge(): void {
   });
 
   e1.orchestrate.provider(async (body) => {
-    const { getBackendPort } = await import('@/common/adapter/httpBridge');
-    const port = getBackendPort();
-    if (!port) throw new Error('Backend not ready');
-    const res = await fetch(`http://127.0.0.1:${port}/api/employee1/orchestrate`, {
+    const { getBaseUrl } = await import('@/common/adapter/httpBridge');
+    const res = await fetch(`${getBaseUrl()}/api/employee1/orchestrate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body,

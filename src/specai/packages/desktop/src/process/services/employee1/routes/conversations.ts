@@ -297,7 +297,7 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
                         }
                       }
                       // 附上真实 token usage（Pi AssistantMessage.usage），供逐条消息统计
-                      const usage = (m as { usage?: Record<string, unknown> }).usage;
+                      const usage = (m as unknown as { usage?: Record<string, unknown> }).usage;
                       conv.messages.push({
                         id: generateId(),
                         role: 'assistant',

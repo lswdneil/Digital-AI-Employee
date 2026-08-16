@@ -408,12 +408,12 @@ export const useSpeechInput = ({ locale, onTranscript }: UseSpeechInputOptions) 
         recorder.ondataavailable = null;
         recorder.onerror = null;
         recorder.onstop = null;
-      }
-      if (recorder?.state !== 'inactive') {
-        try {
-          recorder.stop();
-        } catch {
-          // Ignore teardown failures from partially started recording sessions.
+        if (recorder.state !== 'inactive') {
+          try {
+            recorder.stop();
+          } catch {
+            // Ignore teardown failures from partially started recording sessions.
+          }
         }
       }
       cleanupRecorder();

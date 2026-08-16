@@ -41,15 +41,15 @@ const PDFPreview: React.FC<PDFPreviewProps> = ({ file_path, content, hideToolbar
 
   const handleOpenInSystem = useCallback(async () => {
     if (!file_path) {
-      messageApi.error(t('preview.errors.openWithoutPath'));
+      messageApi.error?.(t('preview.errors.openWithoutPath'));
       return;
     }
 
     try {
       await ipcBridge.shell.openFile.invoke(file_path);
-      messageApi.success(t('preview.openInSystemSuccess'));
+      messageApi.success?.(t('preview.openInSystemSuccess'));
     } catch (err) {
-      messageApi.error(t('preview.openInSystemFailed'));
+      messageApi.error?.(t('preview.openInSystemFailed'));
     }
   }, [file_path, messageApi, t]);
 

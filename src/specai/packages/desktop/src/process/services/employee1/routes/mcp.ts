@@ -59,7 +59,7 @@ registerHandler((ctx: RouteCtx, req, res, pathname, url): boolean => {
         for (const srv of discovered) {
           if (![...mcpServers.values()].some((s: any) => s.name === srv.name)) {
             const id = generateId();
-            mcpServers.set(id, { id, name: srv.name, command: srv.command, args: srv.args, env: srv.env, enabled: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
+            mcpServers.set(id, { id, name: srv.name, transport: { type: 'stdio', command: srv.command, args: srv.args, env: srv.env }, enabled: true, created_at: Date.now(), updated_at: Date.now() });
             added++;
           }
         }
@@ -122,7 +122,7 @@ registerHandler((ctx: RouteCtx, req, res, pathname, url): boolean => {
         const user = requireAuth(req, res);
         if (!user) return true;
         const pwd = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10);
-        _webuiPassword = pwd;
+        (globalThis as { __webuiPassword?: string }).__webuiPassword = pwd;
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ success: true, data: { new_password: pwd }, new_password: pwd }));
         return true;

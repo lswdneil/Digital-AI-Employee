@@ -2,6 +2,7 @@ import { collectBody } from '../utils';
 import type http from 'http';
 import type { RouteCtx } from './registry';
 import { registerHandler } from './registry';
+import type { IAssistant } from './types';
 
 registerHandler((ctx: RouteCtx, req, res, pathname, url): boolean => {
   const { assistants, requireAuth, generateId, saveAssistants } = ctx;
@@ -179,7 +180,7 @@ registerHandler((ctx: RouteCtx, req, res, pathname, url): boolean => {
         const user = requireAuth(req, res);
         if (!user) return true;
         const pwd = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10);
-        _webuiPassword = pwd;
+        (globalThis as { __webuiPassword?: string }).__webuiPassword = pwd;
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ success: true, data: { new_password: pwd }, new_password: pwd }));
         return true;

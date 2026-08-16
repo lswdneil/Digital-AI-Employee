@@ -296,7 +296,7 @@ const AionModal: React.FC<AionModalProps> = ({
             </Button>
             <Button
               type='primary'
-              onClick={props.onOk}
+              onClick={props.onOk as (() => void) | undefined}
               loading={props.confirmLoading}
               className='px-20px min-w-80px'
               style={{ borderRadius: 8 }}
@@ -377,7 +377,7 @@ const AionModal: React.FC<AionModalProps> = ({
       title={null}
       closable={false}
       footer={null}
-      onCancel={onCancel}
+      onCancel={onCancel as (() => void) | undefined}
       className={`specai-modal ${className}`}
       style={finalStyle}
       getPopupContainer={() => document.body}

@@ -131,8 +131,8 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
       setReady(true);
 
       // Re-enable WebSocket reconnection after successful login (WebUI mode only)
-      if (typeof window !== 'undefined' && (window as Record<string, unknown>).__websocketReconnect) {
-        ((window as Record<string, unknown>).__websocketReconnect as () => void)();
+      if (typeof window !== 'undefined' && (window as unknown as Record<string, unknown>).__websocketReconnect) {
+        ((window as unknown as Record<string, unknown>).__websocketReconnect as () => void)();
       }
 
       return {

@@ -5,6 +5,7 @@
  */
 
 import ReactMarkdown from 'react-markdown';
+import type { Components } from 'react-markdown';
 
 import rehypeKatex from 'rehype-katex';
 import rehypeRaw from 'rehype-raw';
@@ -72,8 +73,9 @@ const MarkdownView: React.FC<MarkdownViewProps> = React.memo(
     // Without this, every streaming update creates new function references → React
     // unmounts/remounts all custom components → hooks & DOM state are lost.
     const components = useMemo(
-      () => ({
-        span: ({ node: _node, className: cn, children: ch, ...rest }: Record<string, unknown>) => (
+      () =>
+        ({
+          span: ({ node: _node, className: cn, children: ch, ...rest }: Record<string, unknown>) => (
           <span {...(rest as React.HTMLAttributes<HTMLSpanElement>)} className={cn as string}>
             {ch as React.ReactNode}
           </span>
@@ -125,7 +127,7 @@ const MarkdownView: React.FC<MarkdownViewProps> = React.memo(
           }
           return <img {...imgProps} />;
         },
-      }),
+        }) as Components,
       [codeStyle, hiddenCodeCopyButton, handleLinkClick]
     );
 

@@ -9,7 +9,7 @@
 import { SessionManager, type SessionInfo } from '@earendil-works/pi-coding-agent';
 import { collectBody, generateId } from '../utils';
 import type http from 'http';
-import type { RouteCtx } from './registry';
+import type { RouteCtx, ConversationStub } from './registry';
 import { registerHandler } from './registry';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -137,7 +137,7 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
         messages: [],
         extra: { workspace: '', resumed_session_id: sessionId },
       };
-      conversations.set(convId, conv);
+      ctx.conversations.set(convId, conv as unknown as ConversationStub);
       ctx.latestConversationId = convId;
       ctx.saveConversations();
       json(res, 200, {

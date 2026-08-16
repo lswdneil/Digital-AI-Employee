@@ -14,7 +14,7 @@ type F2D<T> = T | ((data: T) => T);
 export const createContext = <T extends any>(value: T): [() => T, FN<{ value: T }>, () => (value: F2D<T>) => void] => {
   const Context = React.createContext<{
     value: T;
-    setValue: (value: T) => void;
+    setValue: (value: F2D<T>) => void;
   }>({
     value,
     setValue() {
@@ -39,7 +39,13 @@ export const createContext = <T extends any>(value: T): [() => T, FN<{ value: T 
       setValue(props.value);
       isFirst.current = false;
     }, [props.value]);
-    return <Context.Provider value={{ value, setValue }}>{props.children}</Context.Provider>;
+
+    // setValue supports both direct values and updater functions (like setState)
+    const setValueFn = (next: F2D<T>) => {
+      setValue((prev: T) => (typeof next === 'function' ? (next as (data: T) => T)(prev) : next));
+    };
+
+    return <Context.Provider value={{ value, setValue: setValueFn }}>{props.children}</Context.Provider>;
   };
 
   return [useContext, ContextComponent, useUpdateContext];

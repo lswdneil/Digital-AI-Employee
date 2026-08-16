@@ -2,6 +2,7 @@ import { collectBody } from '../utils';
 import type http from 'http';
 import type { RouteCtx } from './registry';
 import { registerHandler } from './registry';
+import type { ICustomAgent } from './types';
 import { probeCliOnPath } from './services';
 
 registerHandler((ctx: RouteCtx, req, res, pathname, url): boolean => {

@@ -8,7 +8,7 @@
 
 import { ipcBridge } from '@/common';
 import { Button, Empty, Input, Message, Modal, Spin, Tooltip, Typography } from '@arco-design/web-react';
-import { DeleteOne, EditOne, PlayOne, Text, Clock } from '@icon-park/react';
+import { DeleteOne, EditOne, PlayOne, Text, AlarmClock } from '@icon-park/react';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -176,7 +176,7 @@ const SessionsManager: React.FC = () => {
                         </Typography.Text>
                       )}
                       <div className='flex items-center gap-6px text-11px text-t-tertiary mt-2px'>
-                        <Clock theme='outline' size={12} />
+                        <AlarmClock theme='outline' size={12} />
                         <span>{formatDate(session.modified)}</span>
                         {session.messageCount !== undefined && (
                           <span>{session.messageCount} msgs</span>

@@ -189,7 +189,7 @@ export async function executeImageGeneration(
     let imageUris: string[] = [];
     if (params.image_uris) {
       if (typeof params.image_uris === 'string') {
-        const parsed = safeJsonParse<string[]>(params.image_uris, null);
+        const parsed = safeJsonParse<string[] | null>(params.image_uris, null);
         imageUris = Array.isArray(parsed) ? parsed : [params.image_uris];
       } else if (Array.isArray(params.image_uris)) {
         imageUris = params.image_uris;
@@ -242,10 +242,10 @@ export async function executeImageGeneration(
       rotatingOptions: { maxRetries: 3, retryDelay: 1000 },
     });
 
-    const completion: UnifiedChatCompletionResponse = await rotatingClient.createChatCompletion(
+    const completion: UnifiedChatCompletionResponse = (await rotatingClient.createChatCompletion(
       { model: provider.use_model, messages: messages as any },
       { signal, timeout: API_TIMEOUT_MS }
-    );
+    )) as unknown as UnifiedChatCompletionResponse;
 
     const choice = completion.choices[0];
     if (!choice) {

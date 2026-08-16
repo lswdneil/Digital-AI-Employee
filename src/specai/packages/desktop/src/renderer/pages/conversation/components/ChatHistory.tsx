@@ -26,7 +26,7 @@ const useTimeline = () => {
   return createTimelineGrouper(t);
 };
 
-const useScrollIntoView = (id: string) => {
+const useScrollIntoView = (id: string | undefined) => {
   useEffect(() => {
     if (!id) return;
     const el = document.getElementById('c-' + id);
@@ -122,7 +122,9 @@ const ChatHistory: React.FC<{ onSessionClick?: () => void; collapsed?: boolean }
     };
     refresh();
     emitter.on('chat.history.refresh', refresh);
-    return () => emitter.off('chat.history.refresh', refresh);
+    return () => {
+      emitter.off('chat.history.refresh', refresh);
+    };
   }, [isConversation]);
 
   const handleRemoveConversation = (id: string) => {

@@ -1667,7 +1667,7 @@ export const channel = {
     { provider: string; isLark?: boolean }
   >('/api/channel/qr/start'),
   qrPoll: httpPost<
-    { done?: boolean; kind?: string; appId?: string; appSecret?: string; domain?: string; error?: string },
+    { done?: boolean; kind?: string; appId?: string; appSecret?: string; domain?: string; accountId?: string; error?: string },
     { provider: string; deviceCode: string; isLark?: boolean }
   >('/api/channel/qr/poll'),
 

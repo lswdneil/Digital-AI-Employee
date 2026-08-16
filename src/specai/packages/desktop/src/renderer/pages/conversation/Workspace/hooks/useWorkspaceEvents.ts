@@ -7,6 +7,7 @@
 import { ipcBridge } from '@/common';
 import type { IDirOrFile } from '@/common/adapter/ipcBridge';
 import { emitter, useAddEventListener } from '@/renderer/utils/emitter';
+import type { FileOrFolderItem } from '@/renderer/utils/file/fileTypes';
 import { useCallback, useEffect, useRef } from 'react';
 import type { ContextMenuState } from '../types';
 
@@ -169,23 +170,17 @@ export function useWorkspaceEvents(options: UseWorkspaceEventsOptions) {
    */
   useAddEventListener(
     `${eventPrefix}.selected.file`,
-    (
-      items: Array<{
-        path: string;
-        name: string;
-        isFile: boolean;
-        relativePath?: string;
-      }>
-    ) => {
-      // Extract relative paths from items, filter out files (only keep folders in tree selection)
-      // 从 items 中提取相对路径，过滤掉文件（树选中状态只保留文件夹）
-      const newKeys = items.filter((item) => !item.isFile && item.relativePath).map((item) => item.relativePath!);
+    (items: Array<string | FileOrFolderItem>) => {
+      // 字符串条目没有元数据，跳过（仅文件夹参与树选中状态）
+      // String entries carry no metadata — only objects participate in tree selection
+      const objects = items.filter((item): item is FileOrFolderItem => typeof item !== 'string');
+      const newKeys = objects.filter((item) => !item.isFile && item.relativePath).map((item) => item.relativePath!);
       setSelected(newKeys);
       selectedKeysRef.current = newKeys;
 
       // Update selectedNodeRef based on items
       // 根据 items 更新 selectedNodeRef
-      const folders = items.filter((item) => !item.isFile);
+      const folders = objects.filter((item) => !item.isFile);
       if (folders.length > 0) {
         const lastFolder = folders[folders.length - 1];
         selectedNodeRef.current = lastFolder.relativePath

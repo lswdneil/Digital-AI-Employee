@@ -131,7 +131,7 @@ const ChannelsPage: React.FC = () => {
             }
             if (count > 0 && !monitorRunning) setMonitorRunning(true);
           }
-          setDiagStatuss('消息数: ' + count + ' | ' + new Date().toLocaleTimeString());
+          setDiagStatus('消息数: ' + count + ' | ' + new Date().toLocaleTimeString());
         }
       }
         // Mark initialization complete (for navigation-back reconnection)
@@ -205,7 +205,7 @@ const ChannelsPage: React.FC = () => {
             } catch { setSaving(false); }
             return;
           }
-          if (pollData.error) { attemptRef.current += 1; clearTimers(); setQr((prev) => ({ ...prev, status: 'error', error: pollData.error })); }
+          if (pollData.error) { attemptRef.current += 1; clearTimers(); setQr((prev) => ({ ...prev, status: 'error', error: pollData.error ?? '' })); }
         } catch { /* cycle */ }
       };
       if (platform === 'weixin') void doPoll();

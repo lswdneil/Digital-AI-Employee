@@ -390,4 +390,4 @@ class Protocol {
 }
 
 export { MessageBus, Protocol }
-export type { Message, ProtocolState }
+export type { ProtocolState }
