@@ -6,8 +6,8 @@
  * agent/model config, workspace, and status).
  *
  * UI follows the app-wide settings style: UnoCSS semantic classes
- * (text-t-, bg-fill-, border-border-) + Arco components, matching pages
- * like Remote Agents / System.
+ * (text-t-, bg-[var(--color-bg-2)], border-arco-) + Arco components,
+ * matching pages like Remote Agents / System.
  */
 
 import { channel } from '@/common/adapter/ipcBridge';
@@ -165,10 +165,10 @@ const PhoneSettings: React.FC = () => {
 
   return (
     <SettingsPageWrapper>
-      <div className='flex flex-col gap-24px max-w-700px'>
+      <div className='flex flex-col gap-16px py-16px'>
         {/* ── Header ── */}
         <div className='flex items-center gap-12px'>
-          <div className='flex items-center justify-center w-40px h-40px rd-10px bg-fill-2 overflow-hidden'>
+          <div className='flex items-center justify-center w-40px h-40px rd-10px bg-[var(--color-bg-2)] overflow-hidden'>
             <img src={ChannelWeixinLogo} alt='weixin' className='w-24px h-24px object-contain' />
           </div>
           <div>
@@ -189,7 +189,7 @@ const PhoneSettings: React.FC = () => {
         </PreferenceRow>
 
         {/* ── Card: Default Workspace ── */}
-        <div className='bg-fill-2 rd-12px border-1 border-solid border-2 overflow-hidden'>
+        <div className='bg-[var(--color-bg-2)] rd-12px border-1 border-solid border-arco-2 overflow-hidden'>
           <div className='px-20px py-14px'>
             <div className='text-14px font-500 text-t-primary mb-8px'>
               {t('settings.phoneWorkspace', { defaultValue: '手机连接默认工作目录' })}
@@ -210,8 +210,8 @@ const PhoneSettings: React.FC = () => {
         </div>
 
         {/* ── Card: Connection status / QR login ── */}
-        <div className='bg-fill-2 rd-12px border-1 border-solid border-2 overflow-hidden'>
-          <div className='px-20px py-14px border-b-1 border-solid border-2'>
+        <div className='bg-[var(--color-bg-2)] rd-12px border-1 border-solid border-arco-2 overflow-hidden'>
+          <div className='px-20px py-14px border-b-1 border-solid border-arco-2'>
             <div className='text-14px font-500 text-t-primary'>
               {t('settings.phoneConnection', { defaultValue: '手机连接状态' })}
             </div>
@@ -281,8 +281,8 @@ const PhoneSettings: React.FC = () => {
         </div>
 
         {/* ── Card: Agent Profile ── */}
-        <div className='bg-fill-2 rd-12px border-1 border-solid border-2 overflow-hidden'>
-          <div className='px-20px py-14px border-b-1 border-solid border-2'>
+        <div className='bg-[var(--color-bg-2)] rd-12px border-1 border-solid border-arco-2 overflow-hidden'>
+          <div className='px-20px py-14px border-b-1 border-solid border-arco-2'>
             <div className='text-14px font-500 text-t-primary'>
               {t('settings.phoneAgentProfile', { defaultValue: '已连接的手机 Agent' })}
             </div>
