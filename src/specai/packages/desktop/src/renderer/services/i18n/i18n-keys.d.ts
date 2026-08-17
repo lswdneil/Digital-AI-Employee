@@ -1658,6 +1658,7 @@ export type I18nKey =
   | 'settings.phoneQrHint'
   | 'settings.phoneQrLoading'
   | 'settings.phoneWorkspace'
+  | 'settings.phoneWorkspaceHint'
   | 'settings.phoneWorkspaceInherit'
   | 'settings.phoneWorkspaceOverride'
   | 'settings.phoneWorkspacePlaceholder'

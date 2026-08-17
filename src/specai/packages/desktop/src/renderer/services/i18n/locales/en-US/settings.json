@@ -1102,5 +1102,6 @@
   "deviceId": "Device ID",
   "deviceIdCopied": "Copied",
   "deviceIdUnavailable": "Unavailable",
-  "deviceIdHint": "Tied to this computer's online network adapter for cloud device statistics"
+  "deviceIdHint": "Tied to this computer's online network adapter for cloud device statistics",
+  "phoneWorkspaceHint": "Please enter the workspace directory path"
 }

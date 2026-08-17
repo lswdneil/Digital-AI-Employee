@@ -2,8 +2,12 @@
  * @license
  * Copyright 2025 SPEC 1# (opc-employee-1-v3)
  *
- * 手机连接 — Phone connection settings page (full DSGUI feature replication)
- * Manages WeChat connection, QR login, agent/model config, workspace, and status.
+ * 手机连接 — Phone connection settings page (WeChat connection, QR login,
+ * agent/model config, workspace, and status).
+ *
+ * UI follows the app-wide settings style: UnoCSS semantic classes
+ * (text-t-, bg-fill-, border-border-) + Arco components, matching pages
+ * like Remote Agents / System.
  */
 
 import { channel } from '@/common/adapter/ipcBridge';
@@ -12,8 +16,8 @@ import ChannelWeixinLogo from '@/renderer/assets/channel-logos/weixin.svg';
 import SettingsPageWrapper from '@/renderer/pages/settings/components/SettingsPageWrapper';
 import { getAgents } from '@/renderer/hooks/agent/useAgents';
 import { QRCodeSVG } from 'qrcode.react';
+import { Button, Input, Message, Select, Spin, Switch, Tag } from '@arco-design/web-react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Switch } from '@arco-design/web-react';
 import { useTranslation } from 'react-i18next';
 import PreferenceRow from '@/renderer/components/settings/SettingsModal/contents/SystemModalContent/PreferenceRow';
 type LoginState = 'idle' | 'loading_qr' | 'showing_qr' | 'connected';
@@ -154,24 +158,24 @@ const PhoneSettings: React.FC = () => {
   }, []);
 
   // Workspace directory picker
-  const pickWorkspace = useCallback(async () => {
+  const pickWorkspace = useCallback(() => {
     // Workspace is entered manually (native dialog not available via renderer)
-    // Path can be typed directly in the input field
-  }, []);
+    Message.info(t('settings.phoneWorkspaceHint', { defaultValue: '请输入工作目录路径' }));
+  }, [t]);
 
   return (
     <SettingsPageWrapper>
       <div className='flex flex-col gap-24px max-w-700px'>
         {/* ── Header ── */}
         <div className='flex items-center gap-12px'>
-          <div className='flex items-center justify-center w-40px h-40px rd-10px bg-[var(--color-fill-3)] overflow-hidden'>
+          <div className='flex items-center justify-center w-40px h-40px rd-10px bg-fill-2 overflow-hidden'>
             <img src={ChannelWeixinLogo} alt='weixin' className='w-24px h-24px object-contain' />
           </div>
           <div>
-            <div className='text-16px font-600 text-[var(--color-text-1)]'>
+            <div className='text-16px font-600 text-t-primary'>
               {t('settings.phone', { defaultValue: '手机连接' })}
             </div>
-            <div className='text-12px text-[var(--color-text-3)]'>
+            <div className='text-12px text-t-tertiary'>
               {t('settings.phoneDesc', { defaultValue: '通过微信连接手机，随时随地和 SPEC 1# 对话' })}
             </div>
           </div>
@@ -185,32 +189,30 @@ const PhoneSettings: React.FC = () => {
         </PreferenceRow>
 
         {/* ── Card: Default Workspace ── */}
-        <div className='bg-[var(--color-fill-2)] rd-12px border border-[var(--color-border-2)] overflow-hidden'>
+        <div className='bg-fill-2 rd-12px border border-border-2 overflow-hidden'>
           <div className='px-20px py-14px'>
-            <div className='text-14px font-500 text-[var(--color-text-1)] mb-8px'>
+            <div className='text-14px font-500 text-t-primary mb-8px'>
               {t('settings.phoneWorkspace', { defaultValue: '手机连接默认工作目录' })}
             </div>
             <div className='flex gap-8px items-center'>
-              <input
+              <Input
                 value={workspaceRoot}
-                onChange={(e) => setWorkspaceRoot(e.target.value)}
-                placeholder={t('settings.phoneWorkspacePlaceholder', {defaultValue: '/path/to/workspace'})}
-                className='flex-1 h-36px rd-8px px-12px text-13px border border-[var(--color-border-2)] bg-[var(--color-bg-1)] text-[var(--color-text-1)] outline-none transition-colors focus:border-[var(--color-primary-6)]'
+                onChange={setWorkspaceRoot}
+                placeholder={t('settings.phoneWorkspacePlaceholder', { defaultValue: '/path/to/workspace' })}
+                style={{ flex: 1 }}
+                allowClear
               />
-              <button
-                onClick={pickWorkspace}
-                className='shrink-0 h-36px px-12px rd-8px text-13px font-500 cursor-pointer border border-[var(--color-border-2)] bg-[var(--color-fill-3)] text-[var(--color-text-2)] hover:bg-[var(--color-fill-4)] transition-colors'
-              >
-                {t('browse', '浏览...')}
-              </button>
+              <Button onClick={pickWorkspace}>
+                {t('settings.selectFolder', { defaultValue: '选择文件夹' })}
+              </Button>
             </div>
           </div>
         </div>
 
         {/* ── Card: Connection status / QR login ── */}
-        <div className='bg-[var(--color-fill-2)] rd-12px border border-[var(--color-border-2)] overflow-hidden'>
-          <div className='px-20px py-14px border-b border-[var(--color-border-2)]'>
-            <div className='text-14px font-500 text-[var(--color-text-1)]'>
+        <div className='bg-fill-2 rd-12px border border-border-2 overflow-hidden'>
+          <div className='px-20px py-14px border-b border-border-2'>
+            <div className='text-14px font-500 text-t-primary'>
               {t('settings.phoneConnection', { defaultValue: '手机连接状态' })}
             </div>
           </div>
@@ -218,50 +220,46 @@ const PhoneSettings: React.FC = () => {
           {loginState === 'connected' && (
             <div className='px-20px py-16px'>
               <div className='flex items-center gap-10px mb-16px'>
-                <span className='inline-block w-10px h-10px rd-50% bg-[var(--color-success-6)]' />
-                <span className='text-14px font-500 text-[var(--color-text-1)]'>
+                <span className='inline-block w-10px h-10px rd-50% bg-success-6' />
+                <span className='text-14px font-500 text-t-primary'>
                   {t('settings.phoneConnected', { defaultValue: '已连接到微信' })}
                 </span>
               </div>
 
-              <div className='grid gap-10px text-13px text-[var(--color-text-2)] mb-20px'>
+              <div className='grid gap-10px text-13px text-t-secondary mb-20px'>
                 <div className='flex items-center gap-8px'>
-                  <span className='text-[var(--color-text-3)] w-80px shrink-0'>{t('settings.phoneAccount', { defaultValue: '账号' })}</span>
+                  <span className='text-t-tertiary w-80px shrink-0'>{t('settings.phoneAccount', { defaultValue: '账号' })}</span>
                   <span className='font-mono text-12px break-all'>{connectedAccount}</span>
                 </div>
                 <div className='flex items-center gap-8px'>
-                  <span className='text-[var(--color-text-3)] w-80px shrink-0'>{t('settings.phoneMonitorState', { defaultValue: '连接状态' })}</span>
-                  <span className={`inline-flex items-center gap-4px ${monitorRunning ? 'text-[var(--color-success-6)]' : 'text-[var(--color-danger-6)]'}`}>
-                    <span className={`inline-block w-6px h-6px rd-50% ${monitorRunning ? 'bg-[var(--color-success-6)]' : 'bg-[var(--color-danger-6)]'}`} />
+                  <span className='text-t-tertiary w-80px shrink-0'>{t('settings.phoneMonitorState', { defaultValue: '连接状态' })}</span>
+                  <Tag color={monitorRunning ? 'green' : 'red'} size='small'>
                     {monitorRunning ? t('settings.phoneOnline', { defaultValue: '在线' }) : t('settings.phoneOffline', { defaultValue: '离线' })}
-                  </span>
+                  </Tag>
                 </div>
                 <div className='flex items-center gap-8px'>
-                  <span className='text-[var(--color-text-3)] w-80px shrink-0'>{t('settings.phoneMessages', { defaultValue: '消息数' })}</span>
+                  <span className='text-t-tertiary w-80px shrink-0'>{t('settings.phoneMessages', { defaultValue: '消息数' })}</span>
                   <span>{messages}</span>
                 </div>
               </div>
 
-              <button
-                onClick={handleDisconnect}
-                className='h-34px px-16px rd-8px text-13px font-500 cursor-pointer border-none bg-[var(--color-danger-6)] text-white hover:opacity-90 transition-opacity'
-              >
+              <Button status='danger' onClick={handleDisconnect}>
                 {t('settings.phoneDisconnect', { defaultValue: '断开连接' })}
-              </button>
+              </Button>
             </div>
           )}
 
           {loginState === 'loading_qr' && (
             <div className='px-20px py-24px flex flex-col items-center gap-12px'>
-              <div className='animate-spin w-24px h-24px border-2 border-current border-t-transparent rd-50% text-[var(--color-primary-6)]' />
-              <span className='text-13px text-[var(--color-text-3)]'>{t('settings.phoneQrLoading', { defaultValue: '正在生成二维码...' })}</span>
+              <Spin size={24} />
+              <span className='text-13px text-t-tertiary'>{t('settings.phoneQrLoading', { defaultValue: '正在生成二维码...' })}</span>
             </div>
           )}
 
           {loginState === 'showing_qr' && qrUrl && (
             <div className='px-20px py-24px flex flex-col items-center gap-16px'>
               <QRCodeSVG value={qrUrl} size={180} />
-              <div className='text-13px text-[var(--color-text-2)] text-center max-w-280px leading-5'>
+              <div className='text-13px text-t-secondary text-center max-w-280px leading-5'>
                 {t('settings.phoneQrHint', { defaultValue: '打开手机微信扫描二维码，将手机与 SPEC 1# 连接' })}
               </div>
             </div>
@@ -269,30 +267,23 @@ const PhoneSettings: React.FC = () => {
 
           {loginState === 'idle' && (
             <div className='px-20px py-16px'>
-              <button
-                onClick={handleConnect}
-                className='inline-flex items-center gap-8px h-36px px-16px rd-8px text-13px font-500 cursor-pointer border-none bg-[var(--color-primary-6)] text-white hover:opacity-90 transition-opacity'
-              >
-                <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
-                  <rect x='3' y='3' width='7' height='7' /><rect x='14' y='3' width='7' height='7' />
-                  <rect x='14' y='14' width='7' height='7' /><rect x='3' y='14' width='7' height='7' />
-                </svg>
+              <Button type='primary' onClick={handleConnect}>
                 {t('settings.phoneConnect', { defaultValue: '连接手机' })}
-              </button>
+              </Button>
             </div>
           )}
 
           {error && (
-            <div className='px-20px py-12px text-13px text-[var(--color-danger-6)]'>
+            <div className='px-20px py-12px text-13px text-danger-6'>
               {error}
             </div>
           )}
         </div>
 
-        {/* ── Card: Agent Profile (DSGUI matching) ── */}
-        <div className='bg-[var(--color-fill-2)] rd-12px border border-[var(--color-border-2)] overflow-hidden'>
-          <div className='px-20px py-14px border-b border-[var(--color-border-2)]'>
-            <div className='text-14px font-500 text-[var(--color-text-1)]'>
+        {/* ── Card: Agent Profile ── */}
+        <div className='bg-fill-2 rd-12px border border-border-2 overflow-hidden'>
+          <div className='px-20px py-14px border-b border-border-2'>
+            <div className='text-14px font-500 text-t-primary'>
               {t('settings.phoneAgentProfile', { defaultValue: '已连接的手机 Agent' })}
             </div>
           </div>
@@ -302,46 +293,45 @@ const PhoneSettings: React.FC = () => {
               {/* Agent name / status */}
               <div className='flex items-center justify-between'>
                 <div className='flex items-center gap-10px'>
-                  <span className='w-8px h-8px rd-50% bg-[var(--color-success-6)]' />
-                  <span className='text-14px font-500 text-[var(--color-text-1)]'>
+                  <span className='w-8px h-8px rd-50% bg-success-6' />
+                  <span className='text-14px font-500 text-t-primary'>
                     {selectedAgent?.name || 'WeChat Agent'}
                   </span>
                 </div>
               </div>
 
-              {/* Model selection (matches DSGUI ClawSettingsSection) */}
+              {/* Model selection */}
               <div className='grid gap-12px md:grid-cols-2'>
                 <label className='block'>
-                  <span className='mb-4px block text-12px font-500 text-[var(--color-text-3)]'>
+                  <span className='mb-4px block text-12px font-500 text-t-tertiary'>
                     {t('settings.phoneModel', { defaultValue: '模型' })}
                   </span>
-                  <select
+                  <Select
                     value={selectedModel}
-                    onChange={(e) => handleModelChange(e.target.value)}
-                    className='w-full h-36px rd-8px px-10px text-13px border border-[var(--color-border-2)] bg-[var(--color-bg-1)] text-[var(--color-text-1)] outline-none transition-colors focus:border-[var(--color-primary-6)]'
+                    onChange={handleModelChange}
+                    style={{ width: '100%' }}
                   >
                     {AVAILABLE_MODELS.map((m) => (
-                      <option key={m.id} value={m.id}>{m.label}</option>
+                      <Select.Option key={m.id} value={m.id}>{m.label}</Select.Option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               </div>
 
-              {/* Workspace override (matches DSGUI) */}
+              {/* Workspace override */}
               <div className='block'>
-                <span className='mb-4px block text-12px font-500 text-[var(--color-text-3)]'>
+                <span className='mb-4px block text-12px font-500 text-t-tertiary'>
                   {t('settings.phoneWorkspaceOverride', { defaultValue: '工作目录（覆盖默认）' })}
                 </span>
-                <input
+                <Input
                   value={workspaceRoot}
-                  onChange={(e) => setWorkspaceRoot(e.target.value)}
+                  onChange={setWorkspaceRoot}
                   placeholder={t('settings.phoneWorkspaceInherit', { defaultValue: '继承默认工作目录' })}
-                  className='w-full h-36px rd-8px px-12px text-13px border border-[var(--color-border-2)] bg-[var(--color-bg-1)] text-[var(--color-text-1)] outline-none transition-colors focus:border-[var(--color-primary-6)]'
                 />
               </div>
             </div>
           ) : (
-            <div className='px-20px py-16px text-13px text-[var(--color-text-3)]'>
+            <div className='px-20px py-16px text-13px text-t-tertiary'>
               {t('settings.phoneAgentEmpty', { defaultValue: '尚未连接手机。请先扫描二维码连接微信。' })}
             </div>
           )}

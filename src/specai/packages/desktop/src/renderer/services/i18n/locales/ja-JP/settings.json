@@ -1104,5 +1104,6 @@
   "deviceId": "デバイス ID",
   "deviceIdCopied": "コピーしました",
   "deviceIdUnavailable": "利用不可",
-  "deviceIdHint": "このPCのオンラインネットワークアダプターに関連付けられ、クラウドのデバイス統計に使用されます"
+  "deviceIdHint": "このPCのオンラインネットワークアダプターに関連付けられ、クラウドのデバイス統計に使用されます",
+  "phoneWorkspaceHint": "作業ディレクトリのパスを入力してください"
 }

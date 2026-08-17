@@ -1110,5 +1110,6 @@
   "deviceId": "設備 ID",
   "deviceIdCopied": "已複製",
   "deviceIdUnavailable": "不可用",
-  "deviceIdHint": "與本機可上網網卡關聯，用於雲端設備統計"
+  "deviceIdHint": "與本機可上網網卡關聯，用於雲端設備統計",
+  "phoneWorkspaceHint": "請輸入工作目錄路徑"
 }

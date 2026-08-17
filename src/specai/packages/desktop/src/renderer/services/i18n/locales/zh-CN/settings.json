@@ -1105,5 +1105,6 @@
   "deviceId": "设备 ID",
   "deviceIdCopied": "已复制",
   "deviceIdUnavailable": "不可用",
-  "deviceIdHint": "与本机可上网网卡关联，用于云端设备统计"
+  "deviceIdHint": "与本机可上网网卡关联，用于云端设备统计",
+  "phoneWorkspaceHint": "请输入工作目录路径"
 }

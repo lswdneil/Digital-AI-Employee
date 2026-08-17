@@ -1102,5 +1102,6 @@
   "deviceId": "Cihaz Kimliği",
   "deviceIdCopied": "Kopyalandı",
   "deviceIdUnavailable": "Kullanılamıyor",
-  "deviceIdHint": "Bu bilgisayarın çevrimiçi ağ bağdaştırıcısına bağlıdır; bulut cihaz istatistikleri için kullanılır"
+  "deviceIdHint": "Bu bilgisayarın çevrimiçi ağ bağdaştırıcısına bağlıdır; bulut cihaz istatistikleri için kullanılır",
+  "phoneWorkspaceHint": "Lütfen çalışma dizini yolunu girin"
 }
