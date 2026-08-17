@@ -134,5 +134,6 @@
   "unit": {
     "minute_short": "dk",
     "second_short": "sn"
-  }
+  },
+  "required": "Gerekli"
 }

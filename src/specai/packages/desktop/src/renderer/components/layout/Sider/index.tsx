@@ -11,7 +11,7 @@ import { blurActiveElement } from '@renderer/utils/ui/focus';
 import { useThemeContext } from '@renderer/hooks/context/ThemeContext';
 import { useAllCronJobs } from '@renderer/pages/cron/useCronJobs';
 import { useTeamCreatedRedirect } from '@renderer/pages/team/hooks/useTeamCreatedRedirect';
-import { SiderToolbar, SiderSearchEntry, SiderScheduledEntry } from './SiderNav';
+import { SiderToolbar, SiderSearchEntry, SiderScheduledEntry, SiderHardwareEntry } from './SiderNav';
 import TaskCenterSiderEntry from './SiderNav/TaskCenterSiderEntry';
 import SiderFooter from './SiderFooter';
 import CronJobSiderSection from './CronJobSiderSection';
@@ -220,6 +220,20 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
                 blurActiveElement();
                 closePreview();
                 Promise.resolve(navigate('/tasks')).catch(console.error);
+                if (onSessionClick) onSessionClick();
+              }}
+            />
+            {/* 智能硬件入口 */}
+            <SiderHardwareEntry
+              isMobile={isMobile}
+              isActive={pathname === '/hardware'}
+              collapsed={collapsed}
+              siderTooltipProps={siderTooltipProps}
+              onClick={() => {
+                cleanupSiderTooltips();
+                blurActiveElement();
+                closePreview();
+                Promise.resolve(navigate('/hardware')).catch(console.error);
                 if (onSessionClick) onSessionClick();
               }}
             />

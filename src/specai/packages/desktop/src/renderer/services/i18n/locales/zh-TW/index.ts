@@ -22,6 +22,7 @@ import pet from './pet.json';
 import sider from './sider.json';
 import tasks from './tasks.json';
 import details from './details.json';
+import hardware from './hardware.json';
 import multiAgent from './multiAgent.json';
 
 export default {
@@ -48,5 +49,6 @@ export default {
   sider,
   tasks,
   details,
+  hardware,
   multiAgent,
 };

@@ -134,5 +134,6 @@
     "endToEndVerified": "엔드투엔드 검증됨",
     "theme": "테마",
     "language": "언어"
-  }
+  },
+  "required": "필수"
 }

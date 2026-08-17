@@ -134,5 +134,6 @@
     "endToEndVerified": "端到端验证通过",
     "theme": "主题",
     "language": "语言"
-  }
+  },
+  "required": "必填"
 }
