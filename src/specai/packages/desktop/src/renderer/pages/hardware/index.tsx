@@ -5,9 +5,11 @@
  */
 
 import { Button, Empty, Modal, Message, Radio, Input } from '@arco-design/web-react';
-import { Bluetooth, Wifi, Plus, Delete, ArrowLeft } from '@icon-park/react';
+import { Bluetooth, Wifi, Plus, Delete } from '@icon-park/react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ipcBridge } from '@/common';
+import type { HardwareScanResult } from '@/common/adapter/ipcBridge';
 import styles from './index.module.css';
 
 type DeviceType = 'bluetooth' | 'wifi';
@@ -48,6 +50,7 @@ const HardwarePage: React.FC = () => {
   const [address, setAddress] = useState('');
   const [scanning, setScanning] = useState(false);
   const [scanHint, setScanHint] = useState<string | null>(null);
+  const [scanResults, setScanResults] = useState<HardwareScanResult[]>([]);
 
   useEffect(() => {
     try {
@@ -86,6 +89,7 @@ const HardwarePage: React.FC = () => {
     setName('');
     setAddress('');
     setScanHint(null);
+    setScanResults([]);
     Message.success(t('hardware.addSuccess'));
   }, [address, name, t, type]);
 
@@ -105,28 +109,51 @@ const HardwarePage: React.FC = () => {
   const handleScan = useCallback(async () => {
     setScanning(true);
     setScanHint(null);
-    // Web Bluetooth API — only available in supporting environments.
-    const nav = navigator as Navigator & { bluetooth?: { requestDevice: (o: unknown) => Promise<{ name?: string; id?: string }> } };
-    if (!nav.bluetooth) {
-      setScanning(false);
-      setScanHint(t('hardware.scanUnsupported'));
-      return;
+    setScanResults([]);
+
+    // Bluetooth: prefer the Web Bluetooth API when the environment supports
+    // it, otherwise fall back to the main-process scan (paired devices).
+    if (type === 'bluetooth') {
+      const nav = navigator as Navigator & { bluetooth?: { requestDevice: (o: unknown) => Promise<{ name?: string; id?: string }> } };
+      if (nav.bluetooth) {
+        try {
+          const device = await nav.bluetooth.requestDevice({
+            acceptAllDevices: true,
+            optionalServices: [],
+          });
+          if (device?.name) setName(device.name);
+          if (device?.id) setAddress(device.id);
+          setScanning(false);
+          return;
+        } catch (error) {
+          setScanHint(String(error instanceof Error ? error.message : error));
+        }
+      }
     }
+
+    // Main-process real scan (system commands).
     try {
-      const device = await nav.bluetooth.requestDevice({
-        acceptAllDevices: true,
-        optionalServices: [],
-      });
-      if (device?.name) setName(device.name);
-      if (device?.id) setAddress(device.id);
-      setType('bluetooth');
-      setScanHint(null);
+      const results =
+        type === 'wifi'
+          ? await ipcBridge.hardware.scanWifi.invoke()
+          : await ipcBridge.hardware.scanBluetooth.invoke();
+      if (Array.isArray(results) && results.length > 0) {
+        setScanResults(results);
+      } else {
+        setScanHint(t('hardware.scanUnsupported'));
+      }
     } catch (error) {
       setScanHint(String(error instanceof Error ? error.message : error));
     } finally {
       setScanning(false);
     }
-  }, [t]);
+  }, [t, type]);
+
+  const handlePickScanResult = useCallback((device: HardwareScanResult) => {
+    setName(device.name);
+    setAddress(device.address || device.name);
+    if (device.type === 'bluetooth' || device.type === 'wifi') setType(device.type);
+  }, []);
 
   const renderDeviceCard = (device: HardwareDevice) => (
     <div key={device.id} className={styles.card}>
@@ -238,6 +265,32 @@ const HardwarePage: React.FC = () => {
             </div>
           </div>
           {scanHint && <div className={styles.scanHint}>{scanHint}</div>}
+          {scanResults.length > 0 && (
+            <div className={styles.scanList}>
+              <div className={styles.scanListLabel}>{t('hardware.scanResults', { defaultValue: 'Scan results' })}</div>
+              {scanResults.map((device, index) => (
+                <div
+                  key={`${device.type}-${device.address || device.name}-${index}`}
+                  className={styles.scanItem}
+                  onClick={() => handlePickScanResult(device)}
+                  role='button'
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') handlePickScanResult(device);
+                  }}
+                >
+                  {device.type === 'bluetooth' ? (
+                    <Bluetooth theme='outline' size='14' />
+                  ) : (
+                    <Wifi theme='outline' size='14' />
+                  )}
+                  <span className={styles.scanName}>{device.name}</span>
+                  {device.address && <span className={styles.scanAddr}>{device.address}</span>}
+                  {device.signal != null && <span className={styles.scanSignal}>{device.signal}%</span>}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </Modal>
     </div>

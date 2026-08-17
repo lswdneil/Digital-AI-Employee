@@ -20,5 +20,6 @@
   "removeSuccess": "Пристрій видалено",
   "addedAt": "Додано",
   "online": "Онлайн",
-  "offline": "Офлайн"
+  "offline": "Офлайн",
+  "scanResults": "Результати сканування"
 }

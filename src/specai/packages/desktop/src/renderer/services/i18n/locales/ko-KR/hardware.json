@@ -20,5 +20,6 @@
   "removeSuccess": "기기가 제거되었습니다",
   "addedAt": "추가 시간",
   "online": "온라인",
-  "offline": "오프라인"
+  "offline": "오프라인",
+  "scanResults": "스캔 결과"
 }

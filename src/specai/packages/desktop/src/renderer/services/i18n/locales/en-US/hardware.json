@@ -20,5 +20,6 @@
   "removeSuccess": "Device removed",
   "addedAt": "Added",
   "online": "Online",
-  "offline": "Offline"
+  "offline": "Offline",
+  "scanResults": "Scan results"
 }

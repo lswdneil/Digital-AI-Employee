@@ -20,5 +20,6 @@
   "removeSuccess": "デバイスを削除しました",
   "addedAt": "追加日時",
   "online": "オンライン",
-  "offline": "オフライン"
+  "offline": "オフライン",
+  "scanResults": "スキャン結果"
 }

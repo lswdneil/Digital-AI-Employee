@@ -20,5 +20,6 @@
   "removeSuccess": "设备已移除",
   "addedAt": "添加时间",
   "online": "在线",
-  "offline": "离线"
+  "offline": "离线",
+  "scanResults": "扫描结果"
 }

@@ -1118,6 +1118,23 @@ export const task = {
 };
 
 // ---------------------------------------------------------------------------
+// Hardware — real wireless scanning runs in the main process (system commands),
+// exposed over IPC so the renderer can surface Bluetooth / WiFi scan results.
+// ---------------------------------------------------------------------------
+
+export interface HardwareScanResult {
+  name: string;
+  address: string;
+  type: 'bluetooth' | 'wifi';
+  signal?: number;
+}
+
+export const hardware = {
+  scanWifi: bridge.buildProvider<HardwareScanResult[], void>('hardware:scan-wifi'),
+  scanBluetooth: bridge.buildProvider<HardwareScanResult[], void>('hardware:scan-bluetooth'),
+};
+
+// ---------------------------------------------------------------------------
 // WebUI — mix: start/stop/getStatus/statusChanged stay IPC (Electron-only
 // lifecycle owned by the main process, can't run in backend); credential
 // operations route to backend /api/webui/* under local-mode.

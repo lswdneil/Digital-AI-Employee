@@ -20,5 +20,6 @@
   "removeSuccess": "Cihaz kaldırıldı",
   "addedAt": "Ekleme zamanı",
   "online": "Çevrimiçi",
-  "offline": "Çevrimdışı"
+  "offline": "Çevrimdışı",
+  "scanResults": "Tarama sonuçları"
 }

@@ -20,5 +20,6 @@
   "removeSuccess": "設備已移除",
   "addedAt": "新增時間",
   "online": "在線",
-  "offline": "離線"
+  "offline": "離線",
+  "scanResults": "掃描結果"
 }
