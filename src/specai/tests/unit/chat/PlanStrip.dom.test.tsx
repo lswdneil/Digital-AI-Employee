@@ -79,4 +79,25 @@ describe('PlanStrip', () => {
     await waitFor(() => expect(mockFetch).toHaveBeenCalled());
     expect(container.querySelector('[data-plan-strip]')).toBeNull();
   });
+
+  it('polls and reflects plan entries changes', async () => {
+    // First poll: one pending entry. Second poll (after 3s): completed + new entry.
+    mockFetch.mockResolvedValueOnce(
+      planMessage([{ content: 'step a', status: 'pending' }])
+    );
+    mockFetch.mockResolvedValueOnce(
+      planMessage([
+        { content: 'step a', status: 'completed' },
+        { content: 'step b', status: 'in_progress' },
+      ])
+    );
+    render(<PlanStrip conversation_id='conv-1' />);
+    await waitFor(() => expect(screen.getByText(/step a/)).toBeTruthy());
+    expect(screen.getByText(/0\/1/)).toBeTruthy();
+
+    // Advance past the 3s poll interval; the second mock response applies.
+    await waitFor(() => expect(screen.getByText(/step b/)).toBeTruthy(), { timeout: 5000 });
+    expect(screen.getByText(/step a/)).toBeTruthy();
+    expect(screen.getByText(/1\/2/)).toBeTruthy();
+  });
 });
