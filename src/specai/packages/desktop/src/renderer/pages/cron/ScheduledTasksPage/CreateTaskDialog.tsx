@@ -644,7 +644,7 @@ const CreateTaskDialog: React.FC<CreateTaskDialogProps> = ({
                 );
               })}
             </Radio.Group>
-            <div className='mt-10px rounded-12px border border-solid border-[var(--color-border-2)] bg-fill-2 px-14px py-12px'>
+            <div className='mt-10px rounded-12px border border-solid border-[var(--color-border-2)] bg-[var(--color-bg-2)] px-14px py-12px'>
               <p className='m-0 text-12px leading-18px text-t-primary'>{selectedExecutionModeOption.description}</p>
             </div>
           </FormItem>

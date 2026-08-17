@@ -246,7 +246,7 @@ const AssistantEditDrawer: React.FC<AssistantEditDrawerProps> = ({
       }
     >
       <div className='flex flex-col h-full overflow-hidden' data-testid='assistant-edit-drawer'>
-        <div className='flex flex-col flex-1 gap-16px bg-fill-2 rounded-16px p-20px overflow-y-auto'>
+        <div className='flex flex-col flex-1 gap-16px bg-[var(--color-bg-2)] rounded-16px p-20px overflow-y-auto'>
           {/* Builtin readonly banner — only Main Agent is editable on builtin
               assistants. The inline link drives the user to duplicate so they
               can edit the copy. */}

@@ -384,7 +384,7 @@ const ChannelsPage: React.FC = () => {
           <img src={info.logo} alt={platform} className='w-32px h-32px object-contain' />
           <span className='text-16px font-semibold text-t-primary'>{t(info.labelKey)}</span>
         </div>
-        <div className='rd-12px p-24px flex flex-col items-center gap-12px bg-fill-2 border-1 border-solid border-2'>
+        <div className='rd-12px p-24px flex flex-col items-center gap-12px bg-[var(--color-bg-2)] border-1 border-solid border-arco-2'>
           <div className='w-220px h-220px flex items-center justify-center'>
             {qr.status === 'idle' && (
               <Button type='primary' size='large' onClick={() => void startQr()}>

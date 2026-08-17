@@ -85,7 +85,7 @@ const MultiAgentPage: React.FC = () => {
       </div>
 
       {/* Input card */}
-      <div className='bg-fill-2 rd-12px p-20px border-1 border-solid border-2 mb-20px'>
+      <div className='bg-[var(--color-bg-2)] rd-12px p-20px border-1 border-solid border-arco-2 mb-20px'>
         <label className='text-13px font-500 text-t-secondary mb-8px block'>
           {t('multiAgent.goalLabel', { defaultValue: '任务目标' })}
         </label>
@@ -114,7 +114,7 @@ const MultiAgentPage: React.FC = () => {
       </div>
 
       {/* Output path card */}
-      <div className='bg-fill-2 rd-12px p-20px border-1 border-solid border-2 mb-20px'>
+      <div className='bg-[var(--color-bg-2)] rd-12px p-20px border-1 border-solid border-arco-2 mb-20px'>
         <label className='text-13px font-500 text-t-secondary mb-8px block'>
           {t('multiAgent.outputPath', { defaultValue: '文档输出路径' })}
         </label>
@@ -134,7 +134,7 @@ const MultiAgentPage: React.FC = () => {
 
       {/* Loading state */}
       {loading && (
-        <div className='bg-fill-2 rd-10px p-16px border-1 border-solid border-2 mb-16px'>
+        <div className='bg-[var(--color-bg-2)] rd-10px p-16px border-1 border-solid border-arco-2 mb-16px'>
           <div className='flex items-center gap-8px text-13px text-t-tertiary'>
             {t('multiAgent.executingDesc', { defaultValue: 'Agent 正在规划并执行任务，请稍候...' })}
           </div>
@@ -153,7 +153,7 @@ const MultiAgentPage: React.FC = () => {
         <div className='flex flex-col gap-16px'>
           {/* Plan */}
           {result.plan && result.plan.subTasks.length > 0 && (
-            <div className='bg-fill-2 rd-12px p-20px border-1 border-solid border-2'>
+            <div className='bg-[var(--color-bg-2)] rd-12px p-20px border-1 border-solid border-arco-2'>
               <div className='text-14px font-500 text-t-primary mb-12px'>
                 {t('multiAgent.plan', { defaultValue: '执行计划' })}
               </div>
@@ -175,7 +175,7 @@ const MultiAgentPage: React.FC = () => {
 
           {/* Results */}
           {result.results.length > 0 && (
-            <div className='bg-fill-2 rd-12px p-20px border-1 border-solid border-2'>
+            <div className='bg-[var(--color-bg-2)] rd-12px p-20px border-1 border-solid border-arco-2'>
               <div className='flex items-center justify-between mb-12px'>
                 <span className='text-14px font-500 text-t-primary'>
                   {t('multiAgent.results', { defaultValue: '执行结果' })}
@@ -201,7 +201,7 @@ const MultiAgentPage: React.FC = () => {
 
           {/* Final Output */}
           {result.finalOutput && (
-            <div className='bg-fill-2 rd-12px p-20px border-1 border-solid border-2'>
+            <div className='bg-[var(--color-bg-2)] rd-12px p-20px border-1 border-solid border-arco-2'>
               <div className='text-14px font-500 text-t-primary mb-12px'>
                 {t('multiAgent.finalOutput', { defaultValue: '最终输出' })}
               </div>

@@ -287,7 +287,7 @@ const TaskDetailPage: React.FC = () => {
           <aside data-testid='task-detail-sidebar-column' className='flex min-w-0 flex-col gap-24px'>
             <section className='flex flex-col gap-12px'>
               <h2 className='m-0 text-13px font-medium text-t-secondary'>{t('cron.detail.instructions')}</h2>
-              <div className='box-border rounded-12px border border-solid border-[var(--color-border-2)] bg-fill-2 px-16px py-14px'>
+              <div className='box-border rounded-12px border border-solid border-[var(--color-border-2)] bg-[var(--color-bg-2)] px-16px py-14px'>
                 <div className='whitespace-pre-wrap break-words text-14px leading-22px text-t-primary'>
                   {job.target.payload.text || '-'}
                 </div>
@@ -329,7 +329,7 @@ const TaskDetailPage: React.FC = () => {
                 <span className='text-14px leading-22px text-t-primary'>{currentExecutionModeLabel}</span>
                 <Attention theme='outline' size={12} className='line-height-0 shrink-0 text-t-secondary' />
               </div>
-              <div className='box-border rounded-12px border border-solid border-[var(--color-border-2)] bg-fill-2 px-16px py-14px'>
+              <div className='box-border rounded-12px border border-solid border-[var(--color-border-2)] bg-[var(--color-bg-2)] px-16px py-14px'>
                 <div className='flex flex-col gap-10px'>
                   <p className='m-0 text-13px leading-20px text-t-primary'>{executionModeExplanation}</p>
                   <div className='h-1px w-full bg-[var(--color-border-2)]' />
