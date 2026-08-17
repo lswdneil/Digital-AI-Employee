@@ -16,8 +16,9 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Close, PreviewCloseOne, PreviewOpen, Sun, Moon, Monitor } from '@icon-park/react';
-import { Button, Message } from '@arco-design/web-react';
+import { Close, Sun, Moon, Monitor } from '@icon-park/react';
+import { Button, Input, Message } from '@arco-design/web-react';
+import classNames from 'classnames';
 
 export type SetupMode = 'required' | 'preview';
 
@@ -98,7 +99,6 @@ export const InitialSetupDialog: React.FC<Props> = ({ mode, onClose }) => {
   const [selectedPreset, setSelectedPreset] = useState<string>('deepseek');
   const [baseUrl, setBaseUrl] = useState('https://api.deepseek.com/v1');
   const [apiKey, setApiKey] = useState('');
-  const [showKey, setShowKey] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark' | 'system'>('system');
   // Start from the app's current language instead of hardcoding zh-CN.
   // Previously this dialog opened after login and force-switched the whole
@@ -317,16 +317,17 @@ export const InitialSetupDialog: React.FC<Props> = ({ mode, onClose }) => {
               API Key {!needsKey && <span className='text-12px text-t-tertiary font-normal'>(optional for local)</span>}
             </div>
             <div className='relative'>
-              <input type={showKey ? 'text' : 'password'} value={apiKey}
-                onChange={e => { setApiKey(e.target.value); setTestStatus('idle'); }}
-                placeholder={preset.keyPlaceholder} autoComplete='off' spellCheck={false} disabled={!needsKey}
-                className='w-full h-40px rd-8px border border-border-2 bg-base px-12px pr-40px text-14px text-t-primary outline-none transition-colors focus:border-primary-6 font-mono disabled:bg-3 disabled:text-t-tertiary disabled:cursor-not-allowed' />
-              {needsKey && (
-                <button type='button' onClick={() => setShowKey(v => !v)}
-                  className='absolute right-8px top-1/2 -translate-y-1/2 flex items-center justify-center w-28px h-28px rd-1/2 border-none bg-transparent cursor-pointer text-t-tertiary hover:text-t-primary'>
-                  {showKey ? <PreviewCloseOne size={16} /> : <PreviewOpen size={16} />}
-                </button>
-              )}
+              <Input.Password
+                value={apiKey}
+                onChange={(v) => { setApiKey(v); setTestStatus('idle'); }}
+                placeholder={preset.keyPlaceholder}
+                autoComplete='off'
+                spellCheck={false}
+                disabled={!needsKey}
+                visibilityToggle={needsKey}
+                className='!font-mono'
+                style={{ width: '100%' }}
+              />
             </div>
             {needsKey && preset.keyUrl && (
               <div className='flex items-center gap-8px rd-8px bg-3 px-12px py-8px text-12px text-t-secondary'>
@@ -341,18 +342,21 @@ export const InitialSetupDialog: React.FC<Props> = ({ mode, onClose }) => {
           <div className='space-y-8px'>
             <div className='text-13px font-medium text-t-primary'>{t('common.setupInit.baseUrl', { defaultValue: 'Base URL' })}</div>
             <div className='flex gap-8px'>
-              <input type='text' value={baseUrl}
-                onChange={e => { setBaseUrl(e.target.value); setTestStatus('idle'); setDetectedProvider(null); }}
+              <Input
+                value={baseUrl}
+                onChange={(v) => { setBaseUrl(v); setTestStatus('idle'); setDetectedProvider(null); }}
                 placeholder='https://api.deepseek.com/v1'
-                className='flex-1 h-40px rd-8px border border-border-2 bg-base px-12px text-14px text-t-primary outline-none transition-colors focus:border-primary-6' />
-              <button type='button' disabled={!canTest || testing} onClick={handleTestConnection}
-                className={`shrink-0 h-40px px-16px rd-8px border-none cursor-pointer text-13px font-medium transition-colors whitespace-nowrap
-                  ${testStatus === 'e2e-ok' ? 'bg-success-1 text-success-6 border border-success-6' : ''}
-                  ${testStatus === 'ok' ? 'bg-primary-1 text-primary-6 border border-primary-6' : ''}
-                  ${testStatus === 'fail' ? 'bg-danger-1 text-danger-6 border border-danger-6' : ''}
-                  ${testStatus === 'testing' ? 'bg-3 text-t-tertiary !cursor-wait' : ''}
-                  ${testStatus === 'idle' || testStatus === 'testing' ? 'bg-primary-6 text-white hover:bg-primary-7' : ''}
-                  ${!canTest && testStatus === 'idle' ? 'opacity-40 !cursor-not-allowed' : ''}`}>
+                style={{ flex: 1 }}
+              />
+              <Button
+                loading={testing}
+                disabled={!canTest}
+                onClick={handleTestConnection}
+                className={classNames('shrink-0', {
+                  '!bg-success-1 !text-success-6 !border !border-success-6': testStatus === 'ok' || testStatus === 'e2e-ok',
+                  '!bg-danger-1 !text-danger-6 !border !border-danger-6': testStatus === 'fail',
+                })}
+              >
                 {testing
                   ? t('common.setupInit.testing', { defaultValue: 'Testing...' })
                   : testStatus === 'e2e-ok' || testStatus === 'ok'
@@ -360,7 +364,7 @@ export const InitialSetupDialog: React.FC<Props> = ({ mode, onClose }) => {
                     : testStatus === 'fail'
                       ? t('common.setupInit.failed', { defaultValue: 'Failed' })
                       : t('common.setupInit.test', { defaultValue: 'Test' })}
-              </button>
+              </Button>
             </div>
             {detectedProvider && (
               <div className='flex items-center gap-6px text-12px text-success-6 bg-success-1 rd-6px px-10px py-6px'>
