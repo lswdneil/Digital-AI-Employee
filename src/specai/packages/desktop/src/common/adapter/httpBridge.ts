@@ -6,7 +6,7 @@
  * so existing renderer code works without changes.
  */
 
-import { getStoredAccessToken } from '@/common/auth/auth-storage';
+import { getStoredAccessToken, getStoredRefreshToken, storeTokens } from '@/common/auth/auth-storage';
 
 // ---------------------------------------------------------------------------
 // Base URL
@@ -255,7 +255,8 @@ export async function httpRequest<T>(
   // (login/refresh/setup/status) must stay callable without a token; for
   // everything else the token gates access (desktop + WebUI both require it).
   const PUBLIC_PATHS = ['/api/auth/login', '/api/auth/refresh', '/api/auth/setup', '/api/auth/status', '/api/health'];
-  if (!PUBLIC_PATHS.some((p) => path.startsWith(p))) {
+  const isPublicPath = PUBLIC_PATHS.some((p) => path.startsWith(p));
+  if (!isPublicPath) {
     const token = getAccessTokenForBridge();
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
@@ -267,11 +268,25 @@ export async function httpRequest<T>(
     body !== undefined ? JSON.stringify(redactForLog(body)).slice(0, 500) : '(no body)'
   );
 
-  const response = await fetch(url, {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  const doFetch = (): Promise<Response> =>
+    fetch(url, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+
+  let response = await doFetch();
+
+  // Access token expired → try to refresh once and retry, so long-lived
+  // sessions don't silently degrade to empty data (e.g. the Guid page's
+  // assistants/agents lists) with no user-visible error.
+  if (response.status === 401 && !isPublicPath) {
+    const newToken = await refreshAccessTokenForBridge();
+    if (newToken) {
+      headers['Authorization'] = `Bearer ${newToken}`;
+      response = await doFetch();
+    }
+  }
 
   if (!response.ok) {
     let errorBody: unknown;
@@ -301,6 +316,36 @@ export async function httpRequest<T>(
     return json.data as T;
   }
   return json as T;
+}
+
+/**
+ * Exchange the stored refresh token for a fresh access token and persist the
+ * rotated pair. Returns the new access token, or null when there is no usable
+ * refresh token / the backend rejected it.
+ */
+async function refreshAccessTokenForBridge(): Promise<string | null> {
+  try {
+    const refreshToken = getStoredRefreshToken();
+    if (!refreshToken) return null;
+    const response = await fetch(`${getBaseUrl()}/api/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    });
+    if (!response.ok) return null;
+    const json = (await response.json().catch((): null => null)) as
+      | { data?: { accessToken?: string; refreshToken?: string } }
+      | null;
+    const data = json?.data ?? (json as { accessToken?: string; refreshToken?: string } | null);
+    const newToken = data?.accessToken;
+    if (newToken) {
+      storeTokens({ accessToken: newToken, refreshToken: data?.refreshToken || refreshToken, tokenType: 'Bearer', expiresIn: 0 });
+    }
+    return newToken || null;
+  } catch (error) {
+    console.error('[httpBridge] token refresh failed:', error);
+    return null;
+  }
 }
 
 // ---------------------------------------------------------------------------
