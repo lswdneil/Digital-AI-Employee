@@ -148,10 +148,13 @@ body[arco-theme='dark'] {
 }
 
 /* Arco's arco.css puts 'Inter' first in font-family, which causes very thin
-   text on systems that have Inter installed. Override to use system fonts. */
+   text on systems that have Inter installed. Override to use system fonts.
+   Also give body the theme-aware text color — without it, inherited text
+   defaults to black and stays unreadable on dark backgrounds. */
 html,
 body {
   font-family: var(--font-family);
+  color: var(--text-1);
 }
 
 /* Override Arco Design component backgrounds to white in light mode */
