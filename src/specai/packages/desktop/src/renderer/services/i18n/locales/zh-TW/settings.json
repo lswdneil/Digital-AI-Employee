@@ -1106,5 +1106,9 @@
   "modelsAvailable": "個可用模型",
   "platformDetected": "已偵測到 {{platform}}",
   "providerIdConflict": "Provider id 已存在，請重試。",
-  "agent_namePlaceholder": "Agent 名稱"
+  "agent_namePlaceholder": "Agent 名稱",
+  "deviceId": "設備 ID",
+  "deviceIdCopied": "已複製",
+  "deviceIdUnavailable": "不可用",
+  "deviceIdHint": "與本機可上網網卡關聯，用於雲端設備統計"
 }

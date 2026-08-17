@@ -1098,5 +1098,9 @@
   "modelsAvailable": "models available",
   "platformDetected": "Detected {{platform}}",
   "providerIdConflict": "Provider id already exists, retry.",
-  "agent_namePlaceholder": "Agent name"
+  "agent_namePlaceholder": "Agent name",
+  "deviceId": "Device ID",
+  "deviceIdCopied": "Copied",
+  "deviceIdUnavailable": "Unavailable",
+  "deviceIdHint": "Tied to this computer's online network adapter for cloud device statistics"
 }

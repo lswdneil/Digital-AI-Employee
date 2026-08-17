@@ -1100,5 +1100,9 @@
   "modelsAvailable": "개 모델 사용 가능",
   "platformDetected": "{{platform}} 감지됨",
   "providerIdConflict": "Provider id가 이미 존재합니다. 다시 시도하세요.",
-  "agent_namePlaceholder": "Agent 이름"
+  "agent_namePlaceholder": "Agent 이름",
+  "deviceId": "기기 ID",
+  "deviceIdCopied": "복사됨",
+  "deviceIdUnavailable": "사용 불가",
+  "deviceIdHint": "이 PC의 온라인 네트워크 어댑터와 연결되어 클라우드 기기 통계에 사용됩니다"
 }

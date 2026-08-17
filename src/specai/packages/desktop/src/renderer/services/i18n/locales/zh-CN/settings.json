@@ -1101,5 +1101,9 @@
   "localProviderDetected": "已检测到",
   "modelsAvailable": "个可用模型",
   "providerIdConflict": "Provider id 已存在，请重试。",
-  "agent_namePlaceholder": "Agent 名称"
+  "agent_namePlaceholder": "Agent 名称",
+  "deviceId": "设备 ID",
+  "deviceIdCopied": "已复制",
+  "deviceIdUnavailable": "不可用",
+  "deviceIdHint": "与本机可上网网卡关联，用于云端设备统计"
 }

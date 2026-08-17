@@ -1100,5 +1100,9 @@
   "modelsAvailable": "доступных моделей",
   "platformDetected": "Обнаружен {{platform}}",
   "providerIdConflict": "Provider id уже существует. Повторите попытку.",
-  "agent_namePlaceholder": "Имя Agent"
+  "agent_namePlaceholder": "Имя Agent",
+  "deviceId": "ID устройства",
+  "deviceIdCopied": "Скопировано",
+  "deviceIdUnavailable": "Недоступно",
+  "deviceIdHint": "Привязан к сетевому адаптеру этого ПК для облачной статистики устройств"
 }

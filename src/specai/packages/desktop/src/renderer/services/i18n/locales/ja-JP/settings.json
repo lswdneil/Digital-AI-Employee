@@ -1100,5 +1100,9 @@
   "modelsAvailable": "個の利用可能モデル",
   "platformDetected": "{{platform}} を検出",
   "providerIdConflict": "Provider id は既に存在します。再試行してください。",
-  "agent_namePlaceholder": "Agent 名"
+  "agent_namePlaceholder": "Agent 名",
+  "deviceId": "デバイス ID",
+  "deviceIdCopied": "コピーしました",
+  "deviceIdUnavailable": "利用不可",
+  "deviceIdHint": "このPCのオンラインネットワークアダプターに関連付けられ、クラウドのデバイス統計に使用されます"
 }

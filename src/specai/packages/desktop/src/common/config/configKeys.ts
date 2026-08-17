@@ -30,6 +30,8 @@ export type ConfigKeyMap = {
   language: string;
   theme: string;
   colorScheme: string;
+  /** Hashed device ID (tied to the online physical NIC MAC) for cloud device statistics. */
+  deviceId: string | undefined;
   'ui.zoomFactor': number | undefined;
   'window.bounds': { x?: number; y?: number; width: number; height: number } | undefined;
   'webui.desktop.enabled': boolean | undefined;

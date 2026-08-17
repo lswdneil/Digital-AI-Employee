@@ -1135,6 +1135,15 @@ export const hardware = {
 };
 
 // ---------------------------------------------------------------------------
+// Device — online physical NIC MAC (for the device ID feature). The raw MAC is
+// only used to derive a one-way hashed device ID on the renderer side.
+// ---------------------------------------------------------------------------
+
+export const device = {
+  getOnlineMac: bridge.buildProvider<string | null, void>('device:get-online-mac'),
+};
+
+// ---------------------------------------------------------------------------
 // WebUI — mix: start/stop/getStatus/statusChanged stay IPC (Electron-only
 // lifecycle owned by the main process, can't run in backend); credential
 // operations route to backend /api/webui/* under local-mode.

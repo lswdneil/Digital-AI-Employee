@@ -1098,5 +1098,9 @@
   "modelsAvailable": "kullanılabilir model",
   "platformDetected": "{{platform}} algılandı",
   "providerIdConflict": "Provider id zaten mevcut. Lütfen tekrar deneyin.",
-  "agent_namePlaceholder": "Agent Adı"
+  "agent_namePlaceholder": "Agent Adı",
+  "deviceId": "Cihaz Kimliği",
+  "deviceIdCopied": "Kopyalandı",
+  "deviceIdUnavailable": "Kullanılamıyor",
+  "deviceIdHint": "Bu bilgisayarın çevrimiçi ağ bağdaştırıcısına bağlıdır; bulut cihaz istatistikleri için kullanılır"
 }

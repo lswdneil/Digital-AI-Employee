@@ -5,11 +5,12 @@
  */
 
 import { Divider, Typography, Button, Message } from '@arco-design/web-react';
-import { Github, Right } from '@icon-park/react';
-import React, { useState } from 'react';
+import { Copy, Github, Right } from '@icon-park/react';
+import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import classNames from 'classnames';
 import { useSettingsViewMode } from '../settingsViewContext';
+import { useDeviceId } from '@/renderer/hooks/system/useDeviceId';
 
 import FeedbackReportModal from './FeedbackReportModal';
 
@@ -31,9 +32,18 @@ const AboutModalContent: React.FC = () => {
   const isPageMode = viewMode === 'page';
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [message, messageContext] = Message.useMessage();
+  const { deviceId, loading } = useDeviceId();
   const notYet = () => message.info?.('功能开发中，敬请期待');
   const GITHUB_URL = 'https://github.com/lswdneil/Digital-AI-Employee';
   const openGitHub = () => window.open(GITHUB_URL, '_blank', 'noopener');
+
+  const handleCopyDeviceId = useCallback(() => {
+    if (!deviceId) return;
+    void navigator.clipboard
+      ?.writeText(deviceId)
+      .then(() => message.success?.(t('settings.deviceIdCopied', { defaultValue: 'Copied' })))
+      .catch(() => message.error?.(t('common.failed', { defaultValue: 'Failed' })));
+  }, [deviceId, message, t]);
  
   const linkItems: LinkItem[] = [
     {
@@ -97,6 +107,29 @@ const AboutModalContent: React.FC = () => {
             </div>
             <div className='text-11px text-t-tertiary text-center mb-16px'>
               Pi SDK {__PI_SDK_VERSION__} | Multi-Agent {__PI_MULTI_AGENT_VERSION__}
+            </div>
+            {/* Device ID — tied to the online physical NIC MAC (hashed), used by
+                the future cloud device-count dashboard. */}
+            <div className='flex items-center justify-center gap-8px mb-16px'>
+              <span className='text-11px text-t-tertiary'>{t('settings.deviceId', { defaultValue: 'Device ID' })}</span>
+              {loading ? (
+                <span className='text-11px text-t-tertiary'>...</span>
+              ) : deviceId ? (
+                <>
+                  <span className='text-11px font-mono text-t-primary select-all'>{deviceId}</span>
+                  <button
+                    type='button'
+                    onClick={handleCopyDeviceId}
+                    aria-label={t('common.copy', { defaultValue: 'Copy' })}
+                    title={t('common.copy', { defaultValue: 'Copy' })}
+                    className='p-2px cursor-pointer border-none bg-transparent text-t-tertiary hover:text-primary-6 transition-colors'
+                  >
+                    <Copy theme='outline' size='13' />
+                  </button>
+                </>
+              ) : (
+                <span className='text-11px text-t-tertiary'>{t('settings.deviceIdUnavailable', { defaultValue: 'Unavailable' })}</span>
+              )}
             </div>
             <div className='flex flex-col items-center gap-12px w-full max-w-300px bg-fill-2 p-16px rounded-lg'>
               <Button

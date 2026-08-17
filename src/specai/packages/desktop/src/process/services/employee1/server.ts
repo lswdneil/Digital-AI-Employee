@@ -660,6 +660,29 @@ export async function startEmployee1Server(
         return;
       }
 
+      // POST /api/telemetry/device — cloud device-count telemetry (reserved).
+      // The hashed device ID (see renderer useDeviceId) would be uploaded here
+      // so the cloud dashboard can count how many hardware devices run the app
+      // worldwide. Cloud integration is NOT implemented yet — accept the report
+      // shape and return success so the client contract is stable.
+      if (req.method === 'POST' && pathname === '/api/telemetry/device') {
+        const chunks: Buffer[] = [];
+        req.on('data', (c: Buffer) => chunks.push(c));
+        req.on('end', () => {
+          try {
+            const payload = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+            // TODO(cloud): forward payload { deviceId, appVersion, os, platform }
+            // to the cloud platform for global device counting. Not implemented.
+            console.log('[Telemetry] device report received (cloud not implemented):', JSON.stringify(payload).slice(0, 200));
+          } catch {
+            // ignore malformed body
+          }
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ success: true, data: { accepted: true } }));
+        });
+        return;
+      }
+
 // GET / — Control Panel
       if (req.method === 'GET' && (pathname === '/' || pathname === '/control-panel')) {
         // Resolve from multiple locations (mirrors /devtools):
