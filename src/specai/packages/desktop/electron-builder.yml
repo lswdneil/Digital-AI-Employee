@@ -113,6 +113,12 @@ extraResources:
     to: logos
   - from: resources/hub
     to: hub
+  # OfficeCLI binary (Employee #1 Office document generation) — placed by
+  # scripts/prepareOfficeCLI.js under resources/officecli/<plat-arch>/officecli[.exe]
+  - from: resources/officecli
+    to: officecli
+    filter:
+      - '**/*'
 win:
   target:
     - nsis
