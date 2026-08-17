@@ -8,7 +8,7 @@
 // ANY module that calls app.getPath('userData'), because Electron caches the path on first call.
 import './process/utils/configureChromium';
 import { installGpuCrashHandler } from './process/utils/gpuRecovery';
-import { captureBackendStartupFailure, initSentry, scheduleStartupLogReport, setSentryDeviceId } from './sentry';
+import { initSentry, scheduleStartupLogReport, setSentryDeviceId } from './sentry';
 
 initSentry();
 
@@ -20,10 +20,8 @@ import * as path from 'path';
 import { initMainAdapterWithWindow } from './common/adapter/main';
 import { ipcBridge } from './common';
 import { initializeProcess } from './process';
-import { classifyBackendStartupFailure } from './process/startup/backendStartupFailure';
 import { installQuitCleanup } from './process/startup/quitCleanup';
 import { ProcessConfig } from './process/utils/initStorage';
-import type { BackendStartupFailureInfo } from './common/types/platform/electron';
 import { registerWindowMaximizeListeners } from '@process/bridge';
 import { BackendLifecycleManager } from '@specai/web-host';
 import { resolveBinaryPath } from '@process/backend';
@@ -204,31 +202,15 @@ let disposeCronResumeListener: (() => void) | null = null;
 // Flag tracking whether the backend subprocess started successfully. Read by
 // the deferred runBackendMigrations trigger in createWindow().
 let backendStartedOk = false;
-let backendStartupFailed = false;
-let backendStartupFailureInfo: BackendStartupFailureInfo | null = null;
 let backendMigrationsScheduled = false;
 let ensureAdminUserPromise: Promise<void> | null = null;
 
 ipcMain.on('get-backend-port', (event) => {
-  // Return the actual port: aioncore port first, then Employee1 port (set by handleAppReady).
+  // Return the actual port: Employee #1 port (set by handleAppReady).
   // BackendLifecycleManager is never started in Employee1 mode, so backendManager.port is always 0.
   const g = globalThis as typeof globalThis & { __backendPort?: number };
   event.returnValue = backendManager.port || g.__backendPort || 0;
 });
-
-ipcMain.on('get-backend-startup-failed', (event) => {
-  event.returnValue = backendStartupFailed;
-});
-
-ipcMain.on('get-backend-startup-failure', (event) => {
-  event.returnValue = backendStartupFailureInfo;
-});
-
-function markBackendStartupFailed(error: unknown): void {
-  backendStartupFailed = true;
-  backendStartupFailureInfo = classifyBackendStartupFailure(error);
-  (globalThis as typeof globalThis & { __backendStartupFailed?: boolean }).__backendStartupFailed = true;
-}
 
 function registerCronResumeBridge(backendPort: number): void {
   disposeCronResumeListener?.();
@@ -298,9 +280,6 @@ function markBackendReady(backendPort: number, source: string): void {
   exposeBackendPort(backendPort);
   registerCronResumeBridge(backendPort);
   backendStartedOk = true;
-  backendStartupFailed = false;
-  backendStartupFailureInfo = null;
-  (globalThis as typeof globalThis & { __backendStartupFailed?: boolean }).__backendStartupFailed = false;
   void ensureAdminUserOnce(backendPort);
   scheduleBackendMigrations();
 }
@@ -548,7 +527,7 @@ const handleAppReady = async (): Promise<void> => {
 
   initEmployee1Bridge();
 
-  // Directly start Employee #1 — no aioncore dependency
+  // Directly start Employee #1 — no external backend dependency
   try {
     const { getAgentService } = await import('./process/bridge/employee1Bridge');
     const e1AgentService = getAgentService();
@@ -650,7 +629,7 @@ const handleAppReady = async (): Promise<void> => {
             // Spawning a second backend here would race the first on SQLite.
             const port = (globalThis as typeof globalThis & { __backendPort?: number }).__backendPort;
             if (!port) {
-              throw new Error('[WebUI] Cannot start: aioncore is not running (globalThis.__backendPort unset)');
+              throw new Error('[WebUI] Cannot start: backend port is not ready (globalThis.__backendPort unset)');
             }
             return port;
           })(),
@@ -840,7 +819,7 @@ installQuitCleanup({
     disposeCronResumeListener?.();
     disposeCronResumeListener = null;
   },
-  // Stop aioncore subprocess — backend shutdown kills all agent children
+  // Stop the backend subprocess — backend shutdown kills all agent children
   // transitively (no separate frontend workerTaskManager remains).
   stopBackend: () => backendManager.stop(),
   destroyPetWindow: async () => {

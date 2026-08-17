@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Employee #1 WebUI — standalone web server with Pi SDK backend.
- * No aioncore dependency. Employee #1 is the sole backend.
+ * No external backend dependency. Employee #1 is the sole backend.
  *
  * Uses NodePlatformServices (no Electron required).
  */

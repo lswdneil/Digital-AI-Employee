@@ -47,17 +47,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
   captureFeedbackScreenshot: () => ipcRenderer.invoke('feedback:capture-screenshot'),
 });
 
-// Synchronously fetch the backend port (aioncore or Employee #1) and expose it
+// Synchronously fetch the backend port (Employee #1) and expose it
 // to the renderer via contextBridge.
-// The 'get-backend-port' IPC handler now returns either aioncore's port or
-// Employee #1's port (set by handleAppReady before createWindow runs).
+// The 'get-backend-port' IPC handler returns Employee #1's port
+// (set by handleAppReady before createWindow runs).
 const backendPort = ipcRenderer.sendSync('get-backend-port') as number;
-const backendStartupFailed = ipcRenderer.sendSync('get-backend-startup-failed') as boolean;
-const backendStartupFailure = ipcRenderer.sendSync('get-backend-startup-failure') as unknown;
 
 contextBridge.exposeInMainWorld('__backendPort', backendPort > 0 ? backendPort : 0);
-contextBridge.exposeInMainWorld('__backendStartupFailed', backendStartupFailed === true);
-contextBridge.exposeInMainWorld('__backendStartupFailure', backendStartupFailure ?? null);
 
 // 托盘事件监听 - 将 IPC 事件转换为 DOM 事件
 // Tray event listeners - convert IPC events to DOM events

@@ -1,18 +1,16 @@
 ---
 name: bump-version
-description: Use when bumping the specai version: query AionCore release, verify artifacts, update package.json, generate CHANGELOG, branch, commit, push, create PR, wait for merge, tag release.
+description: Use when bumping the SPEC.AI version: update package.json, generate CHANGELOG, branch, commit, push, create PR, wait for merge, tag release.
 ---
 
 # Bump Version
 
-Automate the specai release preparation: query AionCore release → verify artifacts → update versions → generate CHANGELOG → branch → PR → tag.
+Automate the SPEC.AI release preparation: update versions → generate CHANGELOG → branch → PR → tag.
 
-**Usage:** `/bump-version [version] [flags]`
+**Usage:** `/bump-version [version]`
 
-- `/bump-version` — auto patch + latest AionCore
-- `/bump-version 2.2.0` — explicit specai version + latest AionCore
-- `/bump-version 2.2.0 --core v0.1.12` — explicit both versions
-- `/bump-version --skip-core` — pure frontend release (don't touch aioncoreVersion)
+- `/bump-version` — auto patch + 1
+- `/bump-version 2.2.0` — explicit SPEC.AI version
 
 ## Workflow
 
@@ -34,57 +32,22 @@ git pull --rebase origin main
 
 Fails → Stop: "Failed to pull latest code. Please resolve conflicts or network issues first."
 
-### Step 3: Determine specai Target Version
+### Step 3: Determine Target Version
 
 Read `package.json` → extract `version` field.
 
 - **Argument provided** → use as-is
 - **No argument** → parse `major.minor.patch`, increment `patch` by 1
 
-Display: "Bumping specai: {current} → {target}"
+Display: "Bumping SPEC.AI: {current} → {target}"
 
-### Step 4: Query AionCore Latest Release
+### Step 4: Update package.json
 
-**Skip entirely if `--skip-core` is set.**
+Use Edit tool to replace `"version": "{current}"` → `"version": "{target}"`.
 
-```bash
-gh release view --repo iOfficeAI/AionCore --json tagName,body
-```
+### Step 5: Generate CHANGELOG Entry
 
-- If `--core <version>` provided → use that tag instead of latest
-- Display the AionCore version and ask user to confirm before continuing
-- Also read current `aioncoreVersion` from `package.json` — if it already matches the queried version, warn the user and ask whether to proceed or use `--skip-core`
-
-### Step 5: Verify AionCore Artifacts
-
-**Skip if `--skip-core`.**
-
-```bash
-gh release view <tag> --repo iOfficeAI/AionCore --json assets --jq '.assets[].name'
-```
-
-Verify all 7 expected assets exist:
-
-- `aioncore-<tag>-x86_64-unknown-linux-gnu.tar.gz`
-- `aioncore-<tag>-aarch64-unknown-linux-gnu.tar.gz`
-- `aioncore-<tag>-x86_64-apple-darwin.tar.gz`
-- `aioncore-<tag>-aarch64-apple-darwin.tar.gz`
-- `aioncore-<tag>-x86_64-pc-windows-msvc.zip`
-- `aioncore-<tag>-aarch64-pc-windows-msvc.zip`
-- `aioncore-checksums.txt`
-
-Missing → Stop: "AionCore {tag} is missing artifacts: {list}. Wait for CI to complete or check for build failures."
-
-### Step 6: Update package.json
-
-Use Edit tool to replace:
-
-- `"version": "{current}"` → `"version": "{target}"`
-- `"aioncoreVersion": "{old}"` → `"aioncoreVersion": "{new core tag}"` (skip if `--skip-core`)
-
-### Step 7: Generate CHANGELOG Entry
-
-#### 7a: Determine Previous Tag
+#### 5a: Determine Previous Tag
 
 ```bash
 git describe --tags --abbrev=0
@@ -92,7 +55,7 @@ git describe --tags --abbrev=0
 
 This gives the most recent tag (e.g. `v2.1.2`).
 
-#### 7b: Collect Frontend Changes
+#### 5b: Collect Changes
 
 ```bash
 git log v{previous}..HEAD --oneline --no-merges --format="%s"
@@ -103,13 +66,7 @@ git log v{previous}..HEAD --oneline --no-merges --format="%s"
 - Group by type (Features, Bug Fixes, Refactoring, Performance, Styling)
 - Format each as: `- **scope:** description (#PR)`
 
-#### 7c: Collect AionCore Changes
-
-From step 4's release body (already in conventional-changelog format from release-please). Parse into same grouped format.
-
-**Skip if `--skip-core`.**
-
-#### 7d: Compose and Write CHANGELOG.md
+#### 5c: Compose and Write CHANGELOG.md
 
 If `CHANGELOG.md` exists at repo root → read its current content.
 If not → start with empty string.
@@ -131,23 +88,16 @@ Prepend the new entry in this format:
 
 - **thinking:** add streaming indicator (#3015)
 
-### Core ([{core tag}](https://github.com/iOfficeAI/AionCore/releases/tag/{core tag}))
-
-#### Bug Fixes
-
-- **acp:** load user MCP servers and emit empty-finish diagnostic (#327)
-
 ---
 ```
 
 Rules:
 
-- If `--skip-core`: omit the entire "### Core" section
-- If no frontend commits since last tag: show `_No frontend changes in this release._` under "### Desktop"
+- If no commits since last tag: show `_No changes in this release._` under "### Desktop"
 - Date format: `YYYY-MM-DD`
 - Always keep the top-level `# Changelog` header exactly once
 
-### Step 8: Quality Checks
+### Step 6: Quality Checks
 
 ```bash
 bun run lint
@@ -159,7 +109,7 @@ bunx tsc --noEmit
 - **format** → Auto-fixes silently.
 - **tsc fails** → Stop: "TypeScript errors found. Please fix them before bumping."
 
-### Step 9: Run Tests
+### Step 7: Run Tests
 
 ```bash
 bunx vitest run
@@ -167,27 +117,21 @@ bunx vitest run
 
 Fails → Stop: "Tests failed. Please fix before bumping."
 
-### Step 10: Branch, Commit, Push
+### Step 8: Branch, Commit, Push
 
 ```bash
 git checkout -b chore/bump-version-{target}
 git add package.json CHANGELOG.md
-git commit -m "chore: bump version to {target} and aioncore to {core tag}"
+git commit -m "chore: bump version to {target}"
 just push -u origin chore/bump-version-{target}
 ```
 
-If `--skip-core`:
-
-```bash
-git commit -m "chore: bump version to {target}"
-```
-
-### Step 11: Create PR
+### Step 9: Create PR
 
 ```bash
 gh pr create --base main \
   --title "chore: bump version to {target}" \
-  --body "<the CHANGELOG entry generated in Step 7>"
+  --body "<the CHANGELOG entry generated in Step 5>"
 ```
 
 Display PR URL. Then pause:
@@ -196,7 +140,7 @@ Display PR URL. Then pause:
 
 **Wait for user confirmation before proceeding.**
 
-### Step 12: Cleanup + Tag
+### Step 10: Cleanup + Tag
 
 ```bash
 git checkout main
@@ -233,14 +177,12 @@ Display: "Tag v{target} created and pushed. Release build triggered! Action: {ru
 ```
  1. Must be on clean main
  2. git pull --rebase
- 3. Determine specai target version (patch+1 or explicit)
- 4. Query AionCore latest release (or --core / --skip-core)
- 5. Verify AionCore artifacts (7 files)
- 6. Edit package.json (version + aioncoreVersion)
- 7. Generate CHANGELOG entry (frontend commits + AionCore release body)
- 8. lint + format + tsc
- 9. vitest run
-10. branch → commit → push
-11. gh pr create → wait for merge
-12. cleanup → git tag → git push tag
+ 3. Determine target version (patch+1 or explicit)
+ 4. Edit package.json version
+ 5. Generate CHANGELOG entry (commits since last tag)
+ 6. lint + format + tsc
+ 7. vitest run
+ 8. branch → commit → push
+ 9. gh pr create → wait for merge
+10. cleanup → git tag → git push tag
 ```

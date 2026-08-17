@@ -10,7 +10,7 @@
  * "gemini-with-google-auth" before "gemini") to avoid false matches.
  */
 
-import { AuthType } from '@office-ai/aioncli-core';
+import { AuthType } from '@/common/api/authType';
 import { isNewApiPlatform } from '@/common/utils/platformConstants';
 
 /**

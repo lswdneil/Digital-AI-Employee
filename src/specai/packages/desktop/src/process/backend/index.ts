@@ -1,16 +1,16 @@
 /**
- * Backend binary resolution (aioncore compatibility shim).
+ * Backend binary resolution (compatibility shim).
  *
- * With Employee #1 replacing aioncore, the binary resolver is no longer
- * needed at runtime. This stub keeps the import chain working for the
- * aioncore startup path which is skipped when Employee1 mode is active.
+ * With Employee #1 running in-process, no external backend binary is needed.
+ * This stub keeps the import chain working for the legacy external-backend
+ * startup path which is skipped when Employee1 mode is active.
  */
 
 import * as path from 'path';
 
 /**
- * Resolve the aioncore binary path (legacy).
- * Returns an empty string since aioncore is replaced by Employee #1.
+ * Resolve the external backend binary path (legacy).
+ * Returns an empty string since Employee #1 runs in-process.
  * The caller (BackendLifecycleManager) gracefully handles an empty path.
  */
 export function resolveBinaryPath(): string {

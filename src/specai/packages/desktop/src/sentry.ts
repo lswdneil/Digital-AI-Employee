@@ -10,7 +10,6 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { getOrCreateAnalyticsId } from './process/utils/analyticsId';
-import { classifyBackendStartupFailure } from './process/startup/backendStartupFailure';
 
 // 抑制 Chromium GPU 崩溃噪声（参见 ELECTRON-9A / ELECTRON-9D）：
 // 自愈逻辑在 gpuRecovery 中处理，事件流量已无价值。
@@ -18,12 +17,6 @@ const GPU_CRASH_DROP_PATTERNS = [
   /'GPU' process exited with /,
   /IntentionallyCrashBrowserForUnusableGpuProcess/,
   /GPU process isn't usable\. Goodbye/,
-];
-const BACKEND_STARTUP_SECONDARY_DROP_PATTERNS = [
-  /globalThis\.__backendPort unset/,
-  /window\.__backendPort/,
-  /Failed to fetch/,
-  /ECONNREFUSED/,
 ];
 
 type SearchableEvent = {
@@ -76,23 +69,6 @@ function collectEventSearchText(event: SearchableEvent): string[] {
   return haystacks;
 }
 
-function hasBackendStartupFailed(): boolean {
-  return (globalThis as typeof globalThis & { __backendStartupFailed?: boolean }).__backendStartupFailed === true;
-}
-
-function isBackendStartupFailureEvent(event: { tags?: Record<string, unknown> }): boolean {
-  return event.tags?.['specai.failure'] === 'backend_startup';
-}
-
-function isBackendStartupSecondaryEvent(event: { tags?: Record<string, unknown> }, haystacks: string[]): boolean {
-  if (isBackendStartupFailureEvent(event)) {
-    return false;
-  }
-  return (
-    hasBackendStartupFailed() && BACKEND_STARTUP_SECONDARY_DROP_PATTERNS.some((re) => haystacks.some((h) => re.test(h)))
-  );
-}
-
 export function initSentry(): void {
   Sentry.init({
     dsn: process.env.SENTRY_DSN,
@@ -100,9 +76,6 @@ export function initSentry(): void {
     beforeSend(event) {
       const haystacks = collectEventSearchText(event);
       if (GPU_CRASH_DROP_PATTERNS.some((re) => haystacks.some((h) => re.test(h)))) {
-        return null;
-      }
-      if (isBackendStartupSecondaryEvent(event, haystacks)) {
         return null;
       }
       return event;
@@ -123,44 +96,6 @@ export function setSentryDeviceId(): void {
   const id = getOrCreateAnalyticsId();
   Sentry.setUser({ id });
   Sentry.setTag('device_id', id);
-}
-
-function getBackendStartupDetails(error: unknown): Record<string, unknown> | undefined {
-  if (!error || typeof error !== 'object') return undefined;
-  const details = (error as { details?: unknown }).details;
-  if (!details || typeof details !== 'object') return undefined;
-  return details as Record<string, unknown>;
-}
-
-const BACKEND_STARTUP_FLUSH_TIMEOUT_MS = 2000;
-
-export async function captureBackendStartupFailure(error: unknown): Promise<void> {
-  (globalThis as typeof globalThis & { __backendStartupFailed?: boolean }).__backendStartupFailed = true;
-  const capturedError = error instanceof Error ? error : new Error(String(error));
-  const details = getBackendStartupDetails(error);
-  const failureInfo = classifyBackendStartupFailure(error);
-  Sentry.withScope((scope) => {
-    scope.setTag('specai.failure', 'backend_startup');
-    scope.setTag('specai.backend_startup.reason', failureInfo.reason);
-    if (failureInfo.runtime) {
-      scope.setTag('specai.backend_startup.runtime', failureInfo.runtime);
-    }
-    if (typeof details?.stage === 'string') {
-      scope.setTag('specai.backend_startup.stage', details.stage);
-    }
-    if (details) {
-      scope.setContext('employee1_startup', details);
-      scope.setExtra('employee1_startup', details);
-    }
-    scope.setContext('employee1_startup_classification', { ...failureInfo });
-    scope.setExtra('employee1_startup_classification', failureInfo);
-    Sentry.captureException(capturedError);
-  });
-  try {
-    await Sentry.flush(BACKEND_STARTUP_FLUSH_TIMEOUT_MS);
-  } catch {
-    // If Sentry cannot flush during fatal startup, keep shutdown deterministic.
-  }
 }
 
 /**

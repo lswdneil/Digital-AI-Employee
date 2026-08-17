@@ -359,8 +359,7 @@ export type TChatConversation =
   // Legacy Gemini conversations. Kept solely so that the renderer can
   // open historical rows with type='gemini' (message history is served
   // by the shared messages table). The backend factory rejects any
-  // attempt to resume this conversation — see
-  // AionCore/crates/specai-common/src/enums.rs and factory.rs.
+  // attempt to resume this conversation.
   // Every field is optional because legacy rows shape-varies across
   // several older Gemini-runtime versions.
   | Omit<

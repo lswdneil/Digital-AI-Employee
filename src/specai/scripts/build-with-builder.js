@@ -451,14 +451,9 @@ try {
     return;
   }
 
-  // 5. Prepare aioncore binary (for packaged runtime usage)
-  // 5a. Prepare OfficeCLI binary (for Employee #1 Office document generation)
+  // 5. Prepare OfficeCLI binary (for Employee #1 Office document generation)
   const prepareOfficeCLI = require('./prepareOfficeCLI');
   prepareOfficeCLI();
-
-  // 5b. Prepare aioncore binary (for packaged runtime usage)
-  const prepareAioncore = require('./prepareAioncore');
-  prepareAioncore();
 
   // 6. Prepare hub resources (index.json + extension zips for offline fallback)
   execSync('node scripts/prepareHubResources.js', { stdio: 'inherit', env: process.env });

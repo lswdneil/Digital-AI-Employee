@@ -70,19 +70,6 @@
   "tray.checkUpdate": "Güncelleştirme Kontrolü",
   "tray.recentChats": "Son Sohbetler",
   "tray.untitled": "Adsız",
-  "backendStartup": {
-    "incompatibleRuntime": {
-      "title": "Bu sistem paketlenmiş backend tarafından desteklenmiyor",
-      "description": "SPEC.AI açıldı, ancak yerel AionCore backend bu Linux sürümünde çalışamaz. Desteklenen bir Linux dağıtımına yükseltip SPEC.AI'yi yeniden başlatın.",
-      "requiredVersions": "Gerekli çalışma zamanı sembolleri: {{versions}}"
-    },
-    "incompleteInstallation": {
-      "title": "SPEC.AI kurulumu eksik",
-      "description": "Bu kurulumda gerekli yerel kaynaklar eksik, bu yüzden AionCore başlatılamıyor. Lütfen en son SPEC.AI sürümünü indirip yeniden kurun.",
-      "downloadLatest": "Son sürümü indir",
-      "sendDiagnostics": "Tanı raporu gönder"
-    }
-  },
   "fileAttach.addFiles": "Dosya ekle",
   "fileAttach.myDevice": "Cihazım",
   "fileAttach.failed": "Yükleme başarısız",

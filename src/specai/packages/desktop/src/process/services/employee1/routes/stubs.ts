@@ -1,7 +1,7 @@
 /**
  * Stub route handlers for extensions, hub, channels.
  * These return empty/default responses since the full implementation
- * requires the original aioncore backend which has been replaced.
+ * has not been ported to the Employee #1 backend yet.
  */
 import type http from 'http';
 

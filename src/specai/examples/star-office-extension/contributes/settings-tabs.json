@@ -9,7 +9,7 @@
   },
   {
     "id": "specai-home",
-    "name": "AionUI Home",
+    "name": "SPEC.AI Home",
     "entryPoint": "https://specai.com/",
     "icon": "assets/star-office-icon.svg",
     "position": { "anchor": "display", "placement": "after" },
@@ -17,7 +17,7 @@
   },
   {
     "id": "specai-issues",
-    "name": "AionUI Issues",
+    "name": "SPEC.AI Issues",
     "entryPoint": "https://github.com/specai/specai/issues",
     "icon": "assets/star-office-icon.svg",
     "position": { "anchor": "display", "placement": "after" },

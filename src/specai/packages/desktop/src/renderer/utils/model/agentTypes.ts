@@ -111,25 +111,6 @@ export async function fetchDetectedAgents(): Promise<AgentMetadata[]> {
   } catch {
     // fallback to empty
   }
-  // Fallback: when backend is unavailable (Employee #1 mode), return hardcoded Employee #1
-  try {
-    const platform = await import('@/renderer/utils/platform');
-    if (platform.isElectronDesktop() && typeof window !== 'undefined' && (window as typeof window & { __backendStartupFailed?: boolean }).__backendStartupFailed === true) {
-      return [{
-        id: 'employee1',
-        name: 'SPEC 1# 数字员工',
-        name_i18n: { 'zh-CN': 'SPEC 1# 数字员工' },
-        backend: 'employee1',
-        agent_type: 'employee1' as const,
-        agent_source: 'internal' as const,
-        enabled: true,
-        available: true,
-        description: 'SPEC 1# - In-process AI Agent',
-      }];
-    }
-  } catch {
-    // ignore
-  }
   return [];
 }
 

@@ -3,7 +3,7 @@
   "description": "Star Office style activity visualization tab for all agents.",
   "settingsTabs": {
     "star-office": { "name": "Star Office" },
-    "specai-home": { "name": "AionUI Home" },
-    "specai-issues": { "name": "AionUI Issues" }
+    "specai-home": { "name": "SPEC.AI Home" },
+    "specai-issues": { "name": "SPEC.AI Issues" }
   }
 }

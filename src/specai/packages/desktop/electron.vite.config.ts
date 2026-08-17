@@ -218,33 +218,6 @@ export default defineConfig(({ mode }) => {
       plugins: [
         UnoCSS(unoConfig),
         iconParkPlugin(),
-        // @office-ai/aioncli-core is a Node.js SDK pulling in .wasm files and
-        // Node built-in modules (fs, child_process, os, etc.) that cannot be
-        // bundled for the browser. The renderer only needs `AuthType` from it.
-        // Virtual module replaces the package with a minimal stub.
-        {
-          name: 'aioncli-core-stub',
-          enforce: 'pre',
-          resolveId(id) {
-            if (id === '@office-ai/aioncli-core') return '\0aioncli-core-stub';
-            return null;
-          },
-          load(id) {
-            if (id === '\0aioncli-core-stub') {
-              return 'export var AuthType = {' +
-                'LOGIN_WITH_GOOGLE: "oauth-personal",' +
-                'USE_GEMINI: "gemini-api-key",' +
-                'USE_VERTEX_AI: "vertex-ai",' +
-                'LEGACY_CLOUD_SHELL: "cloud-shell",' +
-                'COMPUTE_ADC: "compute-default-credentials",' +
-                'USE_OPENAI: "openai",' +
-                'USE_ANTHROPIC: "anthropic",' +
-                'USE_BEDROCK: "bedrock"' +
-              '};';
-            }
-            return null;
-          },
-        },
         ...(enableSentrySourceMaps ? [sentryVitePlugin(sentryPluginOptions)] : []),
       ],
       build: {

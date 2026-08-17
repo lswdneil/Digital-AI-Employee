@@ -3,7 +3,7 @@
   "description": "Tüm ajanların aktivitelerini görselleştiren Star Office tarzı sekme.",
   "settingsTabs": {
     "star-office": { "name": "Star Office" },
-    "specai-home": { "name": "AionUI Ana Sayfa" },
-    "specai-issues": { "name": "AionUI Sorunlar" }
+    "specai-home": { "name": "SPEC.AI Ana Sayfa" },
+    "specai-issues": { "name": "SPEC.AI Sorunlar" }
   }
 }

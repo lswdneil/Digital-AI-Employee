@@ -15,8 +15,8 @@ export const removeStack = (...args: Array<() => void>) => {
 
 /**
  * Tool confirmation outcome enum
- * This is a local copy to avoid importing the entire tools module from aioncli-core
- * which contains Node.js dependencies (node:crypto) that cannot be bundled in the renderer process.
+ * This is a local copy to avoid pulling in a Node-only SDK that cannot be
+ * bundled in the renderer process.
  */
 export enum ToolConfirmationOutcome {
   ProceedOnce = 'proceed_once',

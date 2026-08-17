@@ -70,19 +70,6 @@
   "tray.checkUpdate": "Check Update",
   "tray.recentChats": "Recent Chats",
   "tray.untitled": "Untitled",
-  "backendStartup": {
-    "incompatibleRuntime": {
-      "title": "This system is not supported by the bundled backend",
-      "description": "SPEC.AI opened, but the local AionCore backend cannot run on this Linux version. Please upgrade to a supported Linux distribution and restart SPEC.AI.",
-      "requiredVersions": "Required runtime symbols: {{versions}}"
-    },
-    "incompleteInstallation": {
-      "title": "SPEC.AI installation is incomplete",
-      "description": "This installation is missing required local resources, so AionCore cannot start. Please download and reinstall the latest SPEC.AI.",
-      "downloadLatest": "Download latest",
-      "sendDiagnostics": "Send diagnostics"
-    }
-  },
   "fileAttach.addFiles": "Add files",
   "fileAttach.myDevice": "Upload from device",
   "fileAttach.failed": "Upload failed",

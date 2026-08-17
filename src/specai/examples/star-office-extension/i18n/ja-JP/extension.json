@@ -3,7 +3,7 @@
   "description": "すべてのエージェントのアクティビティを可視化するStar Officeスタイルのタブ。",
   "settingsTabs": {
     "star-office": { "name": "Star Office" },
-    "specai-home": { "name": "AionUI ホーム" },
-    "specai-issues": { "name": "AionUI 課題" }
+    "specai-home": { "name": "SPEC.AI ホーム" },
+    "specai-issues": { "name": "SPEC.AI 課題" }
   }
 }

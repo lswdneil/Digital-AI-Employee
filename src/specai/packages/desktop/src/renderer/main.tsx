@@ -13,9 +13,6 @@ if ((window as { electronAPI?: unknown }).electronAPI) {
     .then((Sentry) =>
       Sentry.init({
         beforeSend(event) {
-          if (!(window as { __backendStartupFailed?: boolean }).__backendStartupFailed) {
-            return event;
-          }
           const haystacks: string[] = [];
           if (event.message) haystacks.push(event.message);
           const exceptions = event.exception?.values ?? [];
@@ -45,13 +42,13 @@ import { createRoot } from 'react-dom/client';
 
 // Context providers
 import { AuthProvider } from './hooks/context/AuthContext';
-import { FeedbackProvider, useFeedback } from './hooks/context/FeedbackContext';
+import { FeedbackProvider } from './hooks/context/FeedbackContext';
 import { ThemeProvider } from './hooks/context/ThemeContext';
 import { PreviewProvider } from './pages/conversation/Preview/context/PreviewContext';
 import useTheme from './hooks/system/useTheme';
 
 // Arco Design
-import { Button, ConfigProvider, Result, Space, Typography } from '@arco-design/web-react';
+import { ConfigProvider } from '@arco-design/web-react';
 // Configure Arco Design to use React 18's createRoot, fixing Message component's CopyReactDOM.render error
 import '@arco-design/web-react/es/_util/react-19-adapter';
 import '@arco-design/web-react/dist/css/arco.css';
@@ -94,9 +91,6 @@ import { ConversationHistoryProvider } from './hooks/context/ConversationHistory
 import { SetupDialogProvider, useSetupDialog } from './pages/setup/SetupDialogProvider';
 import { InitialSetupDialog } from './pages/setup/InitialSetupDialog';
 import HOC from './utils/ui/HOC';
-import type { BackendStartupFailureInfo } from '@/common/types/platform/electron';
-
-const SPECAI_DOWNLOAD_URL = 'https://www.specai.com/';
 
 // Patch Korean locale with missing properties from English locale
 const koKRComplete = {
@@ -208,90 +202,9 @@ const Main = () => {
 
 const App = HOC.Wrapper(Config)(Main);
 
-const BackendIncompatibleRuntimeScreen: React.FC<{ failure: BackendStartupFailureInfo }> = ({ failure }) => {
-  const { t } = useTranslation();
-  const requiredVersions = failure.requiredVersions?.map((version) => `GLIBC_${version}`).join(', ');
-
-  return (
-    <div className='min-h-screen flex items-center justify-center bg-bg-1 px-6 text-center text-t-1'>
-      <Result
-        status='warning'
-        title={t('common.backendStartup.incompatibleRuntime.title')}
-        subTitle={
-          <div className='mx-auto max-w-[560px] text-t-secondary'>
-            <Typography.Paragraph className='m-0'>
-              {t('common.backendStartup.incompatibleRuntime.description')}
-            </Typography.Paragraph>
-            {requiredVersions ? (
-              <Typography.Paragraph className='mt-3 mb-0 text-12px text-t-tertiary'>
-                {t('common.backendStartup.incompatibleRuntime.requiredVersions', { versions: requiredVersions })}
-              </Typography.Paragraph>
-            ) : null}
-          </div>
-        }
-      />
-    </div>
-  );
-};
-
-const BackendIncompleteInstallationScreen: React.FC = () => {
-  const { t } = useTranslation();
-  const { openFeedback } = useFeedback();
-
-  const handleDownload = () => {
-    window.open(SPECAI_DOWNLOAD_URL, '_blank', 'noopener,noreferrer');
-  };
-
-  const handleFeedback = () => {
-    void openFeedback({ module: 'system-settings' });
-  };
-
-  return (
-    <div className='min-h-screen flex items-center justify-center bg-bg-1 px-6 text-center text-t-1'>
-      <Result
-        status='error'
-        title={t('common.backendStartup.incompleteInstallation.title')}
-        subTitle={
-          <div className='mx-auto max-w-[560px] text-t-secondary'>
-            <Typography.Paragraph className='m-0'>
-              {t('common.backendStartup.incompleteInstallation.description')}
-            </Typography.Paragraph>
-          </div>
-        }
-        extra={
-          <Space wrap>
-            <Button type='primary' onClick={handleDownload}>
-              {t('common.backendStartup.incompleteInstallation.downloadLatest')}
-            </Button>
-            <Button onClick={handleFeedback}>
-              {t('common.backendStartup.incompleteInstallation.sendDiagnostics')}
-            </Button>
-          </Space>
-        }
-      />
-    </div>
-  );
-};
-
-const BackendStartupFailureScreen: React.FC<{ failure: BackendStartupFailureInfo }> = ({ failure }) => {
-  if (failure.reason === 'backend_incompatible_runtime') {
-    return <BackendIncompatibleRuntimeScreen failure={failure} />;
-  }
-
-  return (
-    <FeedbackProvider>
-      <BackendIncompleteInstallationScreen />
-    </FeedbackProvider>
-  );
-};
-
 void registerPwa();
 
 const root = createRoot(document.getElementById('root')!);
-const backendStartupFailure = window.__backendStartupFailure;
-const shouldShowBackendStartupFailureScreen =
-  backendStartupFailure?.reason === 'backend_incompatible_runtime' ||
-  backendStartupFailure?.reason === 'backend_incomplete_installation';
 // Wait for the initial language to be applied before first render so the
 // login/setup pages never flash the fallback (en-US) text while the language
 // select already shows the persisted locale (i18n is initialized async from
@@ -303,17 +216,9 @@ root.render(
   </div>
 );
 void i18nReady.then(() => {
-  if (backendStartupFailure && shouldShowBackendStartupFailureScreen) {
-    root.render(
-      <Config>
-        <BackendStartupFailureScreen failure={backendStartupFailure} />
-      </Config>
-    );
-  } else {
-    root.render(
-      <AppProviders>
-        <App />
-      </AppProviders>
-    );
-  }
+  root.render(
+    <AppProviders>
+      <App />
+    </AppProviders>
+  );
 });
