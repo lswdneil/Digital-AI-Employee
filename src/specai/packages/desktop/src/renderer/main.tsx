@@ -78,6 +78,7 @@ configService.initialize().catch((err) => {
 
 // i18n
 import './services/i18n';
+import { i18nReady } from './services/i18n';
 import { registerPwa } from './services/registerPwa';
 
 import { mutate as swrMutate } from 'swr';
@@ -284,16 +285,28 @@ const backendStartupFailure = window.__backendStartupFailure;
 const shouldShowBackendStartupFailureScreen =
   backendStartupFailure?.reason === 'backend_incompatible_runtime' ||
   backendStartupFailure?.reason === 'backend_incomplete_installation';
-if (backendStartupFailure && shouldShowBackendStartupFailureScreen) {
-  root.render(
-    <Config>
-      <BackendStartupFailureScreen failure={backendStartupFailure} />
-    </Config>
-  );
-} else {
-  root.render(
-    <AppProviders>
-      <App />
-    </AppProviders>
-  );
-}
+// Wait for the initial language to be applied before first render so the
+// login/setup pages never flash the fallback (en-US) text while the language
+// select already shows the persisted locale (i18n is initialized async from
+// configService). Render a plain loading frame first to avoid a blank window,
+// then swap in the real app once i18n is ready.
+root.render(
+  <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <span style={{ fontSize: 14, color: '#8b919b' }}>Loading…</span>
+  </div>
+);
+void i18nReady.then(() => {
+  if (backendStartupFailure && shouldShowBackendStartupFailureScreen) {
+    root.render(
+      <Config>
+        <BackendStartupFailureScreen failure={backendStartupFailure} />
+      </Config>
+    );
+  } else {
+    root.render(
+      <AppProviders>
+        <App />
+      </AppProviders>
+    );
+  }
+});

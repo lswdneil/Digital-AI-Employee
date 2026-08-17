@@ -73,7 +73,8 @@ async function loadLocaleModules(locale: string): Promise<Record<string, unknown
 // and fall back to navigator.language, causing a language mismatch (Issue #1176).
 // Instead, we use localStorage only as a hint for the initial render and let
 // configService (which bridges to the backend) be the single source of truth.
-i18n
+// Initialize on module load
+const i18nInitPromise = i18n
   .use(initReactI18next)
   .init({
     resources: {
@@ -90,15 +91,36 @@ i18n
     console.error('Failed to initialize i18n:', error);
   });
 
+/**
+ * Resolves once the initial language is applied (configService ready +
+ * locale bundle loaded + i18next switched). The app root awaits this before
+ * first render so the login/setup pages never flash the fallback (en-US)
+ * text while the select already shows the persisted language (e.g. zh-CN).
+ */
+export const i18nReady: Promise<void> = (async () => {
+  await i18nInitPromise;
+  await initLanguage();
+})();
+
 // Load initial language from configService (single source of truth).
 // Wait until configService.whenReady() so we observe the authoritative value
 // fetched from the backend rather than the empty cache that exists during
 // module load.
 async function initLanguage(): Promise<void> {
+  // Decide the language FIRST from persisted settings, falling back to the
+  // browser locale — before awaiting configService, because on the unauthenticated
+  // login/setup pages GET /api/settings/client returns 401 and configService
+  // would otherwise short-circuit the whole init (bug: select showed the
+  // persisted locale but the UI stayed on the en-US fallback).
+  let language: string = normalizeLanguageCode(navigator.language || DEFAULT_LANGUAGE);
   try {
     await configService.whenReady();
     const savedLanguage = configService.get('language');
-    const language = savedLanguage || normalizeLanguageCode(navigator.language || DEFAULT_LANGUAGE);
+    if (savedLanguage) language = savedLanguage;
+  } catch (error) {
+    console.error('Failed to load persisted language, using browser locale:', error);
+  }
+  try {
     await ensureAndSwitch(i18n, language, loadLocaleModules);
     // Sync to localStorage so next page load can use it as a fast hint
     if (typeof localStorage !== 'undefined') {
@@ -121,9 +143,6 @@ i18n.on('languageChanged', async (lang: string) => {
     console.error(`Failed to load language ${normalizedLang}:`, error);
   }
 });
-
-// Initialize on module load
-void initLanguage();
 
 // Listen for language changes broadcast by the main process (from other renderers).
 // This enables real-time sync between desktop and WebUI — when one changes language,
