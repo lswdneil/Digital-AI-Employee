@@ -10,7 +10,7 @@ import AionModal from '@/renderer/components/base/AionModal';
 import { usePresetAssistantInfo } from '@/renderer/hooks/agent/usePresetAssistantInfo';
 import { getAgentLogo } from '@/renderer/utils/model/agentLogo';
 import { blockMobileInputFocus, blurActiveElement } from '@/renderer/utils/ui/focus';
-import { Empty, Spin, Typography } from '@arco-design/web-react';
+import { Empty, Input, Spin, Typography } from '@arco-design/web-react';
 import { Close, CloseSmall, MessageOne, Search } from '@icon-park/react';
 import classNames from 'classnames';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -443,9 +443,9 @@ const ConversationSearchPopover: React.FC<ConversationSearchPopoverProps> = ({
             triggerClassName,
             {
               'hover:bg-fill-3 active:bg-fill-4': !disabled && fullWidth,
-              'hover:bg-fill-2 hover:border-[color:var(--color-border-2)]': !disabled && !fullWidth,
+              'hover:bg-fill-2 hover:border-2': !disabled && !fullWidth,
               'opacity-50 cursor-not-allowed': disabled,
-              'bg-aou-2 text-primary border-[color:var(--color-primary-light-3)]': visible && !disabled && !fullWidth,
+              'bg-aou-2 text-primary border-primary-3': visible && !disabled && !fullWidth,
             },
             buttonClassName
           )}
@@ -530,12 +530,12 @@ const ConversationSearchPopover: React.FC<ConversationSearchPopoverProps> = ({
           <div className='mb-14px conversation-search-modal__input-wrap'>
             <div className='conversation-search-modal__searchbar'>
               <Search theme='outline' size='16' className='conversation-search-modal__search-icon' />
-              <input
+              <Input
                 autoFocus={visible}
                 value={keyword}
                 placeholder={t('conversation.historySearch.placeholder')}
-                onChange={(event) => setKeyword(event.target.value)}
-                className='conversation-search-modal__search-input'
+                onChange={setKeyword}
+                className='conversation-search-modal__search-input flex-1 min-w-0 border-none bg-transparent shadow-none [&_.arco-input-inner-wrapper]:border-none [&_.arco-input-inner-wrapper]:bg-transparent [&_.arco-input-inner-wrapper]:shadow-none [&_.arco-input-inner-wrapper]:px-0 [&_.arco-input]:bg-transparent [&_.arco-input]:px-0'
               />
               {keyword ? (
                 <button

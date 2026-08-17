@@ -1,3 +1,5 @@
+import { Input } from '@arco-design/web-react';
+import type { RefInputType } from '@arco-design/web-react/es/Input/interface';
 import { CloseSmall, Edit } from '@icon-park/react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { TeammateStatus } from '@/common/types/team/teamTypes';
@@ -5,7 +7,7 @@ import AgentStatusBadge from './AgentStatusBadge';
 import TeamAgentIdentity from './TeamAgentIdentity';
 import { useTeamTabs } from '../hooks/TeamTabsContext';
 
-const DRAG_OVER_CLASS = 'border-l-2 border-[color:var(--color-primary-6)]';
+const DRAG_OVER_CLASS = 'border-l-2 border-l-[rgb(var(--primary-6))]';
 
 const TAB_OVERFLOW_THRESHOLD = 10;
 
@@ -49,12 +51,12 @@ const TeamTabView: React.FC<TeamTabViewProps> = ({
 }) => {
   const [editing, setEditing] = useState(false);
   const [editValue, setEditValue] = useState(agent_name);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<RefInputType | null>(null);
 
   useEffect(() => {
     if (editing) {
       inputRef.current?.focus();
-      inputRef.current?.select();
+      inputRef.current?.dom.select();
     }
   }, [editing]);
 
@@ -96,8 +98,8 @@ const TeamTabView: React.FC<TeamTabViewProps> = ({
       draggable={!isLeader}
       className={`relative group flex items-center gap-8px px-12px h-full max-w-240px cursor-pointer transition-all duration-200 shrink-0 border-r border-[color:var(--border-base)] ${
         isActive
-          ? 'bg-[color:var(--color-primary-1)] text-[color:var(--color-text-1)] border-t-2 border-t-solid border-t-[color:var(--color-primary-6)]'
-          : 'bg-2 text-[color:var(--color-text-3)] hover:text-[color:var(--color-text-2)] hover:bg-[color:var(--fill-2)] border-b border-[color:var(--border-base)]'
+          ? 'bg-primary-1 text-t-primary border-t-2 border-t-solid border-t-[rgb(var(--primary-6))]'
+          : 'bg-2 text-t-tertiary hover:text-t-secondary hover:bg-fill-2 border-b border-[color:var(--border-base)]'
       } ${isDragOver ? DRAG_OVER_CLASS : ''}`}
       style={isRunning ? { animation: 'team-tab-breathe 2s ease-in-out infinite' } : undefined}
       onClick={() => !editing && onSwitch(slot_id)}
@@ -118,11 +120,11 @@ const TeamTabView: React.FC<TeamTabViewProps> = ({
       onDragEnd={() => onDrop()}
     >
       {editing ? (
-        <input
+        <Input
           ref={inputRef}
-          className='text-15px flex-1 min-w-0 bg-transparent border-none outline-none text-[color:var(--color-text-1)] p-0'
+          className='text-15px flex-1 min-w-0 border-none bg-transparent shadow-none p-0 [&_.arco-input-inner-wrapper]:border-none [&_.arco-input-inner-wrapper]:bg-transparent [&_.arco-input-inner-wrapper]:shadow-none [&_.arco-input-inner-wrapper]:px-0 [&_.arco-input]:bg-transparent [&_.arco-input]:px-0 [&_.arco-input]:text-15px [&_.arco-input]:text-t-primary'
           value={editValue}
-          onChange={(e) => setEditValue(e.target.value)}
+          onChange={setEditValue}
           onBlur={commitRename}
           onKeyDown={handleKeyDown}
         />
@@ -160,7 +162,7 @@ const TeamTabView: React.FC<TeamTabViewProps> = ({
       )}
       {!editing && !isLeader && onRemove && (
         <span
-          className='opacity-0 group-hover:opacity-60 hover:!opacity-100 transition-opacity duration-150 shrink-0 flex items-center text-[color:var(--color-text-3)] hover:text-[color:var(--color-danger-6)]'
+          className='opacity-0 group-hover:opacity-60 hover:!opacity-100 transition-opacity duration-150 shrink-0 flex items-center text-t-tertiary hover:text-danger-6'
           onClick={(e) => {
             e.stopPropagation();
             onRemove(slot_id);

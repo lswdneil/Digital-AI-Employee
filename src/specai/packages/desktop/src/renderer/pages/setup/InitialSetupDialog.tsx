@@ -270,9 +270,9 @@ export const InitialSetupDialog: React.FC<Props> = ({ mode, onClose }) => {
 
   return (
     <div className='fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[rgba(0,0,0,0.45)] backdrop-blur-[6px] p-16px'>
-      <div className='w-full max-w-600px bg-2 rd-16px border border-border-2 shadow-2xl flex flex-col max-h-[calc(100vh-32px)]'>
+      <div className='w-full max-w-600px bg-2 rd-16px border-1 border-solid border-2 shadow-2xl flex flex-col max-h-[calc(100vh-32px)]'>
         {/* Header */}
-        <div className='shrink-0 border-b border-border-2 px-20px py-16px'>
+        <div className='shrink-0 border-b-1 border-solid border-2 px-20px py-16px'>
           <div className='flex items-start justify-between gap-12px'>
             <div>
               <div className='inline-flex items-center gap-6px rd-6px bg-primary-1 text-primary-6 px-10px py-4px text-12px font-medium'>
@@ -301,7 +301,7 @@ export const InitialSetupDialog: React.FC<Props> = ({ mode, onClose }) => {
                     type='button'
                     onClick={() => handleSelectPreset(p.id)}
                     className={`flex flex-col items-center gap-4px rd-8px py-10px px-6px border cursor-pointer text-12px transition-all
-                      ${active ? 'bg-primary-1 border-primary-6 text-primary-6 font-medium shadow-sm' : 'bg-transparent border-border-2 text-t-primary hover:bg-3 hover:border-primary-3'}`}
+                      ${active ? 'bg-primary-1 border-primary-6 text-primary-6 font-medium shadow-sm' : 'bg-transparent border-2 text-t-primary hover:bg-3 hover:border-primary-3'}`}
                   >
                     <span className='text-13px font-semibold'>{p.name}</span>
                     <span className='text-11px text-t-tertiary truncate max-w-full'>{p.id === 'ollama' ? 'Local' : 'API'}</span>
@@ -381,7 +381,7 @@ export const InitialSetupDialog: React.FC<Props> = ({ mode, onClose }) => {
             <div className='grid grid-cols-3 gap-8px'>
               {THEMES.map(({ value, icon: Icon }) => (
                 <button key={value} type='button' onClick={() => applyThemeLive(value)}
-                  className={`flex items-center justify-center gap-6px rd-8px py-8px border cursor-pointer text-13px transition-colors ${theme === value ? 'bg-primary-1 border-primary-6 text-primary-6 font-medium' : 'bg-transparent border-border-2 text-t-primary hover:bg-3'}`}>
+                  className={`flex items-center justify-center gap-6px rd-8px py-8px border cursor-pointer text-13px transition-colors ${theme === value ? 'bg-primary-1 border-primary-6 text-primary-6 font-medium' : 'bg-transparent border-2 text-t-primary hover:bg-3'}`}>
                   <Icon size={16} /><span>{t(`common.setupInit.theme${value[0].toUpperCase()}${value.slice(1)}`, { defaultValue: value[0].toUpperCase() + value.slice(1) })}</span>
                 </button>
               ))}
@@ -394,7 +394,7 @@ export const InitialSetupDialog: React.FC<Props> = ({ mode, onClose }) => {
             <div className='grid grid-cols-2 gap-6px min-[440px]:grid-cols-4'>
               {LANG_OPTIONS.map(l => (
                 <button key={l.code} type='button' onClick={() => setLocale(l.code)}
-                  className={`rd-6px px-8px py-6px text-12px border cursor-pointer transition-colors ${locale === l.code ? 'bg-primary-1 border-primary-6 text-primary-6 font-medium' : 'bg-transparent border-border-2 text-t-primary hover:bg-3'}`}>{l.label}</button>
+                  className={`rd-6px px-8px py-6px text-12px border cursor-pointer transition-colors ${locale === l.code ? 'bg-primary-1 border-primary-6 text-primary-6 font-medium' : 'bg-transparent border-2 text-t-primary hover:bg-3'}`}>{l.label}</button>
               ))}
             </div>
           </div>
@@ -403,7 +403,7 @@ export const InitialSetupDialog: React.FC<Props> = ({ mode, onClose }) => {
         </div>
 
         {/* Footer */}
-        <div className='shrink-0 border-t border-border-2 px-20px py-16px space-y-12px'>
+        <div className='shrink-0 border-t-1 border-solid border-2 px-20px py-16px space-y-12px'>
           <div className='flex flex-col-reverse gap-8px sm:grid sm:grid-cols-[1fr_1.5fr]'>
             <Button type='secondary' className='!h-40px !rd-8px !text-14px' onClick={onClose}>
               {isPreview ? t('common.setupInit.close', { defaultValue: 'Close' }) : t('common.setupInit.skip', { defaultValue: 'Skip for now' })}

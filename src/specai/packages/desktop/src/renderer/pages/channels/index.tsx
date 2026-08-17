@@ -9,6 +9,7 @@
  * 支持断开连接、重新扫码
  */
 
+import { Button } from '@arco-design/web-react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
@@ -258,20 +259,20 @@ const ChannelsPage: React.FC = () => {
   // If connected, show chat interface
   if (isConnected) {
     return (
-      <div className='h-full w-full flex flex-col bg-[var(--color-bg-1)]'>
+      <div className='h-full w-full flex flex-col bg-1'>
         {/* Chat header — matches main conversation header style */}
-        <div className='shrink-0 flex items-center gap-12px px-24px h-56px border-b border-[var(--color-border-2)] bg-[var(--color-bg-2)] select-none'>
-          <div className='flex items-center justify-center w-32px h-32px rd-8px bg-[var(--color-fill-3)] overflow-hidden shrink-0'>
+        <div className='shrink-0 flex items-center gap-12px px-24px h-56px border-b-1 border-solid border-2 bg-2 select-none'>
+          <div className='flex items-center justify-center w-32px h-32px rd-8px bg-fill-2 overflow-hidden shrink-0'>
             <img src={info.logo} alt={platform} className='w-20px h-20px object-contain' />
           </div>
           <div className='flex flex-col min-w-0 flex-1'>
-            <div className='text-14px font-600 text-[var(--color-text-1)] leading-5 truncate'>
+            <div className='text-14px font-600 text-t-primary leading-5 truncate'>
               {t(info.labelKey)}
             </div>
-            <div className='flex items-center gap-6px text-11px text-[var(--color-text-3)] leading-4'>
+            <div className='flex items-center gap-6px text-11px text-t-tertiary leading-4'>
               {platform === 'weixin' ? (
                 <>
-                  <span className={`inline-block w-6px h-6px rd-50% ${monitorRunning ? 'bg-[var(--color-success-6)]' : 'bg-[var(--color-danger-6)]'}`} />
+                  <span className={`inline-block w-6px h-6px rd-50% ${monitorRunning ? 'bg-success-6' : 'bg-danger-6'}`} />
                   <span>{monitorRunning ? '手机在线' : '手机离线'}</span>
                 </>
               ) : (
@@ -281,22 +282,24 @@ const ChannelsPage: React.FC = () => {
               )}
             </div>
           </div>
-          <button
+          <Button
+            size='small'
             onClick={handleDisconnect}
-            className='h-30px px-12px rd-6px text-12px font-500 cursor-pointer border-none text-[var(--color-text-3)] bg-[var(--color-fill-3)] hover:bg-[var(--color-fill-4)] transition-colors shrink-0'
+            style={{ height: 30 }}
+            className='shrink-0'
           >
             {t('connectPhoneDisconnect', '断开连接')}
-          </button>
+          </Button>
         </div>
 
         {/* Chat messages */}
         <div className='flex-1 min-h-0 overflow-y-auto px-24px py-16px' onScroll={handleScroll} ref={scrollContainerRef}>
           {messages.length === 0 && (
-            <div className='flex flex-col items-center justify-center h-full text-13px text-[var(--color-text-3)] gap-8px'>
-              <div className='w-48px h-48px rd-50% flex items-center justify-center text-22px bg-[var(--color-fill-2)]'>
+            <div className='flex flex-col items-center justify-center h-full text-13px text-t-tertiary gap-8px'>
+              <div className='w-48px h-48px rd-50% flex items-center justify-center text-22px bg-fill-2'>
                 <img src={info.logo} alt={platform} className='w-24px h-24px object-contain' />
               </div>
-              <div className='font-500 text-14px text-[var(--color-text-2)]'>
+              <div className='font-500 text-14px text-t-secondary'>
                 {platform === 'weixin' ? '📱 请先在手机微信中发送一条消息给机器人' : t('clawEmptyHeroNeedsInbound', 'Send the first message from the channel to start')}
               </div>
               <div className='max-w-300px text-center leading-5'>
@@ -304,7 +307,7 @@ const ChannelsPage: React.FC = () => {
                   ? '扫码连接后，需要在手机微信中给机器人发第一条消息建立会话，之后消息会自动同步到此处。'
                   : 'Connect to the channel and send your first message there.'}
               </div>
-              <div className='text-12px bg-[var(--color-fill-2)] rd-8px px-12px py-8px mt-4px text-[var(--color-text-3)]'>
+              <div className='text-12px bg-fill-2 rd-8px px-12px py-8px mt-4px text-t-tertiary'>
                 {platform === 'weixin' ? '本地发送的消息暂不支持同步到微信' : 'Messages sent locally will sync to the channel.'}
               </div>
             </div>
@@ -316,7 +319,7 @@ const ChannelsPage: React.FC = () => {
               {/* Avatar — assistant only */}
               {!isUser && (
                 <div className='flex items-start shrink-0'>
-                  <div className='w-32px h-32px rd-8px mt-4px flex items-center justify-center bg-[var(--color-fill-3)] overflow-hidden'>
+                  <div className='w-32px h-32px rd-8px mt-4px flex items-center justify-center bg-fill-2 overflow-hidden'>
                     <img src={info.logo} alt='' className='w-18px h-18px object-contain' />
                   </div>
                 </div>
@@ -324,7 +327,7 @@ const ChannelsPage: React.FC = () => {
               <div className={`flex flex-col max-w-[75%] md:max-w-[60%] ${isUser ? 'items-end' : 'items-start'}`}>
                 {/* Sender label — assistant only */}
                 {!isUser && (
-                  <div className='text-12px font-500 text-[var(--color-text-4)] mb-6px px-4px'>
+                  <div className='text-12px font-500 text-t-tertiary mb-6px px-4px'>
                     {t(info.labelKey)}
                   </div>
                 )}
@@ -333,7 +336,7 @@ const ChannelsPage: React.FC = () => {
                   className={`px-14px py-10px text-14px leading-6 break-words ${
                     isUser
                       ? 'text-white'
-                      : 'text-[var(--color-text-1)] bg-[var(--color-fill-3)]'
+                      : 'text-t-primary bg-fill-2'
                   }`}
                   style={{
                     borderRadius: isUser ? '8px 0 8px 8px' : '0 8px 8px 8px',
@@ -347,7 +350,7 @@ const ChannelsPage: React.FC = () => {
                   )}
                 </div>
                 {/* Timestamp */}
-                <div className='text-11px mt-4px px-4px text-[var(--color-text-4)]'>
+                <div className='text-11px mt-4px px-4px text-t-tertiary'>
                   {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </div>
               </div>
@@ -375,26 +378,25 @@ const ChannelsPage: React.FC = () => {
 
   // Not connected — show QR code
   return (
-    <div className='h-full w-full flex items-center justify-center bg-[var(--color-bg-1)]'>
+    <div className='h-full w-full flex items-center justify-center bg-1'>
       <div className='flex flex-col items-center gap-20px px-24px py-32px max-w-sm'>
         <div className='flex items-center gap-10px'>
           <img src={info.logo} alt={platform} className='w-32px h-32px object-contain' />
-          <span className='text-16px font-semibold text-[var(--color-text-1)]'>{t(info.labelKey)}</span>
+          <span className='text-16px font-semibold text-t-primary'>{t(info.labelKey)}</span>
         </div>
-        <div className='rd-12px p-24px flex flex-col items-center gap-12px bg-[var(--color-fill-2)] border border-[var(--color-border-2)]'>
+        <div className='rd-12px p-24px flex flex-col items-center gap-12px bg-fill-2 border-1 border-solid border-2'>
           <div className='w-220px h-220px flex items-center justify-center'>
             {qr.status === 'idle' && (
-              <button type='button' onClick={() => void startQr()}
-                className='inline-flex items-center gap-8px h-36px px-16px rd-8px text-14px font-500 cursor-pointer transition-colors bg-[var(--color-primary-6)] text-white hover:opacity-90 border-none'>
+              <Button type='primary' size='large' onClick={() => void startQr()}>
                 <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
                   <rect x='3' y='3' width='7' height='7' /><rect x='14' y='3' width='7' height='7' />
                   <rect x='14' y='14' width='7' height='7' /><rect x='3' y='14' width='7' height='7' />
                 </svg>
                 {t('connectPhoneGenerateQr', '生成二维码')}
-              </button>
+              </Button>
             )}
             {qr.status === 'loading' && (
-              <div className='flex flex-col items-center gap-8px text-[var(--color-text-3)]'>
+              <div className='flex flex-col items-center gap-8px text-t-tertiary'>
                 <div className='animate-spin w-22px h-22px border-2 border-current border-t-transparent rd-50%' />
                 <span className='text-13px'>{t('connectPhoneQrLoading', '生成中...')}</span>
               </div>
@@ -402,19 +404,18 @@ const ChannelsPage: React.FC = () => {
             {(qr.status === 'showing' || qr.status === 'success') && qr.url && <QRCodeSVG value={qr.url} size={200} />}
             {qr.status === 'error' && (
               <div className='flex flex-col items-center gap-12px'>
-                <div className='text-13px text-[var(--color-danger-6)] text-center max-w-260px leading-5'>{qr.error}</div>
-                <button type='button' onClick={() => void startQr()}
-                  className='inline-flex items-center gap-4px h-30px px-12px rd-6px text-12px font-500 cursor-pointer transition-colors bg-[var(--color-fill-2)] hover:bg-[var(--color-fill-3)] border border-[var(--color-border-2)] text-[var(--color-text-2)]'>
+                <div className='text-13px text-danger-6 text-center max-w-260px leading-5'>{qr.error}</div>
+                <Button size='small' style={{ height: 30 }} onClick={() => void startQr()}>
                   {t('clawAddImOfficialQrRetry', '重试')}
-                </button>
+                </Button>
               </div>
             )}
           </div>
-          {qr.status === 'showing' && <div className='text-12px text-[var(--color-text-3)]'>{t('clawAddImOfficialQrTimeLeft', '剩余 {{seconds}}s', { seconds: qr.timeLeft })}</div>}
-          {qr.status === 'success' && <div className='text-13px font-500 text-[var(--color-success-6)]'>{saving ? '绑定中...' : '已连接!'}</div>}
+          {qr.status === 'showing' && <div className='text-12px text-t-tertiary'>{t('clawAddImOfficialQrTimeLeft', '剩余 {{seconds}}s', { seconds: qr.timeLeft })}</div>}
+          {qr.status === 'success' && <div className='text-13px font-500 text-success-6'>{saving ? '绑定中...' : '已连接!'}</div>}
         </div>
-        <div className='text-13px text-[var(--color-text-3)] text-center max-w-320px leading-6'>
-          <div className='font-500 mb-2px text-[var(--color-text-2)]'>{t('connectPhoneScanHint', '用手机扫描二维码连接')}</div>
+        <div className='text-13px text-t-tertiary text-center max-w-320px leading-6'>
+          <div className='font-500 mb-2px text-t-secondary'>{t('connectPhoneScanHint', '用手机扫描二维码连接')}</div>
           <div>{t('connectPhoneAutoBindHint', '扫码后自动配置')}</div>
         </div>
       </div>

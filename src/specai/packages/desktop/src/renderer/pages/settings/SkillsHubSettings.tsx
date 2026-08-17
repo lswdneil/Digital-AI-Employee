@@ -1,5 +1,5 @@
 import { ipcBridge } from '@/common';
-import { Button, Message, Modal, Typography } from '@arco-design/web-react';
+import { Button, Input, Message, Modal, Typography } from '@arco-design/web-react';
 import { Delete, FolderOpen, Info, Lightning, Puzzle, Search, Refresh } from '@icon-park/react';
 import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -180,30 +180,27 @@ const SkillsHubSettings: React.FC<SkillsHubSettingsProps> = ({ withWrapper = tru
               </button>
             </div>
 
-            <div className='relative group w-full sm:w-[240px] lg:w-[280px]'>
-              <div className='absolute left-12px top-1/2 -translate-y-1/2 text-t-tertiary group-focus-within:text-primary-6 flex pointer-events-none transition-colors'>
-                <Search size={15} />
-              </div>
-              <input
+            <div className='w-full sm:w-[240px] lg:w-[280px]'>
+              <Input
                 data-testid='input-search-my-skills'
-                type='text'
-                className='w-full bg-fill-1 hover:bg-fill-2 border border-border-1 focus:border-primary-5 focus:bg-base outline-none rd-8px py-6px pl-36px pr-12px text-13px text-t-primary placeholder:text-t-tertiary transition-all box-border m-0'
+                allowClear
+                prefix={<Search size={15} fill='currentColor' className='text-t-tertiary' />}
                 placeholder={t('settings.skillsHub.searchPlaceholder', { defaultValue: 'Search skills...' })}
                 value={search_query}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={setSearchQuery}
               />
             </div>
 
-            <button
+            <Button
               data-testid='btn-manual-import'
-              className='flex items-center justify-center gap-6px px-16px py-6px bg-2 border border-border-2 hover:bg-fill-1 text-t-primary rd-8px transition-all focus:outline-none shrink-0 cursor-pointer whitespace-nowrap'
               onClick={handleManualImport}
+              className='shrink-0'
             >
               <FolderOpen size={15} className='text-t-secondary' />
               <span className='text-13px font-medium'>
                 {t('settings.skillsHub.manualImport', { defaultValue: 'Import from Folder' })}
               </span>
-            </button>
+            </Button>
           </div>
 
           {/* Path Display moved below the toolbar */}
@@ -286,7 +283,7 @@ const SkillsHubSettings: React.FC<SkillsHubSettingsProps> = ({ withWrapper = tru
               ))}
             </div>
           ) : (
-            <div className='text-center text-t-secondary text-13px py-40px bg-fill-1 rd-12px border border-border-2 border-dashed'>
+            <div className='text-center text-t-secondary text-13px py-40px bg-fill-1 rd-12px border-1 border-solid border-2 border-dashed'>
               {loading
                 ? t('common.loading', { defaultValue: 'Please wait...' })
                 : t('settings.skillsHub.noSkills', {
@@ -303,7 +300,7 @@ const SkillsHubSettings: React.FC<SkillsHubSettingsProps> = ({ withWrapper = tru
             className='flex flex-col gap-12px'
           >
             <div className='flex items-center gap-10px mb-24px'>
-              <Puzzle theme='filled' size={20} fill='var(--color-primary-6)' />
+              <Puzzle theme='filled' size={20} fill='rgb(var(--primary-6))' />
               <span className='text-16px md:text-18px text-t-primary font-bold tracking-tight'>
                 {t('settings.extensionSkills', { defaultValue: 'Extension Skills' })}
               </span>
@@ -318,7 +315,7 @@ const SkillsHubSettings: React.FC<SkillsHubSettingsProps> = ({ withWrapper = tru
                   ref={(el) => {
                     skillRefs.current[skill.name] = el;
                   }}
-                  className={`flex flex-col sm:flex-row gap-16px p-16px bg-2 border border-border-2 rd-12px transition-all duration-200`}
+                  className={`flex flex-col sm:flex-row gap-16px p-16px bg-2 border-1 border-solid border-2 rd-12px transition-all duration-200`}
                 >
                   <div className='shrink-0 flex items-start sm:mt-2px'>
                     <div className='w-40px h-40px rd-10px bg-[rgba(var(--primary-6),0.08)] flex items-center justify-center shadow-sm'>
@@ -349,7 +346,7 @@ const SkillsHubSettings: React.FC<SkillsHubSettingsProps> = ({ withWrapper = tru
             className='flex flex-col gap-12px'
           >
             <div className='flex items-center gap-10px mb-24px'>
-              <Lightning theme='filled' size={20} fill='var(--color-primary-6)' />
+              <Lightning theme='filled' size={20} fill='rgb(var(--primary-6))' />
               <span className='text-16px md:text-18px text-t-primary font-bold tracking-tight'>
                 {t('settings.autoInjectedSkills')}
               </span>
@@ -364,7 +361,7 @@ const SkillsHubSettings: React.FC<SkillsHubSettingsProps> = ({ withWrapper = tru
                   ref={(el) => {
                     skillRefs.current[skill.name] = el;
                   }}
-                  className={`flex flex-col sm:flex-row gap-16px p-16px bg-2 border border-border-2 rd-12px transition-all duration-200`}
+                  className={`flex flex-col sm:flex-row gap-16px p-16px bg-2 border-1 border-solid border-2 rd-12px transition-all duration-200`}
                 >
                   <div className='shrink-0 flex items-start sm:mt-2px'>
                     <div className='w-40px h-40px rd-10px bg-[rgba(var(--success-6),0.08)] flex items-center justify-center shadow-sm'>
@@ -389,7 +386,7 @@ const SkillsHubSettings: React.FC<SkillsHubSettingsProps> = ({ withWrapper = tru
         )}
 
         {/* ======== Usage Tip ======== */}
-        <div className='px-16px md:px-[24px] py-20px bg-2 border border-border-2 rd-12px flex items-start gap-12px text-t-secondary'>
+        <div className='px-16px md:px-[24px] py-20px bg-2 border-1 border-solid border-2 rd-12px flex items-start gap-12px text-t-secondary'>
           <Info size={18} className='text-primary-6 mt-2px shrink-0' />
           <div className='flex flex-col gap-4px'>
             <span className='font-bold text-t-primary text-14px'>

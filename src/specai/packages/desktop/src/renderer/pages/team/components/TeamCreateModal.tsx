@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Form, Input, Message, Tooltip } from '@arco-design/web-react';
 import type { RefInputType } from '@arco-design/web-react/es/Input/interface';
-import { Close, Search, CloseSmall } from '@icon-park/react';
+import { Close, Search } from '@icon-park/react';
 import { useTranslation } from 'react-i18next';
 import { ipcBridge } from '@/common';
 import type { TTeam, TeamAgent } from '@/common/types/team/teamTypes';
@@ -69,7 +69,7 @@ const TeamCreateModal: React.FC<Props> = ({ visible, onClose, onCreated }) => {
   const [search, setSearch] = useState('');
   const [searchExpanded, setSearchExpanded] = useState(false);
   const nameInputRef = useRef<RefInputType | null>(null);
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const searchInputRef = useRef<RefInputType | null>(null);
 
   const handleToggleSearch = () => {
     if (searchExpanded) {
@@ -192,7 +192,7 @@ const TeamCreateModal: React.FC<Props> = ({ visible, onClose, onCreated }) => {
       }}
       header={{
         render: () => (
-          <div className='flex items-center justify-between border-b border-border-2 bg-dialog-fill-0 px-24px py-18px'>
+          <div className='flex items-center justify-between border-b-1 border-solid border-2 bg-dialog-fill-0 px-24px py-18px'>
             <h3 className='m-0 text-16px font-600 text-t-primary'>
               {t('team.create.title', { defaultValue: 'Create Team' })}
             </h3>
@@ -206,7 +206,7 @@ const TeamCreateModal: React.FC<Props> = ({ visible, onClose, onCreated }) => {
         ),
       }}
       footer={
-        <div className='flex justify-end gap-10px border-t border-border-2 bg-dialog-fill-0 px-24px py-16px'>
+        <div className='flex justify-end gap-10px border-t-1 border-solid border-2 bg-dialog-fill-0 px-24px py-16px'>
           <Button onClick={handleClose} className='min-w-80px' style={{ borderRadius: 8 }}>
             {t('common.cancel', { defaultValue: 'Cancel' })}
           </Button>
@@ -260,28 +260,27 @@ const TeamCreateModal: React.FC<Props> = ({ visible, onClose, onCreated }) => {
             }
           >
             {allAgents.length === 0 ? (
-              <div className='flex items-center justify-center rounded-10px border border-dashed border-border-2 bg-fill-1 py-20px text-12px text-t-tertiary'>
+              <div className='flex items-center justify-center rounded-10px border border-dashed border-2 bg-fill-1 py-20px text-12px text-t-tertiary'>
                 {t('team.create.noSupportedAgents', { defaultValue: 'No supported agents installed' })}
               </div>
             ) : (
               <div className='relative flex flex-col gap-8px'>
                 {/* 搜索框（点搜索图标后展开） */}
                 {searchExpanded && (
-                  <div className='flex items-center gap-8px rounded-8px border border-border-2 bg-bg-2 px-12px py-8px focus-within:border-primary-6'>
-                    <Search size='14' fill='currentColor' className='flex-shrink-0 text-t-tertiary' />
-                    <input
-                      ref={searchInputRef}
-                      className='flex-1 border-none bg-transparent text-13px text-t-primary outline-none placeholder:text-t-tertiary'
-                      placeholder={t('team.create.searchPlaceholder', { defaultValue: 'Search agents...' })}
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      data-testid='team-create-leader-search'
-                    />
-                  </div>
+                  <Input
+                    ref={searchInputRef}
+                    allowClear
+                    prefix={<Search size='14' fill='currentColor' className='flex-shrink-0 text-t-tertiary' />}
+                    placeholder={t('team.create.searchPlaceholder', { defaultValue: 'Search agents...' })}
+                    value={search}
+                    onChange={setSearch}
+                    data-testid='team-create-leader-search'
+                    style={{ width: '100%' }}
+                  />
                 )}
 
                 {/* 列表 —— 根据 agent 数量自适应，最大 320px */}
-                <div className='max-h-320px overflow-y-auto rounded-12px border border-border-2 bg-fill-1 p-6px'>
+                <div className='max-h-320px overflow-y-auto rounded-12px border-1 border-solid border-2 bg-fill-1 p-6px'>
                   {!hasSearchResults ? (
                     <div className='flex items-center justify-center py-20px text-12px text-t-tertiary'>
                       {t('team.create.noSearchResults', { defaultValue: 'No results found' })}

@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { Input } from '@arco-design/web-react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Left, Right, Refresh, Loading } from '@icon-park/react';
 
@@ -602,13 +603,13 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
             </div>
           )}
           <form onSubmit={handleUrlSubmit} className='flex-1 ml-2px'>
-            <input
-              type='text'
+            <Input
+              size='small'
+              className='toolbar-input'
               value={inputUrl}
-              onChange={(e) => setInputUrl(e.target.value)}
+              onChange={(value) => setInputUrl(value)}
               onKeyDown={handleUrlKeyDown}
               onFocus={(e) => e.target.select()}
-              className='toolbar-input'
               placeholder='Enter URL...'
             />
           </form>

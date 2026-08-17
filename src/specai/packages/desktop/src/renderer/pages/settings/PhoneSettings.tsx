@@ -189,7 +189,7 @@ const PhoneSettings: React.FC = () => {
         </PreferenceRow>
 
         {/* ── Card: Default Workspace ── */}
-        <div className='bg-fill-2 rd-12px border border-border-2 overflow-hidden'>
+        <div className='bg-fill-2 rd-12px border-1 border-solid border-2 overflow-hidden'>
           <div className='px-20px py-14px'>
             <div className='text-14px font-500 text-t-primary mb-8px'>
               {t('settings.phoneWorkspace', { defaultValue: '手机连接默认工作目录' })}
@@ -210,8 +210,8 @@ const PhoneSettings: React.FC = () => {
         </div>
 
         {/* ── Card: Connection status / QR login ── */}
-        <div className='bg-fill-2 rd-12px border border-border-2 overflow-hidden'>
-          <div className='px-20px py-14px border-b border-border-2'>
+        <div className='bg-fill-2 rd-12px border-1 border-solid border-2 overflow-hidden'>
+          <div className='px-20px py-14px border-b-1 border-solid border-2'>
             <div className='text-14px font-500 text-t-primary'>
               {t('settings.phoneConnection', { defaultValue: '手机连接状态' })}
             </div>
@@ -281,8 +281,8 @@ const PhoneSettings: React.FC = () => {
         </div>
 
         {/* ── Card: Agent Profile ── */}
-        <div className='bg-fill-2 rd-12px border border-border-2 overflow-hidden'>
-          <div className='px-20px py-14px border-b border-border-2'>
+        <div className='bg-fill-2 rd-12px border-1 border-solid border-2 overflow-hidden'>
+          <div className='px-20px py-14px border-b-1 border-solid border-2'>
             <div className='text-14px font-500 text-t-primary'>
               {t('settings.phoneAgentProfile', { defaultValue: '已连接的手机 Agent' })}
             </div>

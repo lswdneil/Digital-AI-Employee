@@ -6,7 +6,8 @@
 
 import { ipcBridge } from '@/common';
 import { addRecentWorkspace, getRecentWorkspaces } from '@/renderer/components/workspace';
-import { Tooltip } from '@arco-design/web-react';
+import { Input, Tooltip } from '@arco-design/web-react';
+import type { RefInputType } from '@arco-design/web-react/es/Input/interface';
 import { Close, Down } from '@icon-park/react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -59,7 +60,7 @@ const GuidWorkspaceFootnote: React.FC<GuidWorkspaceFootnoteProps> = ({
   const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
   const triggerRef = useRef<HTMLButtonElement | HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
+  const searchRef = useRef<RefInputType | null>(null);
 
   const handleBrowseWorkspace = useCallback(() => {
     setOpen(false);
@@ -151,17 +152,19 @@ const GuidWorkspaceFootnote: React.FC<GuidWorkspaceFootnoteProps> = ({
               stroke='currentColor'
               strokeWidth='2'
               viewBox='0 0 24 24'
-              style={{ flexShrink: 0, color: 'var(--color-text-3)' }}
+              className='shrink-0 text-t-tertiary'
             >
               <circle cx='11' cy='11' r='8' />
               <path d='M21 21l-4.35-4.35' />
             </svg>
-            <input
+            <Input
               ref={searchRef}
+              size='small'
               className={styles.wsDropdownSearchInput}
+              style={{ padding: 0 }}
               placeholder={t('guid.workspace.searchPlaceholder')}
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(value) => setSearchQuery(value)}
             />
           </div>
 
