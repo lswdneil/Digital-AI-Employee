@@ -561,6 +561,9 @@ export async function startEmployee1Server(
   //   • password recovery — /api/webui/reset-password (loopback + Origin
   //     gate above already block browser cross-site abuse; this is the
   //     designed "forgot password" recovery channel)
+  //   • agent logos — /api/assets/logos/* (public brand assets; <img> tags
+  //     cannot send Authorization headers, and serveLogo() already serves
+  //     only whitelisted logo files / CDN copies, never user data)
   // Everything else (cron/sessions/fs/shell/channel/multi-agent/
   // employee1/teams/providers GET/skills/messages/stt/…) now requires a
   // valid token, closing the unauth surface individual handlers missed.
@@ -575,7 +578,8 @@ export async function startEmployee1Server(
     '/api/status',
     '/api/webui/reset-password',
   ]);
-  if (pathname.startsWith('/api/') && !AUTH_PUBLIC_EXACT.has(pathname)) {
+  const isPublicApiPath = AUTH_PUBLIC_EXACT.has(pathname) || pathname.startsWith('/api/assets/logos/');
+  if (pathname.startsWith('/api/') && !isPublicApiPath) {
     const user = requireAuth(req, res);
     if (!user) return;
   }

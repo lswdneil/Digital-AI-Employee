@@ -84,6 +84,10 @@ const UpdateModal = React.lazy(() => import('@/renderer/components/settings/Upda
 const DEFAULT_SIDER_WIDTH = 260;
 // 折叠目标：52px 图标栏（mockup 对齐——折叠后保留导航图标，而非完全隐藏）
 const DESKTOP_COLLAPSED_WIDTH = 52;
+// 桌面端可拖拽调宽的边界（openwork 风格：拖拽手柄连续调整侧栏宽度）
+const SIDER_MIN_WIDTH = 180;
+const SIDER_MAX_WIDTH = 480;
+const SIDER_WIDTH_STORAGE_KEY = 'ui.siderWidth';
 const SIDER_DRAG_SNAP_THRESHOLD = Math.round((DEFAULT_SIDER_WIDTH + DESKTOP_COLLAPSED_WIDTH) / 2);
 const SIDER_DRAG_HYSTERESIS = 6;
 const MOBILE_SIDER_WIDTH_RATIO = 0.67;
@@ -367,15 +371,42 @@ const Layout: React.FC<{
     };
   }, [navigate]);
 
+  const isMobileRef = useRef(isMobile);
+  useEffect(() => {
+    isMobileRef.current = isMobile;
+  }, [isMobile]);
+
+  // Desktop sider width is user-adjustable via the drag handle (openwork-style),
+  // persisted across restarts.
+  const [desktopSiderWidth, setDesktopSiderWidth] = useState<number>(() => {
+    if (typeof window === 'undefined') return DEFAULT_SIDER_WIDTH;
+    try {
+      const saved = Number(localStorage.getItem(SIDER_WIDTH_STORAGE_KEY));
+      if (Number.isFinite(saved) && saved >= SIDER_MIN_WIDTH && saved <= SIDER_MAX_WIDTH) return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return DEFAULT_SIDER_WIDTH;
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDER_WIDTH_STORAGE_KEY, String(desktopSiderWidth));
+    } catch {
+      // ignore storage errors
+    }
+  }, [desktopSiderWidth]);
+  useEffect(() => {
+    collapsedRef.current = collapsed;
+  }, [collapsed]);
+
   const siderWidth = isMobile
     ? Math.max(
         MOBILE_SIDER_MIN_WIDTH,
         Math.min(MOBILE_SIDER_MAX_WIDTH, Math.round(viewportWidth * MOBILE_SIDER_WIDTH_RATIO))
       )
-    : DEFAULT_SIDER_WIDTH;
-  useEffect(() => {
-    collapsedRef.current = collapsed;
-  }, [collapsed]);
+    : collapsed
+      ? DESKTOP_COLLAPSED_WIDTH
+      : desktopSiderWidth;
 
   const beginSiderResizeDrag = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
@@ -384,12 +415,12 @@ const Layout: React.FC<{
       dragStateRef.current = {
         active: true,
         startX: event.clientX,
-        startWidth: collapsedRef.current ? DESKTOP_COLLAPSED_WIDTH : DEFAULT_SIDER_WIDTH,
+        startWidth: collapsedRef.current ? DESKTOP_COLLAPSED_WIDTH : desktopSiderWidth,
       };
       document.body.style.cursor = 'col-resize';
       document.body.style.userSelect = 'none';
     },
-    [isMobile]
+    [isMobile, desktopSiderWidth]
   );
 
   useEffect(() => {
@@ -404,6 +435,11 @@ const Layout: React.FC<{
         : draggedWidth <= SIDER_DRAG_SNAP_THRESHOLD - SIDER_DRAG_HYSTERESIS;
       if (shouldCollapse !== collapsedRef.current) {
         setCollapsed(shouldCollapse);
+      } else if (!collapsedRef.current && !isMobileRef.current) {
+        // Open state: continuously resize the sider width (openwork-style),
+        // clamped to the allowed range.
+        const next = Math.min(SIDER_MAX_WIDTH, Math.max(SIDER_MIN_WIDTH, draggedWidth));
+        setDesktopSiderWidth(next);
       }
     };
 
