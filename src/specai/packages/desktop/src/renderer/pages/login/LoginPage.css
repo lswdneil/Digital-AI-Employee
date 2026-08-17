@@ -4,7 +4,7 @@
   align-items: center;
   justify-content: center;
   min-height: 100vh;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+  /* Inherit the app-wide font stack from :root (--font-family) */
   /* D+B 品牌红褐渐变（呼应 App 图标 #842018） */
   background: linear-gradient(135deg, #c25b43 0%, #8f3725 100%);
   overflow: hidden;

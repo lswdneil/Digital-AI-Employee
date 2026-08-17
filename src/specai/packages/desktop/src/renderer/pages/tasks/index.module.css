@@ -17,7 +17,7 @@
 .title {
   font-size: 15px;
   font-weight: 700;
-  font-family: var(--display, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif);
+  font-family: var(--font-display);
 }
 .chip {
   font-size: 11px;
@@ -25,7 +25,7 @@
   border-radius: 20px;
   border: 1px solid var(--border-base);
   color: var(--text-1);
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: var(--font-mono);
 }
 .chip.acc {
   background: color-mix(in srgb, var(--primary) 10%, transparent);
@@ -86,7 +86,7 @@
 }
 .count {
   margin-left: auto;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 10.5px;
   color: var(--text-2);
   background: var(--bg-2);
@@ -121,7 +121,7 @@
 .cardMeta {
   display: flex;
   gap: 8px;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 10.5px;
   color: var(--text-2);
 }
