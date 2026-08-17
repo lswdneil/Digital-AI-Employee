@@ -703,6 +703,10 @@ export type I18nKey =
   | 'guid.workspace.searchPlaceholder'
   | 'guid.workspace.specifyWorkspace'
   | 'guid.workspace.workInProject'
+  | 'handsFree.description'
+  | 'handsFree.empty'
+  | 'handsFree.emptyHint'
+  | 'handsFree.title'
   | 'hardware.addDevice'
   | 'hardware.addSuccess'
   | 'hardware.addedAt'
@@ -2270,4 +2274,5 @@ export type I18nModule =
   | 'tasks'
   | 'details'
   | 'multiAgent'
-  | 'hardware';
+  | 'hardware'
+  | 'handsFree';

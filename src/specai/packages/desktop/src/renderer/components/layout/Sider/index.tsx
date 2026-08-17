@@ -10,7 +10,7 @@ import { useLayoutContext } from '@renderer/hooks/context/LayoutContext';
 import { blurActiveElement } from '@renderer/utils/ui/focus';
 import { useAllCronJobs } from '@renderer/pages/cron/useCronJobs';
 import { useTeamCreatedRedirect } from '@renderer/pages/team/hooks/useTeamCreatedRedirect';
-import { SiderToolbar, SiderSearchEntry, SiderScheduledEntry, SiderHardwareEntry } from './SiderNav';
+import { SiderToolbar, SiderSearchEntry, SiderScheduledEntry, SiderHardwareEntry, SiderHandsFreeEntry } from './SiderNav';
 import TaskCenterSiderEntry from './SiderNav/TaskCenterSiderEntry';
 import SiderFooter from './SiderFooter';
 import CronJobSiderSection from './CronJobSiderSection';
@@ -228,6 +228,20 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
                 blurActiveElement();
                 closePreview();
                 Promise.resolve(navigate('/hardware')).catch(console.error);
+                if (onSessionClick) onSessionClick();
+              }}
+            />
+            {/* Hands-Free（无人类参与模式）入口 */}
+            <SiderHandsFreeEntry
+              isMobile={isMobile}
+              isActive={pathname === '/hands-free'}
+              collapsed={collapsed}
+              siderTooltipProps={siderTooltipProps}
+              onClick={() => {
+                cleanupSiderTooltips();
+                blurActiveElement();
+                closePreview();
+                Promise.resolve(navigate('/hands-free')).catch(console.error);
                 if (onSessionClick) onSessionClick();
               }}
             />

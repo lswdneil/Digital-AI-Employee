@@ -1,0 +1,6 @@
+{
+  "title": "Otonom Mod",
+  "description": "Görevleri insan onayı veya müdahalesi olmadan tam otomatik çalıştırın.",
+  "empty": "Henüz Otonom görev yok",
+  "emptyHint": "Bir görev yapılandırın; SPEC 1# onu insan katılımı olmadan uçtan uca çalıştırır."
+}

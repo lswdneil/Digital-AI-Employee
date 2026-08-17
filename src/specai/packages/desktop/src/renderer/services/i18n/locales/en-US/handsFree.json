@@ -1,0 +1,6 @@
+{
+  "title": "Hands-Free",
+  "description": "Run tasks fully automatically without human confirmation or intervention.",
+  "empty": "No Hands-Free tasks yet",
+  "emptyHint": "Configure a task and SPEC 1# will run it end-to-end without human involvement."
+}

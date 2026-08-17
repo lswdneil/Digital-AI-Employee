@@ -1,0 +1,6 @@
+{
+  "title": "无人类参与模式",
+  "description": "任务全自动执行，无需人工确认或介入。",
+  "empty": "暂无 Hands-Free 任务",
+  "emptyHint": "配置任务后，SPEC 1# 将端到端自动执行，全程无需人类参与。"
+}
