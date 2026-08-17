@@ -1,0 +1,16 @@
+{
+  "title": "Multi-Agent 編排",
+  "desc": "使用 AI 驅動的多 Agent 協作完成複雜任務",
+  "goalLabel": "任務目標",
+  "goalPlaceholder": "輸入任務目標，例如：撰寫 AI Agent 市場分析報告",
+  "planOnly": "僅規劃（不執行）",
+  "executing": "執行中...",
+  "execute": "開始執行",
+  "outputPath": "文件輸出路徑",
+  "outputPathPlaceholder": "選擇輸出目錄或開啟既有專案",
+  "executingDesc": "Agent 正在規劃並執行任務，請稍候...",
+  "plan": "執行計畫",
+  "results": "執行結果",
+  "score": "品質評分",
+  "finalOutput": "最終輸出"
+}

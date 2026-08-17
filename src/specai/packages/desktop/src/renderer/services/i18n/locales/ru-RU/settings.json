@@ -529,7 +529,7 @@
   "needHelpTooltip": "Если нужна помощь, проверьте",
   "googleCloudProjectPlaceholder": "Введите Google Cloud Project ID",
   "noAvailableModels": "Нет доступных моделей",
-  "appDescription": "One desktop. Your AI agents, actually coworking.",
+  "appDescription": "Один рабочий стол. Ваши ИИ-агенты действительно работают вместе.",
   "helpDocumentation": "Справочная документация",
   "updateLog": "Журнал обновлений",
   "feedback": "Обратная связь",
@@ -833,7 +833,13 @@
     "step4": "После одобрения можно общаться с AI-ассистентом через WeCom",
     "waitingConnection": "Убедитесь, что WebUI запущен, чтобы WeCom мог достучаться до обратного вызова",
     "agent": "Агент",
-    "agentDesc": "Для диалогов WeCom"
+    "agentDesc": "Для диалогов WeCom",
+    "wsTitle": "WeCom WebSocket-подключение",
+    "wsHint": "Описание WebSocket-подключения WeCom",
+    "botId": "Bot ID",
+    "botIdDesc": "Bot ID интеллектуального бота WeCom (режим длинного соединения)",
+    "secret": "Secret",
+    "secretDesc": "Secret интеллектуального бота WeCom (режим длинного соединения)"
   },
   "addAssistant": "Добавить ассистента",
   "extensionAssistantReadonly": "Расширения ассистента доступны только для чтения. Вы можете дублировать их и редактировать копию.",
@@ -864,7 +870,10 @@
     "customAgents": "Пользовательские агенты",
     "custom": "Пользовательский",
     "addCustomAgent": "Добавить пользовательского агента",
-    "customEmpty": "Пользовательские агенты не настроены. Нажмите «Добавить пользовательского агента» для создания."
+    "customEmpty": "Пользовательские агенты не настроены. Нажмите «Добавить пользовательского агента» для создания.",
+    "refresh": "Обновить",
+    "refreshing": "Обновление...",
+    "cancel": "Отмена"
   },
   "remoteAgent": {
     "title": "Удалённые агенты",
@@ -906,7 +915,10 @@
     "pendingApprovalHint": "Пожалуйста, одобрите это устройство на шлюзе OpenClaw",
     "pendingTimeout": "Запрос на одобрение истёк (5 минут). Попробуйте снова.",
     "pendingCancel": "Отмена",
-    "pendingTimeRemaining": "Осталось времени: {{time}}"
+    "pendingTimeRemaining": "Осталось времени: {{time}}",
+    "auth_type": "Тип аутентификации",
+    "auth_token": "Токен аутентификации",
+    "allow_insecure": "Разрешить небезопасные подключения"
   },
   "groupAiCore": "Ядро ИИ",
   "groupApp": "Приложение",
@@ -914,96 +926,179 @@
   "capabilitiesTab": {
     "name": "Возможности",
     "skills": "Навыки",
-    "tools": "Инструменты"
+    "tools": "Инструменты",
+    "mcp": "Настройки MCP",
+    "toolsDescription": "Встроенные инструменты, доступные во всех диалогах."
   },
   "capabilities": "Возможности",
   "setup": {
     "welcome": {
-      "title": "Welcome to SPEC 1#",
-      "description": "Your autonomous AI colleague — configure in minutes.",
+      "title": "Добро пожаловать в SPEC 1#",
+      "description": "Ваш автономный ИИ-коллега — настройка за пару минут.",
       "feature": {
         "chat": {
-          "title": "Smart Chat",
-          "desc": "Code, plan, debug with AI"
+          "title": "Умный чат",
+          "desc": "Пишите код, планируйте и отлаживайте с ИИ"
         },
         "team": {
-          "title": "Team Agents",
-          "desc": "Orchestrate multi-agent crew"
+          "title": "Командные агенты",
+          "desc": "Оркестрируйте команду мультиагентов"
         },
         "office": {
-          "title": "Office Docs",
-          "desc": "Generate Word, PPT, Excel"
+          "title": "Офисные документы",
+          "desc": "Создавайте Word, PPT, Excel"
         }
       },
-      "start": "Get Started"
+      "start": "Начать"
     },
     "provider": {
-      "title": "AI Provider",
-      "description": "Connect your LLM provider to power the agent.",
+      "title": "ИИ-провайдер",
+      "description": "Подключите LLM-провайдера, чтобы запитать агента.",
       "baseUrl": "Base URL",
       "apiKey": "API Key",
-      "detected": "Detected",
-      "recommended": "Quick select",
-      "test": "Test Connection",
-      "testing": "Testing...",
-      "testOk": "✓ Connection OK",
-      "testFail": "✗ Connection Failed",
-      "buyHint": "Need an API key?",
+      "detected": "Обнаружено",
+      "recommended": "Быстрый выбор",
+      "test": "Проверить подключение",
+      "testing": "Проверка...",
+      "testOk": "✓ Подключение OK",
+      "testFail": "✗ Ошибка подключения",
+      "buyHint": "Нужен API-ключ?",
       "buyAction": "Get API Key"
     },
     "preferences": {
-      "title": "Preferences",
-      "description": "Customize your experience.",
-      "language": "Language",
+      "title": "Предпочтения",
+      "description": "Настройте приложение под себя.",
+      "language": "Язык",
       "theme": {
-        "system": "System",
-        "light": "Light",
-        "dark": "Dark"
+        "system": "Системная",
+        "light": "Светлая",
+        "dark": "Тёмная"
       },
-      "assistant": "Default Assistant"
+      "assistant": "Ассистент по умолчанию"
     },
     "tour": {
-      "title": "You're All Set!",
-      "description": "Here's what you can do with SPEC 1#.",
+      "title": "Всё готово!",
+      "description": "Вот что вы можете делать с SPEC 1#.",
       "feature": {
         "chat": {
-          "title": "AI Chat",
-          "desc": "Ask questions, write code, analyze data"
+          "title": "ИИ-чат",
+          "desc": "Задавайте вопросы, пишите код, анализируйте данные"
         },
         "agents": {
           "title": "Multi-Agent",
-          "desc": "Assign tasks to agent teams"
+          "desc": "Поручайте задачи командам агентов"
         },
         "tasks": {
-          "title": "Scheduled Tasks",
-          "desc": "Run agents on a cron schedule"
+          "title": "Запланированные задачи",
+          "desc": "Запускайте агентов по расписанию cron"
         },
         "settings": {
-          "title": "Full Control",
-          "desc": "Providers, MCP, skills & more"
+          "title": "Полный контроль",
+          "desc": "Провайдеры, MCP, навыки и другое"
         }
       },
-      "hint": "💡 You can change all settings later in Settings.",
-      "start": "Start Using",
-      "saving": "Saving..."
+      "hint": "💡 Все настройки можно изменить позже в разделе «Настройки».",
+      "start": "Начать использование",
+      "saving": "Сохранение..."
     },
-    "back": "Back",
-    "next": "Next",
-    "skip": "Skip for now",
-    "title": "Welcome to SPEC 1#",
-    "subtitle": "Configure your AI provider and preferences to get started.",
-    "requiredBadge": "⚡ First Run",
-    "previewBadge": "👁 Preview",
-    "close": "Close",
-    "save": "Save & Start",
-    "saving": "Saving...",
-    "saveSuccess": "Setup completed!",
-    "changeLater": "You can change all settings later in Settings → System.",
-    "previewHint": "This is just a preview. Close to continue."
+    "back": "Назад",
+    "next": "Далее",
+    "skip": "Пропустить",
+    "title": "Добро пожаловать в SPEC 1#",
+    "subtitle": "Настройте ИИ-провайдера и предпочтения, чтобы начать работу.",
+    "requiredBadge": "⚡ Первый запуск",
+    "previewBadge": "👁 Предпросмотр",
+    "close": "Закрыть",
+    "save": "Сохранить и начать",
+    "saving": "Сохранение...",
+    "saveSuccess": "Настройка завершена!",
+    "changeLater": "Все настройки можно изменить позже в разделе «Настройки → Система».",
+    "previewHint": "Это только предпросмотр. Закройте, чтобы продолжить."
   },
   "setpwizard": {
-    "setupWizard": "Setup Wizard",
-    "setupWizardDesc": "Re-open the first-run setup wizard",
-    "openSetupWizard": "Open"
-  }
+    "setupWizard": "Мастер настройки",
+    "setupWizardDesc": "Повторно открыть мастер первоначальной настройки",
+    "openSetupWizard": "Открыть"
+  },
+  "sessions": "Сеансы",
+  "noSessions": "Нет сохранённых сеансов",
+  "searchSessions": "Поиск сеансов...",
+  "resumeSession": "Возобновить",
+  "renameSession": "Переименовать",
+  "deleteSession": "Удалить сеанс",
+  "deleteSessionConfirm": "Удалить «{{name}}»?",
+  "sessionResumed": "Сеанс возобновлён: {{name}}",
+  "sessionResumeFailed": "Не удалось возобновить сеанс",
+  "sessionDeleted": "Сеанс удалён",
+  "sessionDeleteFailed": "Не удалось удалить сеанс",
+  "sessionRenamed": "Сеанс переименован",
+  "sessionRenameFailed": "Не удалось переименовать сеанс",
+  "builtinTool": {
+    "toolsDescription": "Встроенные инструменты Pi SDK доступны во всех диалогах. Они всегда включены и не требуют настройки.",
+    "read": {
+      "name": "Чтение",
+      "description": "Читает содержимое файлов из файловой системы. Поддерживаются текстовые и графические файлы.",
+      "category": "Файл"
+    },
+    "write": {
+      "name": "Запись",
+      "description": "Записывает содержимое в файл, создавая его при необходимости.",
+      "category": "Файл"
+    },
+    "edit": {
+      "name": "Редактирование",
+      "description": "Вносит точные правки в существующие файлы с помощью замены фрагментов текста.",
+      "category": "Файл"
+    },
+    "bash": {
+      "name": "Терминал",
+      "description": "Выполняет команды bash в рабочей директории проекта.",
+      "category": "Выполнение"
+    },
+    "grep": {
+      "name": "Поиск по тексту",
+      "description": "Ищет текстовые шаблоны в файлах с помощью grep.",
+      "category": "Поиск"
+    },
+    "find": {
+      "name": "Поиск файлов",
+      "description": "Выводит список файлов и директорий по заданным критериям.",
+      "category": "Поиск"
+    }
+  },
+  "phone": "Подключение телефона",
+  "phoneDesc": "Подключите телефон через WeChat и общайтесь с SPEC 1# где угодно",
+  "phoneEnable": "Включить подключение телефона",
+  "phoneEnableDesc": "Разрешить связь с SPEC 1# через WeChat",
+  "phoneWorkspace": "Рабочий каталог по умолчанию для подключения телефона",
+  "phoneWorkspacePlaceholder": "/path/to/workspace",
+  "phoneConnection": "Статус подключения телефона",
+  "phoneConnected": "Подключено к WeChat",
+  "phoneAccount": "Аккаунт",
+  "phoneMonitorState": "Статус подключения",
+  "phoneOnline": "В сети",
+  "phoneOffline": "Не в сети",
+  "phoneMessages": "Количество сообщений",
+  "phoneDisconnect": "Отключить",
+  "phoneQrLoading": "Генерация QR-кода...",
+  "phoneQrHint": "Отсканируйте QR-код в WeChat, чтобы подключить телефон к SPEC 1#",
+  "phoneConnect": "Подключить телефон",
+  "phoneAgentProfile": "Подключённый телефонный Agent",
+  "phoneModel": "Модель",
+  "phoneWorkspaceOverride": "Рабочий каталог (переопределяет значение по умолчанию)",
+  "phoneWorkspaceInherit": "Наследовать рабочий каталог по умолчанию",
+  "phoneAgentEmpty": "Телефон не подключён. Сначала отсканируйте QR-код в WeChat.",
+  "extensionSkills": "Расширенные навыки",
+  "extensionSkillsBadge": "Расшир.",
+  "mcpScan": "Сканировать",
+  "mcpScanComplete": "Сканирование завершено, добавлено серверов: {{count}}.",
+  "mcpScanFailed": "Сбой сканирования",
+  "addProvider": "Добавить",
+  "localProviderAdded": "{{name}} добавлен",
+  "localProviderAddFailed": "Не удалось добавить {{name}}",
+  "localProviderDetected": "Обнаружен",
+  "modelsAvailable": "доступных моделей",
+  "platformDetected": "Обнаружен {{platform}}",
+  "providerIdConflict": "Provider id уже существует. Повторите попытку.",
+  "agent_namePlaceholder": "Имя Agent"
 }

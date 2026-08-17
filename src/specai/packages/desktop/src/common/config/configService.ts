@@ -1,3 +1,4 @@
+import { ACCESS_TOKEN_KEY } from '@/common/auth/auth-constants';
 import type { ConfigKey, ConfigKeyMap } from './configKeys';
 
 type Subscriber = (value: unknown) => void;
@@ -24,9 +25,28 @@ function getBaseUrl(): string {
   return `http://127.0.0.1:${port}`;
 }
 
+/**
+ * Build auth headers for /api/settings/client calls.
+ *
+ * The settings endpoint is protected by the same JWT auth as the rest of the
+ * API, but configService previously sent no Authorization header, so every
+ * read/write of persisted client settings (language, theme, …) failed with
+ * 401. That made `changeLanguage()`'s persistence step reject unconditionally
+ * and `initLanguage()` fall back to navigator.language on every boot.
+ *
+ * Token is read from localStorage (renderer-only module); when absent (e.g.
+ * unauthenticated login/setup pages) the request proceeds without a header
+ * and the backend 401 is handled by callers as "no persisted settings yet".
+ */
+function getAuthHeaders(): Record<string, string> {
+  if (typeof localStorage === 'undefined') return {};
+  const token = localStorage.getItem(ACCESS_TOKEN_KEY);
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 async function fetchJson<T>(method: string, path: string, body?: unknown): Promise<T> {
   const url = `${getBaseUrl()}${path}`;
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = getAuthHeaders();
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
   }

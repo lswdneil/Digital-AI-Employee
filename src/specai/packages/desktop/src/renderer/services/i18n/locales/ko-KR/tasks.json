@@ -1,0 +1,16 @@
+{
+  "title": "작업 센터",
+  "untitled": "제목 없는 대화",
+  "scheduled": "예약 작업",
+  "attention": "확인 필요",
+  "recent": "최근 대화",
+  "empty": "활성화된 예약 작업이 없습니다",
+  "enabled": "활성화됨",
+  "nextRun": "다음",
+  "noNextRun": "대기 중",
+  "allGood": "모두 정상입니다. 확인할 것이 없습니다",
+  "missed": "미실행",
+  "error": "실행 실패",
+  "noConversations": "대화가 없습니다",
+  "conversation": "대화"
+}

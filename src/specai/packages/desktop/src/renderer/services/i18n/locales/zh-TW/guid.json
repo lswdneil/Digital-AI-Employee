@@ -1,10 +1,10 @@
 {
-  "agentFallbackNotice": "{{original}} is unavailable, using {{fallback}} instead.",
+  "agentFallbackNotice": "{{original}} 無法使用，改用 {{fallback}}。",
   "noAgentAvailable": "目前沒有可用的主代理。請登入 Google 或安裝 Claude/Codex CLI。要前往設定嗎？",
-  "noAgentAvailableShort": "No Main Agent available. Click to configure.",
-  "agentTabAutoSwitch": "Model not compatible with Gemini, auto-switched to {{fallback}}",
-  "autoSwitchToAgent": "Gemini is not configured, auto-switching to {{agent}}",
-  "autoSwitchedAgent": "{{from}} is not available, switched to {{to}}",
+  "noAgentAvailableShort": "沒有可用的主 Agent，點擊進行設定。",
+  "agentTabAutoSwitch": "模型與 Gemini 不相容，已自動切換至 {{fallback}}",
+  "autoSwitchToAgent": "Gemini 尚未設定，正在自動切換至 {{agent}}",
+  "autoSwitchedAgent": "{{from}} 無法使用，已切換至 {{to}}",
   "promptExamplesHint": "試試這些可點擊的案例提示詞：",
   "selectAssistantHint": "選擇一位助手開始任務",
   "agentSwitcherLabel": "Agent",
@@ -18,13 +18,13 @@
     "noProject": "不使用專案"
   },
   "scanning": {
-    "initialMessage": "Current Agent is unavailable, detecting other available agents...",
-    "scanningMessage": "Scanning local available agents...",
-    "connectingMessage": "Connected successfully, please wait...",
-    "establishingConnection": "Establishing connection...",
-    "statusQueued": "Queued",
-    "statusTesting": "Testing latency...",
-    "statusUnreachable": "Unreachable",
-    "statusAvailable": "Available"
+    "initialMessage": "目前的 Agent 無法使用，正在偵測其他可用的 Agent...",
+    "scanningMessage": "正在掃描本機可用的 Agent...",
+    "connectingMessage": "連線成功，請稍候...",
+    "establishingConnection": "正在建立連線...",
+    "statusQueued": "佇列中",
+    "statusTesting": "正在測試延遲...",
+    "statusUnreachable": "無法連線",
+    "statusAvailable": "可用"
   }
 }

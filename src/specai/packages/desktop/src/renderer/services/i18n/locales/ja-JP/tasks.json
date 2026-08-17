@@ -1,0 +1,16 @@
+{
+  "title": "タスクセンター",
+  "untitled": "無題の会話",
+  "scheduled": "スケジュールタスク",
+  "attention": "要確認",
+  "recent": "最近の会話",
+  "empty": "有効なスケジュールタスクがありません",
+  "enabled": "有効",
+  "nextRun": "次回",
+  "noNextRun": "待機中",
+  "allGood": "すべて正常です。確認事項はありません",
+  "missed": "未実行",
+  "error": "実行失敗",
+  "noConversations": "会話がありません",
+  "conversation": "会話"
+}

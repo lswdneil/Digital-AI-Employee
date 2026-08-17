@@ -108,11 +108,20 @@ export const i18nReady: Promise<void> = (async () => {
 // module load.
 async function initLanguage(): Promise<void> {
   // Decide the language FIRST from persisted settings, falling back to the
-  // browser locale — before awaiting configService, because on the unauthenticated
-  // login/setup pages GET /api/settings/client returns 401 and configService
-  // would otherwise short-circuit the whole init (bug: select showed the
-  // persisted locale but the UI stayed on the en-US fallback).
-  let language: string = normalizeLanguageCode(navigator.language || DEFAULT_LANGUAGE);
+  // localStorage hint and then the browser locale — before awaiting
+  // configService, because on the unauthenticated login/setup pages
+  // GET /api/settings/client returns 401 and configService would otherwise
+  // short-circuit the whole init (bug: select showed the persisted locale but
+  // the UI stayed on the en-US fallback).
+  //
+  // localStorage `i18nextLng` is the fast hint written by changeLanguage();
+  // honoring it here keeps the user's chosen language across restarts even
+  // when the backend has no persisted value (e.g. signed out / first run).
+  let language: string = normalizeLanguageCode(
+    (typeof localStorage !== 'undefined' && localStorage.getItem('i18nextLng')) ||
+      navigator.language ||
+      DEFAULT_LANGUAGE
+  );
   try {
     await configService.whenReady();
     const savedLanguage = configService.get('language');
@@ -159,15 +168,25 @@ ipcBridge.systemSettings.languageChanged.on(async ({ language }) => {
 
 /**
  * Change language with lazy loading.
+ *
+ * The backend persistence (`configService.set`) is best-effort: if it fails
+ * (e.g. 401 while signed out) the language switch must still complete and be
+ * remembered in localStorage for the next boot. Previously the failure was
+ * rethrown after the switch, which skipped both the localStorage write and
+ * the IPC broadcast — so the UI switched but the choice was lost on reload.
  */
 export async function changeLanguage(lang: string): Promise<void> {
   await ensureAndSwitch(i18n, lang, loadLocaleModules);
   const normalized = normalizeLanguageCode(lang);
-  await configService.set('language', normalized);
-  // Keep localStorage in sync so WebUI can use it as a fast hint on next load
+  // Keep localStorage in sync so the next boot uses it as a fast hint,
+  // regardless of whether the backend accepts the write.
   if (typeof localStorage !== 'undefined') {
     localStorage.setItem('i18nextLng', normalized);
   }
+  // Best-effort backend persistence — never block the language switch.
+  configService.set('language', normalized).catch((error: Error) => {
+    console.error('Failed to persist language to backend:', error);
+  });
   // Notify main process to sync i18n (for tray menu, etc.)
   ipcBridge.systemSettings.changeLanguage.invoke({ language: normalized }).catch(() => {});
 }

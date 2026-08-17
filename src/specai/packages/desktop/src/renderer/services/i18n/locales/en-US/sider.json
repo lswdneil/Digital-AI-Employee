@@ -1,0 +1,13 @@
+{
+  "email": "Email",
+  "emailSetup": "New Email",
+  "emailInbox": "Inbox",
+  "emailCompose": "Compose",
+  "multiAgent": "Multi-Agent",
+  "multiAgentOrchestrate": "Orchestrate Workflow",
+  "multiAgentAgents": "Agent Management",
+  "expandSider": "Expand Conversation Panel",
+  "collapseSider": "Collapse Conversation Panel",
+  "emailComingSoon": "Email - Coming Soon",
+  "agentManageComingSoon": "Agent Management - Coming Soon"
+}

@@ -1,0 +1,13 @@
+{
+  "email": "メール",
+  "emailSetup": "新しいメールボックス",
+  "emailInbox": "受信トレイ",
+  "emailCompose": "メール作成",
+  "multiAgent": "Multi-Agent",
+  "multiAgentOrchestrate": "ワークフローをオーケストレーション",
+  "multiAgentAgents": "Agent 管理",
+  "expandSider": "会話パネルを展開",
+  "collapseSider": "会話パネルを折りたたむ",
+  "emailComingSoon": "メール - 近日公開",
+  "agentManageComingSoon": "Agent 管理 - 近日公開"
+}

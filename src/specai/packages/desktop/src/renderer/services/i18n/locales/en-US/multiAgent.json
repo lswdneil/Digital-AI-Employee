@@ -1,0 +1,16 @@
+{
+  "title": "Multi-Agent Orchestration",
+  "desc": "Use AI-powered multi-agent collaboration to complete complex tasks",
+  "goalLabel": "Task Goal",
+  "goalPlaceholder": "Enter a task goal, e.g. write an AI Agent market analysis report",
+  "planOnly": "Plan only (no execution)",
+  "executing": "Executing...",
+  "execute": "Execute",
+  "outputPath": "Document output path",
+  "outputPathPlaceholder": "Choose an output folder or open an existing project",
+  "executingDesc": "Agents are planning and executing the task. Please wait...",
+  "plan": "Execution Plan",
+  "results": "Results",
+  "score": "Quality Score",
+  "finalOutput": "Final Output"
+}

@@ -1,0 +1,15 @@
+{
+  "expandPanel": "展開上下文詳情",
+  "collapsePanel": "摺疊詳情欄",
+  "workspace": "工作區",
+  "noWorkspace": "此會話沒有工作區",
+  "loading": "載入中…",
+  "emptyWorkspace": "工作區為空",
+  "contextUsage": "上下文用量",
+  "usedTokens": "已使用 {{count}} tokens",
+  "nominalCap": "名義上限 {{count}}",
+  "updatesAfterRun": "Agent 執行後更新",
+  "noUsageData": "暫無用量數據 · Agent 執行後顯示",
+  "agentPlan": "Agent 計畫",
+  "noPlan": "暫無計畫"
+}

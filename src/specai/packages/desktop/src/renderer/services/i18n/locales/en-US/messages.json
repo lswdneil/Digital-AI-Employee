@@ -66,5 +66,10 @@
     "yesAlwaysAllowTool": "Yes, always allow tool \"{{toolName}}\" from server \"{{serverName}}\"",
     "yesAlwaysAllowServer": "Yes, always allow all tools from server \"{{serverName}}\"",
     "no": "No (esc)"
+  },
+  "export": {
+    "conversation_idLabel": "Conversation ID",
+    "file_nameLabel": "File Name",
+    "file_namePlaceholder": "conversation-export"
   }
 }

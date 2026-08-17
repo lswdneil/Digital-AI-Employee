@@ -43,7 +43,9 @@
     "selectFolder": "Выбрать папку",
     "recentLabel": "Недавние",
     "chooseDifferentFolder": "Выбрать другую папку",
-    "error": "Не удалось создать команду"
+    "error": "Не удалось создать команду",
+    "searchPlaceholder": "Поиск Agent...",
+    "noSearchResults": "Результаты не найдены"
   },
   "removeAgent": {
     "confirmTitle": "Удалить участника команды",
@@ -56,5 +58,42 @@
       "interview": "Спланировать глубинное интервью между агентами",
       "expert_review": "Несколько экспертов анализируют одну проблему"
     }
+  },
+  "orchestrator": {
+    "title": "Оркестратор Multi-Agent",
+    "taskDescription": "Опишите вашу цель",
+    "taskPlaceholder": "например, Создайте REST API на Express, добавьте авторизацию пользователей, напишите тесты...",
+    "selectAgents": "Выберите агентов для этой задачи",
+    "agentPlaceholder": "Выберите CLI-агентов...",
+    "selectHint": "Выберите хотя бы одного агента, чтобы начать",
+    "strategy": "Стратегия оркестрации",
+    "strategyClarify": "Уточнение",
+    "strategyClarifyDesc": "Сначала задать уточняющие вопросы, затем выполнить",
+    "strategySequential": "Последовательно",
+    "strategySequentialDesc": "Выполнять задачи в порядке зависимостей",
+    "strategyParallel": "Параллельно",
+    "strategyParallelDesc": "Выполнять все задачи одновременно",
+    "strategyReview": "Ревью",
+    "strategyReviewDesc": "Цикл «Реализация → Ревью», до 3 повторов",
+    "strategyDebate": "Дебаты",
+    "strategyDebateDesc": "Многоролевые дебаты с арбитражем",
+    "repoRoot": "Путь к Git-репозиторию (для изоляции через worktree)",
+    "repoRootPlaceholder": "Оставьте пустым, чтобы не создавать worktree",
+    "repoRootBrowse": "Обзор...",
+    "start": "Начать оркестрацию",
+    "startOrchestration": "Начать оркестрацию",
+    "stop": "Остановить",
+    "tasks": "Задачи",
+    "noAvailableAgents": "CLI-агенты не обнаружены в PATH. Установите OpenCode, OpenClaw или Hermes.",
+    "clarityAchieved": "Требования ясны! Можно запускать оркестрацию.",
+    "clarifyTitle": "Уточнение требований",
+    "originalRequest": "Исходный запрос",
+    "clarifyQuestion": "Уточняющий вопрос",
+    "clarifyPlaceholder": "Введите ваш ответ...",
+    "clarifySend": "Отправить",
+    "decomposing": "Создание задач оркестрации...",
+    "completed": "Завершено",
+    "done": "Развёрнуто задач: {{count}}",
+    "qualityTitle": "Проверка качества"
   }
 }

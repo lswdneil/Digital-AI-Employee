@@ -1,0 +1,16 @@
+{
+  "title": "Multi-Agent オーケストレーション",
+  "desc": "AI 駆動のマルチエージェント協働で複雑なタスクを完了",
+  "goalLabel": "タスク目標",
+  "goalPlaceholder": "タスク目標を入力（例：AI Agent 市場分析レポートを作成）",
+  "planOnly": "計画のみ（実行しない）",
+  "executing": "実行中...",
+  "execute": "実行開始",
+  "outputPath": "ドキュメント出力パス",
+  "outputPathPlaceholder": "出力ディレクトリを選択するか、既存のプロジェクトを開く",
+  "executingDesc": "エージェントがタスクを計画・実行中です。しばらくお待ちください...",
+  "plan": "実行計画",
+  "results": "実行結果",
+  "score": "品質スコア",
+  "finalOutput": "最終出力"
+}

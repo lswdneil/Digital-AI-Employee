@@ -1,0 +1,13 @@
+{
+  "email": "電子郵件",
+  "emailSetup": "新增信箱",
+  "emailInbox": "收件匣",
+  "emailCompose": "撰寫郵件",
+  "multiAgent": "Multi-Agent",
+  "multiAgentOrchestrate": "編排工作流程",
+  "multiAgentAgents": "Agent 管理",
+  "expandSider": "展開會話欄",
+  "collapseSider": "摺疊會話欄",
+  "emailComingSoon": "電子郵件 - 即將推出",
+  "agentManageComingSoon": "Agent 管理 - 即將推出"
+}

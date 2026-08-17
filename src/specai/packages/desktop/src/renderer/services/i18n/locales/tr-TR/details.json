@@ -1,0 +1,15 @@
+{
+  "expandPanel": "Bağlam Panelini Genişlet",
+  "collapsePanel": "Detay Panelini Daralt",
+  "workspace": "Çalışma Alanı",
+  "noWorkspace": "Bu konuşma için çalışma alanı yok",
+  "loading": "Yükleniyor…",
+  "emptyWorkspace": "Çalışma alanı boş",
+  "contextUsage": "Bağlam Kullanımı",
+  "usedTokens": "{{count}} tokens kullanıldı",
+  "nominalCap": "Nominal sınır {{count}}",
+  "updatesAfterRun": "Agent çalıştırıldıktan sonra güncellenir",
+  "noUsageData": "Henüz kullanım verisi yok · Agent çalıştırıldıktan sonra gösterilir",
+  "agentPlan": "Agent Planı",
+  "noPlan": "Henüz plan yok"
+}

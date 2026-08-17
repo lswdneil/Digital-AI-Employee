@@ -1,0 +1,16 @@
+{
+  "title": "Görev Merkezi",
+  "untitled": "Adsız sohbet",
+  "scheduled": "Zamanlanmış Görevler",
+  "attention": "Dikkat Gerektirenler",
+  "recent": "Son Konuşmalar",
+  "empty": "Etkin zamanlanmış görev yok",
+  "enabled": "Etkin",
+  "nextRun": "Sonraki",
+  "noNextRun": "Beklemede",
+  "allGood": "Her şey yolunda, kontrol edilecek bir şey yok",
+  "missed": "Kaçırıldı",
+  "error": "Çalıştırma Başarısız",
+  "noConversations": "Konuşma yok",
+  "conversation": "Konuşma"
+}

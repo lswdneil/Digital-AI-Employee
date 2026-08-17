@@ -167,8 +167,8 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
         <div
           className={siderStyles.toggleZone}
           role='button'
-          title={collapsed ? '展开会话栏' : '折叠会话栏'}
-          aria-label={collapsed ? '展开会话栏' : '折叠会话栏'}
+          title={collapsed ? t('sider.expandSider', { defaultValue: '展开会话栏' }) : t('sider.collapseSider', { defaultValue: '折叠会话栏' })}
+          aria-label={collapsed ? t('sider.expandSider', { defaultValue: '展开会话栏' }) : t('sider.collapseSider', { defaultValue: '折叠会话栏' })}
           onClick={() => layout?.setSiderCollapsed?.(!collapsed)}
         >
           <span className={siderStyles.breathDot} aria-hidden='true' />

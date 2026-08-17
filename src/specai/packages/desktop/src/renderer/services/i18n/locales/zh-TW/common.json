@@ -26,7 +26,7 @@
   "copySuccess": "已複製",
   "copyFailed": "複製失敗",
   "download": "下載",
-  "close": "Close",
+  "close": "關閉",
   "retry": "重試",
   "reload": "重新載入",
   "technical_details": "技術詳情",
@@ -36,10 +36,10 @@
   "expandMore": "展開更多",
   "collapse": "收起",
   "viewMoreLines": "檢視更多 ({{count}} 行)",
-  "success": "Success",
-  "error": "Error",
-  "saveSuccess": "Saved successfully",
-  "saveFailed": "Failed to save",
+  "success": "成功",
+  "error": "錯誤",
+  "saveSuccess": "儲存成功",
+  "saveFailed": "儲存失敗",
   "unknownError": "未知錯誤",
   "confirmDelete": "確認刪除",
   "deleteSuccess": "刪除成功",
@@ -119,5 +119,9 @@
     "themeSystem": "跟随系统",
     "themeLight": "浅色",
     "themeDark": "深色"
+  },
+  "unit": {
+    "minute_short": "分",
+    "second_short": "秒"
   }
 }

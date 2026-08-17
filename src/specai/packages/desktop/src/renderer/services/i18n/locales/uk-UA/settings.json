@@ -185,7 +185,7 @@
   "modelProvider": "Провайдер моделей",
   "platformName": "Назва платформи",
   "modelName": "Назва моделі",
-  "baseUrl": "base url",
+  "baseUrl": "Базовий URL",
   "apiEndpoint": "Адреса API",
   "fullUrl": "Повний URL",
   "fullUrlMode": "Повний URL",
@@ -224,12 +224,12 @@
   "platformBedrock": "AWS Bedrock",
   "bedrock": {
     "authMethod": "Метод автентифікації",
-    "authMethodAccessKey": "Access Key",
+    "authMethodAccessKey": "Ключ доступу",
     "authMethodProfile": "AWS Profile",
     "region": "Регіон AWS",
     "regionHint": "Виберіть регіон AWS для моделей Bedrock",
-    "accessKeyId": "Access Key ID",
-    "secretAccessKey": "Secret Access Key",
+    "accessKeyId": "ID ключа доступу",
+    "secretAccessKey": "Секретний ключ доступу",
     "profile": "AWS Profile",
     "profileHint": "Назва профілю з ~/.aws/config (напр. 'default')",
     "testConnection": "Тест підключення",
@@ -253,7 +253,9 @@
   "capabilities": "Можливості",
   "capabilitiesTab": {
     "skills": "Навички",
-    "tools": "Інструменти"
+    "tools": "Інструменти",
+    "mcp": "Налаштування MCP",
+    "toolsDescription": "Вбудовані інструменти, доступні в усіх розмовах."
   },
   "webui": "Віддалений доступ",
   "installed": "Встановлено",
@@ -432,7 +434,7 @@
   "speechToTextProviderOpenAI": "OpenAI Whisper",
   "speechToTextProviderDeepgram": "Deepgram Nova-2",
   "speechToTextApiKey": "API-ключ",
-  "speechToTextBaseUrl": "Base URL",
+  "speechToTextBaseUrl": "Базовий URL",
   "speechToTextModel": "Модель",
   "speechToTextLanguage": "Мова за замовчуванням",
   "speechToTextDetectLanguage": "Автовизначення мови",
@@ -533,7 +535,7 @@
   "needHelpTooltip": "Якщо потрібна допомога, перевірте",
   "googleCloudProjectPlaceholder": "Введіть Google Cloud Project ID",
   "noAvailableModels": "Немає доступних моделей",
-  "appDescription": "One desktop. Your AI agents, actually coworking.",
+  "appDescription": "Один робочий стіл. Ваші ШІ-агенти справді працюють разом.",
   "helpDocumentation": "Довідкова документація",
   "updateLog": "Журнал оновлень",
   "feedback": "Зворотний зв'язок",
@@ -789,7 +791,10 @@
     "customAgents": "Власні агенти",
     "custom": "Власний",
     "addCustomAgent": "Додати власного агента",
-    "customEmpty": "Власні агенти не налаштовані. Натисніть «Додати власного агента» для створення."
+    "customEmpty": "Власні агенти не налаштовані. Натисніть «Додати власного агента» для створення.",
+    "refresh": "Оновити",
+    "refreshing": "Оновлення...",
+    "cancel": "Скасувати"
   },
   "remoteAgent": {
     "title": "Віддалені агенти",
@@ -831,97 +836,268 @@
     "pendingApprovalHint": "Будь ласка, схваліть цей пристрій на шлюзі OpenClaw",
     "pendingTimeout": "Запит на схвалення закінчився (5 хвилин). Спробуйте знову.",
     "pendingCancel": "Скасувати",
-    "pendingTimeRemaining": "Залишилося часу: {{time}}"
+    "pendingTimeRemaining": "Залишилося часу: {{time}}",
+    "auth_type": "Тип автентифікації",
+    "auth_token": "Токен автентифікації",
+    "allow_insecure": "Дозволити незахищені з'єднання"
   },
   "bugReport": "Повідомити про проблему",
   "bugReportTitle": "Повідомити про проблему",
   "setup": {
     "welcome": {
-      "title": "Welcome to SPEC 1#",
-      "description": "Your autonomous AI colleague — configure in minutes.",
+      "title": "Ласкаво просимо до SPEC 1#",
+      "description": "Ваш автономний ШІ-колега — налаштування за кілька хвилин.",
       "feature": {
         "chat": {
-          "title": "Smart Chat",
-          "desc": "Code, plan, debug with AI"
+          "title": "Розумний чат",
+          "desc": "Пишіть код, плануйте та налагоджуйте зі ШІ"
         },
         "team": {
-          "title": "Team Agents",
-          "desc": "Orchestrate multi-agent crew"
+          "title": "Командні агенти",
+          "desc": "Оркеструйте команду мультиагентів"
         },
         "office": {
-          "title": "Office Docs",
-          "desc": "Generate Word, PPT, Excel"
+          "title": "Офісні документи",
+          "desc": "Створюйте Word, PPT, Excel"
         }
       },
-      "start": "Get Started"
+      "start": "Почати"
     },
     "provider": {
-      "title": "AI Provider",
-      "description": "Connect your LLM provider to power the agent.",
+      "title": "ШІ-провайдер",
+      "description": "Підключіть LLM-провайдера, щоб забезпечити роботу агента.",
       "baseUrl": "Base URL",
       "apiKey": "API Key",
-      "detected": "Detected",
-      "recommended": "Quick select",
-      "test": "Test Connection",
-      "testing": "Testing...",
-      "testOk": "✓ Connection OK",
-      "testFail": "✗ Connection Failed",
-      "buyHint": "Need an API key?",
+      "detected": "Виявлено",
+      "recommended": "Швидкий вибір",
+      "test": "Перевірити підключення",
+      "testing": "Перевірка...",
+      "testOk": "✓ Підключення OK",
+      "testFail": "✗ Помилка підключення",
+      "buyHint": "Потрібен API-ключ?",
       "buyAction": "Get API Key"
     },
     "preferences": {
-      "title": "Preferences",
-      "description": "Customize your experience.",
-      "language": "Language",
+      "title": "Налаштування",
+      "description": "Налаштуйте застосунок під себе.",
+      "language": "Мова",
       "theme": {
-        "system": "System",
-        "light": "Light",
-        "dark": "Dark"
+        "system": "Системна",
+        "light": "Світла",
+        "dark": "Темна"
       },
-      "assistant": "Default Assistant"
+      "assistant": "Асистент за замовчуванням"
     },
     "tour": {
-      "title": "You're All Set!",
-      "description": "Here's what you can do with SPEC 1#.",
+      "title": "Усе готово!",
+      "description": "Ось що ви можете робити зі SPEC 1#.",
       "feature": {
         "chat": {
-          "title": "AI Chat",
-          "desc": "Ask questions, write code, analyze data"
+          "title": "ШІ-чат",
+          "desc": "Ставте запитання, пишіть код, аналізуйте дані"
         },
         "agents": {
           "title": "Multi-Agent",
-          "desc": "Assign tasks to agent teams"
+          "desc": "Доручайте завдання командам агентів"
         },
         "tasks": {
-          "title": "Scheduled Tasks",
-          "desc": "Run agents on a cron schedule"
+          "title": "Заплановані завдання",
+          "desc": "Запускайте агентів за розкладом cron"
         },
         "settings": {
-          "title": "Full Control",
-          "desc": "Providers, MCP, skills & more"
+          "title": "Повний контроль",
+          "desc": "Провайдери, MCP, навички та інше"
         }
       },
-      "hint": "💡 You can change all settings later in Settings.",
-      "start": "Start Using",
-      "saving": "Saving..."
+      "hint": "💡 Усі налаштування можна змінити пізніше в розділі «Налаштування».",
+      "start": "Почати використання",
+      "saving": "Збереження..."
     },
-    "back": "Back",
-    "next": "Next",
-    "skip": "Skip for now",
-    "title": "Welcome to SPEC 1#",
-    "subtitle": "Configure your AI provider and preferences to get started.",
-    "requiredBadge": "⚡ First Run",
-    "previewBadge": "👁 Preview",
-    "close": "Close",
-    "save": "Save & Start",
-    "saving": "Saving...",
-    "saveSuccess": "Setup completed!",
-    "changeLater": "You can change all settings later in Settings → System.",
-    "previewHint": "This is just a preview. Close to continue."
+    "back": "Назад",
+    "next": "Далі",
+    "skip": "Пропустити",
+    "title": "Ласкаво просимо до SPEC 1#",
+    "subtitle": "Налаштуйте ШІ-провайдера та вподобання, щоб почати роботу.",
+    "requiredBadge": "⚡ Перший запуск",
+    "previewBadge": "👁 Попередній перегляд",
+    "close": "Закрити",
+    "save": "Зберегти та почати",
+    "saving": "Збереження...",
+    "saveSuccess": "Налаштування завершено!",
+    "changeLater": "Усі налаштування можна змінити пізніше в розділі «Налаштування → Система».",
+    "previewHint": "Це лише попередній перегляд. Закрийте, щоб продовжити."
   },
   "setpwizard": {
-    "setupWizard": "Setup Wizard",
-    "setupWizardDesc": "Re-open the first-run setup wizard",
-    "openSetupWizard": "Open"
-  }
+    "setupWizard": "Майстер налаштування",
+    "setupWizardDesc": "Повторно відкрити майстер початкового налаштування",
+    "openSetupWizard": "Відкрити"
+  },
+  "autoInjectedSkills": "Автоматично додані навички",
+  "autoInjectedSkillsBadge": "Авто",
+  "sessions": "Сеанси",
+  "noSessions": "Немає збережених сеансів",
+  "searchSessions": "Пошук сеансів...",
+  "resumeSession": "Відновити",
+  "renameSession": "Перейменувати",
+  "deleteSession": "Видалити сеанс",
+  "deleteSessionConfirm": "Видалити «{{name}}»?",
+  "sessionResumed": "Сеанс відновлено: {{name}}",
+  "sessionResumeFailed": "Не вдалося відновити сеанс",
+  "sessionDeleted": "Сеанс видалено",
+  "sessionDeleteFailed": "Не вдалося видалити сеанс",
+  "sessionRenamed": "Сеанс перейменовано",
+  "sessionRenameFailed": "Не вдалося перейменувати сеанс",
+  "channels.wecomTitle": "WeCom",
+  "channels.wecomDesc": "Спілкуйтеся з асистентом SPEC.AI через WeCom (корпоративний WeChat, AI-бот)",
+  "bugReportModuleLabel": "Модуль",
+  "bugReportModulePlaceholder": "Виберіть модуль, пов’язаний із проблемою",
+  "bugReportDescriptionLabel": "Опис",
+  "bugReportDescriptionPlaceholder": "Детально опишіть проблему, включно з кроками відтворення",
+  "bugReportScreenshotLabel": "Скриншоти",
+  "bugReportScreenshotDropzoneText": "Натисніть, перетягніть або вставте скриншоти сюди",
+  "bugReportScreenshotFormats": "Підтримуються PNG, JPG, GIF",
+  "bugReportAutoInfo": "Системну інформацію та логи за останні 3 дні буде додано автоматично, щоб швидше знайти проблему",
+  "bugReportSubmit": "Надіслати",
+  "bugReportCancel": "Скасувати",
+  "bugReportSuccess": "Звіт надіслано, дякуємо за зворотний зв’язок",
+  "bugReportError": "Не вдалося надіслати, спробуйте пізніше",
+  "bugReportModuleSkills": "Навички та плагіни",
+  "bugReportModuleWebui": "WebUI та віддалений доступ",
+  "bugReportModuleMcp": "MCP та інструменти",
+  "bugReportModuleChannel": "Інтеграції каналів",
+  "bugReportModuleChat": "Діалоги та сеанси",
+  "bugReportModuleScheduledTask": "Заплановані завдання",
+  "bugReportModuleLlmConfig": "Моделі та автентифікація",
+  "bugReportModuleAssistant": "Асистенти та пресети",
+  "bugReportModulePermission": "Виявлення та підключення агентів",
+  "bugReportModuleSession": "Пошук та історія",
+  "bugReportModuleWorkspace": "Проєкт, файли та попередній перегляд",
+  "bugReportModuleSkillsDescription": "Для проблем із Skills Market, вбудованими або зовнішніми навичками, встановленням і ввімкненням плагінів, помилками завантаження або виконання плагінів.",
+  "bugReportModuleWebuiDescription": "Для проблем із запуском WebUI, віддаленим доступом, QR-входом, зміною облікового запису або пароля та поведінкою в браузері.",
+  "bugReportModuleMcpDescription": "Для проблем із налаштуванням MCP-серверів, OAuth-входом, синхронізацією інструментів, відсутністю інструментів або помилками їх виклику.",
+  "bugReportModuleChannelDescription": "Для проблем із налаштуванням, сполученням, авторизацією або доставкою повідомлень у Telegram, Slack, Lark та інших канальних плагінах.",
+  "bugReportModuleChatDescription": "Для проблем із надсиланням повідомлень, отриманням відповідей агента, обробкою контексту, чергою команд та іншою поведінкою в чаті.",
+  "bugReportModuleScheduledTaskDescription": "Для проблем зі створенням, редагуванням, запуском, нагадуваннями або виконанням запланованих завдань.",
+  "bugReportModuleLlmConfigDescription": "Для проблем із провайдерами моделей, API-ключами, входом та автентифікацією, лімітами, квотами або вибором моделі.",
+  "bugReportModuleAssistantDescription": "Для проблем із картками асистентів, пресетами, зміною асистента за замовчуванням або налаштуваннями поведінки асистента.",
+  "bugReportModulePermissionDescription": "Для проблем, коли локальні або віддалені агенти не виявляються, недоступні, працюють нестабільно або не можуть підключитися чи завершити рукостискання.",
+  "bugReportModuleSessionDescription": "Для проблем із пошуком, історією, перейменуванням, закріпленням, видаленням або відображенням списку діалогів.",
+  "bugReportModuleWorkspaceDescription": "Для проблем із проєктами, завантаженнями, вибором папок, Office-файлами, панеллю попереднього перегляду або переглядом змін.",
+  "bugReportModuleAgentTeamDescription": "Для проблем зі створенням команди, координацією лідера чи учасників, розподілом завдань або потоком командних повідомлень.",
+  "bugReportModuleDisplaySettingsDescription": "Для проблем із темою, масштабуванням, стилями інтерфейсу, відображенням вікна або показом пітомця робочого столу.",
+  "bugReportModuleSystemSettingsDescription": "Для проблем із системними дозволами, автозапуском, сповіщеннями, шляхами зберігання або інтеграцією з платформою.",
+  "bugReportModuleOtherDescription": "Оберіть цей варіант, якщо проблема стосується кількох модулів або ви не впевнені, до якої категорії вона належить.",
+  "bugReportModulePreview": "Панель попереднього перегляду",
+  "bugReportModuleSystemSettings": "Системні налаштування",
+  "bugReportModuleDisplaySettings": "Інтерфейс, відображення та пітомець робочого столу",
+  "bugReportModulePlugin": "Система плагінів",
+  "bugReportModuleAgentTeam": "Командна робота",
+  "bugReportModulePet": "Пітомець",
+  "bugReportModuleOther": "Інше",
+  "wecom": {
+    "callbackTitle": "URL зворотного виклику WeCom",
+    "callbackLocal": "Локальний",
+    "callbackLan": "LAN",
+    "callbackHint": "У продакшені зазвичай потрібен публічний HTTPS-URL, доступний серверам WeCom. Спочатку запустіть WebUI; за потреби скористайтеся зворотним проксі або тунелем.",
+    "devDocLink": "Документація розробника WeCom",
+    "token": "Token зворотного виклику",
+    "tokenDesc": "Має збігатися з Token у налаштуваннях зворотного виклику бота WeCom",
+    "encodingAesKey": "EncodingAESKey",
+    "encodingAesKeyDesc": "43-символьний ключ від WeCom (AES-шифрування для зворотних викликів)",
+    "credentialsRequired": "Введіть Token та EncodingAESKey",
+    "encodingAesKeyLength": "EncodingAESKey має містити рівно 43 символи",
+    "credentialsSaved": "Облікові дані вже налаштовано. Введіть нові значення для оновлення.",
+    "saveAndEnable": "Зберегти та ввімкнути",
+    "pluginEnabled": "Канал WeCom увімкнено",
+    "pluginDisabled": "Канал WeCom вимкнено",
+    "enableFailed": "Не вдалося ввімкнути канал WeCom",
+    "disableFailed": "Не вдалося вимкнути канал WeCom",
+    "configureFirst": "Спочатку збережіть Token та EncodingAESKey",
+    "defaultModelDesc": "Модель для діалогів WeCom",
+    "connectionStatus": "Стан підключення",
+    "statusConnected": "Підключено",
+    "statusError": "Помилка",
+    "statusConnecting": "Підключення...",
+    "step1": "У консолі WeCom налаштуйте URL зворотного виклику: база WebUI + /channels/wecom/webhook",
+    "step2": "Надішліть боту будь-яке повідомлення в WeCom, щоб почати сполучення",
+    "step3": "Коли з’явиться запит нижче, натисніть «Схвалити», щоб авторизувати користувача.",
+    "step4": "Після схвалення ви зможете спілкуватися з ШІ-асистентом через WeCom.",
+    "waitingConnection": "Переконайтеся, що WebUI запущено, щоб WeCom міг досягти URL зворотного виклику.",
+    "agent": "Агент",
+    "agentDesc": "Використовується для діалогів WeCom",
+    "wsTitle": "WeCom WebSocket-з'єднання",
+    "wsHint": "Опис WebSocket-з'єднання WeCom",
+    "botId": "Bot ID",
+    "botIdDesc": "Bot ID інтелектуального бота WeCom (режим тривалого з'єднання)",
+    "secret": "Secret",
+    "secretDesc": "Secret інтелектуального бота WeCom (режим тривалого з'єднання)"
+  },
+  "builtinTool": {
+    "toolsDescription": "Вбудовані інструменти Pi SDK, доступні в усіх діалогах. Вони завжди ввімкнені та не потребують налаштування.",
+    "read": {
+      "name": "Читання",
+      "description": "Читає вміст файлів із файлової системи. Підтримуються текстові та графічні файли.",
+      "category": "Файл"
+    },
+    "write": {
+      "name": "Запис",
+      "description": "Записує вміст у файл, створюючи його за потреби.",
+      "category": "Файл"
+    },
+    "edit": {
+      "name": "Редагування",
+      "description": "Вносить точні правки в наявні файли за допомогою заміни фрагментів тексту.",
+      "category": "Файл"
+    },
+    "bash": {
+      "name": "Термінал",
+      "description": "Виконує команди bash у робочій директорії проєкту.",
+      "category": "Виконання"
+    },
+    "grep": {
+      "name": "Пошук за текстом",
+      "description": "Шукає текстові зразки у файлах за допомогою grep.",
+      "category": "Пошук"
+    },
+    "find": {
+      "name": "Пошук файлів",
+      "description": "Виводить список файлів і директорій за заданими критеріями.",
+      "category": "Пошук"
+    }
+  },
+  "phone": "Підключення телефону",
+  "phoneDesc": "Підключіть телефон через WeChat і спілкуйтеся з SPEC 1# будь-де",
+  "phoneEnable": "Увімкнути підключення телефону",
+  "phoneEnableDesc": "Дозволити спілкування з SPEC 1# через WeChat",
+  "phoneWorkspace": "Робочий каталог за замовчуванням для підключення телефону",
+  "phoneWorkspacePlaceholder": "/path/to/workspace",
+  "phoneConnection": "Статус підключення телефону",
+  "phoneConnected": "Підключено до WeChat",
+  "phoneAccount": "Акаунт",
+  "phoneMonitorState": "Статус підключення",
+  "phoneOnline": "Онлайн",
+  "phoneOffline": "Офлайн",
+  "phoneMessages": "Кількість повідомлень",
+  "phoneDisconnect": "Від'єднати",
+  "phoneQrLoading": "Генерація QR-коду...",
+  "phoneQrHint": "Відскануйте QR-код у WeChat, щоб підключити телефон до SPEC 1#",
+  "phoneConnect": "Підключити телефон",
+  "phoneAgentProfile": "Підключений телефонний Agent",
+  "phoneModel": "Модель",
+  "phoneWorkspaceOverride": "Робочий каталог (перевизначити за замовчуванням)",
+  "phoneWorkspaceInherit": "Успадкувати робочий каталог за замовчуванням",
+  "phoneAgentEmpty": "Телефон не підключено. Спочатку відскануйте QR-код у WeChat.",
+  "extensionSkills": "Розширені навички",
+  "extensionSkillsBadge": "Розшир.",
+  "mcpScan": "Сканувати",
+  "mcpScanComplete": "Сканування завершено, додано серверів: {{count}}.",
+  "mcpScanFailed": "Помилка сканування",
+  "addProvider": "Додати",
+  "localProviderAdded": "{{name}} додано",
+  "localProviderAddFailed": "Не вдалося додати {{name}}",
+  "localProviderDetected": "Виявлено",
+  "modelsAvailable": "доступних моделей",
+  "platformDetected": "Виявлено {{platform}}",
+  "providerIdConflict": "Provider id вже існує. Спробуйте ще раз.",
+  "agent_namePlaceholder": "Ім'я Agent"
 }

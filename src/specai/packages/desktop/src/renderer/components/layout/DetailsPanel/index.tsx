@@ -7,6 +7,7 @@
  */
 import classNames from 'classnames';
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import useSWR from 'swr';
 import { ipcBridge } from '@/common';
@@ -27,6 +28,7 @@ interface PlanMessage {
 }
 
 const DetailsPanel: React.FC = () => {
+  const { t } = useTranslation();
   const { id: conversationId } = useParams<{ id: string }>();
   const { conversations } = useConversationHistoryContext();
   const conversation = conversations?.find((c) => c.id === conversationId);
@@ -88,8 +90,8 @@ const DetailsPanel: React.FC = () => {
       <div
         className={classNames(styles.toggleZone, styles.toggleZoneRight)}
         role='button'
-        title='展开上下文详情'
-        aria-label='展开上下文详情'
+        title={t('details.expandPanel', { defaultValue: '展开上下文详情' })}
+        aria-label={t('details.expandPanel', { defaultValue: '展开上下文详情' })}
         onClick={() => setCollapsed(false)}
       >
         <span className={styles.breathDot} aria-hidden='true' />
@@ -105,8 +107,8 @@ const DetailsPanel: React.FC = () => {
       <div
         className={classNames(styles.toggleZone, styles.toggleZoneLeft)}
         role='button'
-        title='折叠详情栏'
-        aria-label='折叠详情栏'
+        title={t('details.collapsePanel', { defaultValue: '折叠详情栏' })}
+        aria-label={t('details.collapsePanel', { defaultValue: '折叠详情栏' })}
         onClick={() => setCollapsed(true)}
       >
         <span className={styles.breathDot} aria-hidden='true' />
@@ -115,13 +117,13 @@ const DetailsPanel: React.FC = () => {
         </span>
       </div>
       <div className={styles.section}>
-        <h4>{workspace ? '工作区' : '工作区'}</h4>
+        <h4>{t('details.workspace', { defaultValue: '工作区' })}</h4>
         {!workspace ? (
-          <div className={styles.placeholder}>当前会话无工作区</div>
+          <div className={styles.placeholder}>{t('details.noWorkspace', { defaultValue: '当前会话无工作区' })}</div>
         ) : filesLoading ? (
-          <div className={styles.placeholder}>加载中…</div>
+          <div className={styles.placeholder}>{t('details.loading', { defaultValue: '加载中…' })}</div>
         ) : children.length === 0 ? (
-          <div className={styles.placeholder}>工作区为空</div>
+          <div className={styles.placeholder}>{t('details.emptyWorkspace', { defaultValue: '工作区为空' })}</div>
         ) : (
           <div className={styles.fileList}>
             {children.map((item) => (
@@ -137,31 +139,31 @@ const DetailsPanel: React.FC = () => {
         )}
       </div>
       <div className={styles.section}>
-        <h4>上下文用量</h4>
+        <h4>{t('details.contextUsage', { defaultValue: '上下文用量' })}</h4>
         {totalTokens > 0 ? (
           <div className={styles.meter}>
             <div className={styles.meterRow}>
-              <span>已用 {formatTokens(totalTokens)} tokens</span>
+              <span>{t('details.usedTokens', { defaultValue: '已用 {{value}} tokens', value: formatTokens(totalTokens) })}</span>
               <span style={{ color: 'var(--info)' }}>{usagePct}%</span>
             </div>
             <div className={styles.meterBar}>
               <i style={{ width: `${usagePct}%` }} />
             </div>
             <div className={styles.meterRow}>
-              <span>名义上限 {formatTokens(CONTEXT_CAP)}</span>
-              <span>Agent 运行后更新</span>
+              <span>{t('details.nominalCap', { defaultValue: '名义上限 {{value}}', value: formatTokens(CONTEXT_CAP) })}</span>
+              <span>{t('details.updatesAfterRun', { defaultValue: 'Agent 运行后更新' })}</span>
             </div>
           </div>
         ) : (
-          <div className={styles.placeholder}>暂无用量数据 · Agent 运行后显示</div>
+          <div className={styles.placeholder}>{t('details.noUsageData', { defaultValue: '暂无用量数据 · Agent 运行后显示' })}</div>
         )}
       </div>
       <div className={styles.section}>
-        <h4>Agent 计划</h4>
+        <h4>{t('details.agentPlan', { defaultValue: 'Agent 计划' })}</h4>
         {planLoading ? (
-          <div className={styles.placeholder}>加载中…</div>
+          <div className={styles.placeholder}>{t('details.loading', { defaultValue: '加载中…' })}</div>
         ) : !planEntries || planEntries.length === 0 ? (
-          <div className={styles.placeholder}>暂无计划</div>
+          <div className={styles.placeholder}>{t('details.noPlan', { defaultValue: '暂无计划' })}</div>
         ) : (
           <div className={styles.planList}>
             {planEntries.map((entry, index) => {

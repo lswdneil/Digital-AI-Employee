@@ -1,0 +1,15 @@
+{
+  "expandPanel": "컨텍스트 패널 펼치기",
+  "collapsePanel": "세부 정보 패널 접기",
+  "workspace": "작업 공간",
+  "noWorkspace": "이 대화에는 작업 공간이 없습니다",
+  "loading": "불러오는 중…",
+  "emptyWorkspace": "작업 공간이 비어 있습니다",
+  "contextUsage": "컨텍스트 사용량",
+  "usedTokens": "{{count}} tokens 사용됨",
+  "nominalCap": "기준 상한 {{count}}",
+  "updatesAfterRun": "Agent 실행 후 업데이트",
+  "noUsageData": "아직 사용량 데이터가 없습니다 · Agent 실행 후 표시됩니다",
+  "agentPlan": "Agent 계획",
+  "noPlan": "아직 계획이 없습니다"
+}

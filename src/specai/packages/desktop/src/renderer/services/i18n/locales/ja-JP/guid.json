@@ -1,11 +1,11 @@
 {
-  "agentFallbackNotice": "{{original}} is unavailable, using {{fallback}} instead.",
+  "agentFallbackNotice": "{{original}} が利用できないため、代わりに {{fallback}} を使用します。",
   "noAgentAvailable": "メインエージェントが利用できません。Google にログインするか、Claude/Codex CLI をインストールしてください。設定へ移動しますか？",
-  "noAgentAvailableShort": "No Main Agent available. Click to configure.",
-  "agentTabAutoSwitch": "Model not compatible with Gemini, auto-switched to {{fallback}}",
-  "autoSwitchToAgent": "Gemini is not configured, auto-switching to {{agent}}",
-  "autoSwitchedAgent": "{{from}} is not available, switched to {{to}}",
-  "promptExamplesHint": "Try example prompts:",
+  "noAgentAvailableShort": "メインエージェントが利用できません。クリックして設定してください。",
+  "agentTabAutoSwitch": "モデルが Gemini と互換性がないため、{{fallback}} に自動切り替えしました",
+  "autoSwitchToAgent": "Gemini が設定されていないため、{{agent}} に自動切り替えします",
+  "autoSwitchedAgent": "{{from}} が利用できないため、{{to}} に切り替えました",
+  "promptExamplesHint": "プロンプトの例を試す：",
   "selectAssistantHint": "アシスタントを選択してタスクを開始",
   "agentSwitcherLabel": "Agent",
   "switchedToAgent": "{{agent}} に切り替えました",
@@ -18,13 +18,13 @@
     "noProject": "プロジェクトなし"
   },
   "scanning": {
-    "initialMessage": "Current Agent is unavailable, detecting other available agents...",
-    "scanningMessage": "Scanning local available agents...",
-    "connectingMessage": "Connected successfully, please wait...",
-    "establishingConnection": "Establishing connection...",
-    "statusQueued": "Queued",
-    "statusTesting": "Testing latency...",
-    "statusUnreachable": "Unreachable",
-    "statusAvailable": "Available"
+    "initialMessage": "現在のエージェントが利用できないため、他の利用可能なエージェントを検出中...",
+    "scanningMessage": "ローカルの利用可能なエージェントをスキャン中...",
+    "connectingMessage": "接続に成功しました。お待ちください...",
+    "establishingConnection": "接続を確立中...",
+    "statusQueued": "キュー待ち",
+    "statusTesting": "レイテンシをテスト中...",
+    "statusUnreachable": "到達不能",
+    "statusAvailable": "利用可能"
   }
 }

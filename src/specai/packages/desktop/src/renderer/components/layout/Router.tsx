@@ -1,5 +1,6 @@
 import React, { Suspense } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import AppLoader from '@renderer/components/layout/AppLoader';
 import { useAuth } from '@renderer/hooks/context/AuthContext';
 import { TEAM_MODE_ENABLED } from '@/common/config/constants';
@@ -13,9 +14,15 @@ const ModeSettings = React.lazy(() => import('@renderer/pages/settings/ModeSetti
 const SystemSettings = React.lazy(() => import('@renderer/pages/settings/SystemSettings'));
 const WebuiSettings = React.lazy(() => import('@renderer/pages/settings/WebuiSettings'));
 const PetSettings = React.lazy(() => import('@renderer/pages/settings/PetSettings'));
-function EmailPage(){return React.createElement('div',{style:{padding:40,fontSize:14}},'Email - Coming Soon');}
+function EmailPage() {
+  const { t } = useTranslation();
+  return React.createElement('div', { style: { padding: 40, fontSize: 14 } }, t('sider.emailComingSoon', { defaultValue: 'Email - Coming Soon' }));
+}
 const MultiAgentPage = React.lazy(() => import('@renderer/pages/MultiAgentPage'));
-function AgentManagePlaceholder(){return React.createElement("div",{style:{padding:40,fontSize:16,color:"var(--color-text-2)"}},"Agent 管理 - 即将推出");}
+function AgentManagePlaceholder() {
+  const { t } = useTranslation();
+  return React.createElement('div', { style: { padding: 40, fontSize: 16, color: 'var(--color-text-2)' } }, t('sider.agentManageComingSoon', { defaultValue: 'Agent Management - Coming Soon' }));
+}
 const PhoneSettings = React.lazy(() => import('@renderer/pages/settings/PhoneSettings'))
 const ExtensionSettingsPage = React.lazy(() => import('@renderer/pages/settings/ExtensionSettingsPage'));
 const LoginPage = React.lazy(() => import('@renderer/pages/login'));

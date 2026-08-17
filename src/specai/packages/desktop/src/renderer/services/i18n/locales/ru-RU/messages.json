@@ -66,5 +66,10 @@
   },
   "atFile.hint": "Введите текст для поиска файлов",
   "atFile.menuLabel": "Упоминания файлов",
-  "atFile.loading": "Загрузка..."
+  "atFile.loading": "Загрузка...",
+  "export": {
+    "conversation_idLabel": "ID диалога",
+    "file_nameLabel": "Имя файла",
+    "file_namePlaceholder": "conversation-export"
+  }
 }

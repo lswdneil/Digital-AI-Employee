@@ -1,7 +1,7 @@
 {
   "sider": {
     "title": "Teams",
-    "createTeam": "New Team",
+    "createTeam": "Takım Oluştur",
     "pin": "Sabitle",
     "unpin": "Sabitlemeyi Kaldır",
     "rename": "Yeniden Adlandır",
@@ -17,25 +17,25 @@
     "renameSuccess": "Takım yeniden adlandırıldı",
     "deleteSuccess": "Takım silindi"
   },
-  "newAgent": "New Agent",
-  "noMessages": "No messages yet.",
+  "newAgent": "Yeni Ajan",
+  "noMessages": "Henüz mesaj yok.",
   "agentNotConfigured": "Ajan henüz yapılandırılmadı.",
   "sendBox": {
     "placeholder": "Dağıtım ajanına mesaj gönder..."
   },
   "create": {
-    "title": "Create Team",
-    "namePlaceholder": "Team name",
+    "title": "Takım Oluştur",
+    "namePlaceholder": "Takım adı",
     "dispatchAgentPlaceholder": "Takım liderini seçin",
-    "subAgentsPlaceholder": "Select sub agents",
+    "subAgentsPlaceholder": "Alt ajanları seçin",
     "workspacePlaceholder": "Proje klasörü yolu (isteğe bağlı)",
-    "confirm": "Create Team",
+    "confirm": "Takım Oluştur",
     "noSupportedAgents": "Desteklenen agent bulunamadı",
     "supportedAgentsHint": "Şu anda Claude ve Codex desteklenmektedir. Daha fazla agent yakında eklenecek.",
     "leaderDesc": "Hedeflerinizi anlayarak görevleri tamamlamak için ajanları koordine eder",
     "step": {
       "dispatch": "Takım Lideri",
-      "subAgents": "Sub Agents",
+      "subAgents": "Alt Ajanlar",
       "workspace": "Proje"
     },
     "nameRequired": "Takım adı girin",
@@ -43,7 +43,9 @@
     "selectFolder": "Klasör seç",
     "recentLabel": "Son kullanılan",
     "chooseDifferentFolder": "Farklı klasör seç",
-    "error": "Takım oluşturulamadı"
+    "error": "Takım oluşturulamadı",
+    "searchPlaceholder": "Agent ara...",
+    "noSearchResults": "Sonuç bulunamadı"
   },
   "removeAgent": {
     "confirmTitle": "Takım Üyesini Kaldır",
@@ -55,7 +57,47 @@
       "help_build": "Sıfırdan yeni bir özellik oluşturmama yardım et",
       "analyze_code": "Bu kod tabanını analiz et ve iyileştirmeler öner",
       "write_report": "Bir konuyu araştır ve ayrıntılı rapor yaz",
-      "fix_bug": "Projemizdeki hataları bul ve düzelt"
+      "fix_bug": "Projemizdeki hataları bul ve düzelt",
+      "debate": "Ajanların farklı tarafları savunduğu bir tartışma düzenleyin",
+      "interview": "Ajanlar arasında derinlemesine bir röportaj planlayın",
+      "expert_review": "Aynı sorunu birden fazla uzmanın analiz etmesini sağlayın"
     }
+  },
+  "orchestrator": {
+    "title": "Multi-Agent Orkestratörü",
+    "taskDescription": "Hedefini açıkla",
+    "taskPlaceholder": "örn., Express ile bir REST API oluştur, kullanıcı kimlik doğrulaması ekle, testler yaz...",
+    "selectAgents": "Bu görev için ajanları seç",
+    "agentPlaceholder": "CLI ajanlarını seçin...",
+    "selectHint": "Başlamak için en az bir ajan seçin",
+    "strategy": "Orkestrasyon stratejisi",
+    "strategyClarify": "Netleştir",
+    "strategyClarifyDesc": "Önce netleştirici sorular sorar, sonra çalıştırır",
+    "strategySequential": "Sıralı",
+    "strategySequentialDesc": "Görevleri bağımlılık sırasına göre çalıştırır",
+    "strategyParallel": "Paralel",
+    "strategyParallelDesc": "Tüm görevleri aynı anda çalıştırır",
+    "strategyReview": "İncele",
+    "strategyReviewDesc": "Uygula → İncele döngüsü, en fazla 3 deneme",
+    "strategyDebate": "Tartış",
+    "strategyDebateDesc": "Arabuluculukla çok rollü tartışma",
+    "repoRoot": "Git deposu yolu (worktree izolasyonu için)",
+    "repoRootPlaceholder": "Worktree kullanmamak için boş bırakın",
+    "repoRootBrowse": "Gözat...",
+    "start": "Orkestrasyonu Başlat",
+    "startOrchestration": "Orkestrasyonu Başlat",
+    "stop": "Durdur",
+    "tasks": "Görevler",
+    "noAvailableAgents": "PATH'te CLI ajanı algılanamadı. OpenCode, OpenClaw veya Hermes kurun.",
+    "clarityAchieved": "Gereksinimler net! Artık orkestrasyonu başlatabilirsiniz.",
+    "clarifyTitle": "Gereksinim Netleştirme",
+    "originalRequest": "Orijinal istek",
+    "clarifyQuestion": "Netleştirme sorusu",
+    "clarifyPlaceholder": "Cevabını yaz...",
+    "clarifySend": "Gönder",
+    "decomposing": "Orkestrasyon görevleri oluşturuluyor...",
+    "completed": "Tamamlandı",
+    "done": "{{count}} görev dağıtıldı",
+    "qualityTitle": "Kalite Kontrolü"
   }
 }

@@ -66,5 +66,10 @@
     "yesAlwaysAllowTool": "是，始終允許來自伺服器 \"{{serverName}}\" 的工具 \"{{toolName}}\"",
     "yesAlwaysAllowServer": "是，始終允許來自伺服器 \"{{serverName}}\" 的所有工具",
     "no": "否 (esc)"
+  },
+  "export": {
+    "conversation_idLabel": "對話 ID",
+    "file_nameLabel": "檔案名稱",
+    "file_namePlaceholder": "conversation-export"
   }
 }

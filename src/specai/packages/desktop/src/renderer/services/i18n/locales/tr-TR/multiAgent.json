@@ -1,0 +1,16 @@
+{
+  "title": "Multi-Agent Orkestrasyonu",
+  "desc": "AI destekli çoklu ajan iş birliğiyle karmaşık görevleri tamamlayın",
+  "goalLabel": "Görev Hedefi",
+  "goalPlaceholder": "Bir görev hedefi girin, örn. AI Agent pazar analizi raporu yazın",
+  "planOnly": "Yalnızca planla (çalıştırma)",
+  "executing": "Çalıştırılıyor...",
+  "execute": "Başlat",
+  "outputPath": "Belge çıktı yolu",
+  "outputPathPlaceholder": "Bir çıktı klasörü seçin veya mevcut projeyi açın",
+  "executingDesc": "Ajanlar görevi planlıyor ve çalıştırıyor. Lütfen bekleyin...",
+  "plan": "Yürütme Planı",
+  "results": "Sonuçlar",
+  "score": "Kalite Puanı",
+  "finalOutput": "Nihai Çıktı"
+}

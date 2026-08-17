@@ -1,0 +1,15 @@
+{
+  "expandPanel": "コンテキストパネルを展開",
+  "collapsePanel": "詳細パネルを折りたたむ",
+  "workspace": "ワークスペース",
+  "noWorkspace": "この会話にはワークスペースがありません",
+  "loading": "読み込み中…",
+  "emptyWorkspace": "ワークスペースは空です",
+  "contextUsage": "コンテキスト使用量",
+  "usedTokens": "使用済み {{count}} tokens",
+  "nominalCap": "基準上限 {{count}}",
+  "updatesAfterRun": "Agent の実行後に更新",
+  "noUsageData": "使用量データはまだありません · Agent の実行後に表示されます",
+  "agentPlan": "Agent 計画",
+  "noPlan": "計画はまだありません"
+}

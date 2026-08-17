@@ -23,6 +23,7 @@ import zhTW from '@renderer/services/i18n/locales/zh-TW/index';
 import koKR from '@renderer/services/i18n/locales/ko-KR/index';
 import trTR from '@renderer/services/i18n/locales/tr-TR/index';
 import ruRU from '@renderer/services/i18n/locales/ru-RU/index';
+import ukUA from '@renderer/services/i18n/locales/uk-UA/index';
 
 // All locale data keyed by language code.
 // NOTE: When adding a new language, add a static import above and an entry here.
@@ -36,6 +37,7 @@ const localeData: LocaleData = {
   'ko-KR': koKR,
   'tr-TR': trTR,
   'ru-RU': ruRU,
+  'uk-UA': ukUA,
 };
 
 const fallbackData = localeData[DEFAULT_LANGUAGE] ?? {};
@@ -81,7 +83,13 @@ export async function setInitialLanguage(language: string | undefined): Promise<
  */
 export async function changeLanguage(language: string): Promise<void> {
   await i18nReady;
-  await ensureAndSwitch(i18n, language, getLocaleModules);
+  const normalized = normalizeLanguageCode(language);
+  await ensureAndSwitch(i18n, normalized, getLocaleModules);
+  // Persist for the next main-process boot (tray menu, dialogs) so the
+  // main-process language survives restarts just like the renderer's.
+  await ProcessConfig.set('language', normalized).catch(() => {
+    // non-fatal — storage may not be ready yet
+  });
 }
 
 export { normalizeLanguageCode };

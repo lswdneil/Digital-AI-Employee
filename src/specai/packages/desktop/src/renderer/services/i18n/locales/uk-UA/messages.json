@@ -65,5 +65,11 @@
     "yesAlwaysAllowTool": "Так, завжди дозволяти інструмент «{{toolName}}» із сервера «{{serverName}}»",
     "yesAlwaysAllowServer": "Так, завжди дозволяти всі інструменти із сервера «{{serverName}}»",
     "no": "Ні (esc)"
+  },
+  "copyLastOutput.empty": "Відповіді для копіювання ще немає",
+  "export": {
+    "conversation_idLabel": "ID розмови",
+    "file_nameLabel": "Ім'я файлу",
+    "file_namePlaceholder": "conversation-export"
   }
 }

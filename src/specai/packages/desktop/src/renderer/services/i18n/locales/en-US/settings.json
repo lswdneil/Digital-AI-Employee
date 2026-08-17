@@ -268,7 +268,9 @@
   "capabilities": "Capabilities",
   "capabilitiesTab": {
     "skills": "Skills",
-    "tools": "Tools"
+    "tools": "Tools",
+    "mcp": "MCP Configuration",
+    "toolsDescription": "Built-in tools available to all conversations."
   },
   "webui": "Remote",
   "installed": "Installed",
@@ -854,7 +856,13 @@
     "step4": "Once approved, you can chat with the AI assistant through WeCom.",
     "waitingConnection": "Ensure WebUI is running so WeCom can reach the callback URL.",
     "agent": "Agent",
-    "agentDesc": "Used for WeCom conversations"
+    "agentDesc": "Used for WeCom conversations",
+    "wsTitle": "WeCom WebSocket connection",
+    "wsHint": "WebSocket connection for WeCom",
+    "botId": "Bot ID",
+    "botIdDesc": "Bot ID from WeCom Intelligent Bot (Long Connection mode)",
+    "secret": "Secret",
+    "secretDesc": "Secret from WeCom Intelligent Bot (Long Connection mode)"
   },
   "extensionAssistantReadonly": "Extension assistants are read-only. You can duplicate it and edit the copy.",
   "agentManagement": {
@@ -886,7 +894,8 @@
     "addCustomAgent": "Add Custom Agent",
     "customEmpty": "No custom agents configured. Click \"Add Custom Agent\" to create one.",
     "refresh": "Refresh",
-    "refreshing": "Refreshing..."
+    "refreshing": "Refreshing...",
+    "cancel": "Cancel"
   },
   "remoteAgent": {
     "title": "Remote Agents",
@@ -928,7 +937,10 @@
     "pendingApprovalHint": "Please approve this device on the OpenClaw Gateway",
     "pendingTimeout": "Approval request expired (5 minutes). Please try again.",
     "pendingCancel": "Cancel",
-    "pendingTimeRemaining": "Time remaining: {{time}}"
+    "pendingTimeRemaining": "Time remaining: {{time}}",
+    "auth_type": "Authentication Type",
+    "auth_token": "Auth Token",
+    "allow_insecure": "Allow insecure connections"
   },
   "builtinTool": {
     "toolsDescription": "Pi SDK built-in tools available to all conversations. These tools are always enabled and do not require configuration.",
@@ -1051,5 +1063,40 @@
     "setupWizard": "Setup Wizard",
     "setupWizardDesc": "Re-open the first-run setup wizard",
     "openSetupWizard": "Open"
-  }
+  },
+  "phone": "Phone Connection",
+  "phoneDesc": "Connect your phone via WeChat to chat with SPEC 1# anywhere",
+  "phoneEnable": "Enable Phone Connection",
+  "phoneEnableDesc": "Allow communication with SPEC 1# via WeChat",
+  "phoneWorkspace": "Default workspace for phone connection",
+  "phoneWorkspacePlaceholder": "/path/to/workspace",
+  "phoneConnection": "Phone Connection Status",
+  "phoneConnected": "Connected to WeChat",
+  "phoneAccount": "Account",
+  "phoneMonitorState": "Connection State",
+  "phoneOnline": "Online",
+  "phoneOffline": "Offline",
+  "phoneMessages": "Messages",
+  "phoneDisconnect": "Disconnect",
+  "phoneQrLoading": "Generating QR code...",
+  "phoneQrHint": "Scan the QR code with WeChat to connect your phone to SPEC 1#",
+  "phoneConnect": "Connect Phone",
+  "phoneAgentProfile": "Connected Phone Agent",
+  "phoneModel": "Model",
+  "phoneWorkspaceOverride": "Workspace (overrides default)",
+  "phoneWorkspaceInherit": "Inherit default workspace",
+  "phoneAgentEmpty": "No phone connected. Scan the QR code with WeChat first.",
+  "extensionSkills": "Extension Skills",
+  "extensionSkillsBadge": "Extension",
+  "mcpScan": "Scan",
+  "mcpScanComplete": "Scanned. Added {{count}} new server(s).",
+  "mcpScanFailed": "Scan failed",
+  "addProvider": "Add",
+  "localProviderAdded": "{{name}} added successfully",
+  "localProviderAddFailed": "Failed to add {{name}}",
+  "localProviderDetected": "detected",
+  "modelsAvailable": "models available",
+  "platformDetected": "Detected {{platform}}",
+  "providerIdConflict": "Provider id already exists, retry.",
+  "agent_namePlaceholder": "Agent name"
 }

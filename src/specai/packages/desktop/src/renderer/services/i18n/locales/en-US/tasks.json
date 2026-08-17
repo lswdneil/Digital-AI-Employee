@@ -1,0 +1,16 @@
+{
+  "title": "Task Center",
+  "untitled": "Untitled Conversation",
+  "scheduled": "Scheduled Tasks",
+  "attention": "Needs Attention",
+  "recent": "Recent Conversations",
+  "empty": "No enabled scheduled tasks",
+  "enabled": "Enabled",
+  "nextRun": "Next",
+  "noNextRun": "Pending",
+  "allGood": "All good, nothing to check",
+  "missed": "Missed",
+  "error": "Run Failed",
+  "noConversations": "No conversations",
+  "conversation": "Conversation"
+}

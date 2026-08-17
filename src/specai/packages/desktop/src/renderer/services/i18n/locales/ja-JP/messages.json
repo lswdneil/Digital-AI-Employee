@@ -49,12 +49,12 @@
   "export.unavailable": "現在、会話をエクスポートできません",
   "unknownMessageType": "不明なメッセージタイプ: {{type}}",
   "permissionRequest": "権限リクエスト",
-  "agentRequestingPermission": "The agent is requesting permission.",
+  "agentRequestingPermission": "エージェントが権限を要求しています。",
   "command": "コマンド:",
   "chooseAction": "操作を選択してください:",
   "option": "オプション",
   "noOptionsAvailable": "利用可能なオプションはありません",
-  "processing": "Processing...",
+  "processing": "処理中...",
   "responseSentSuccessfully": "応答が正常に送信されました",
   "confirmation": {
     "applyChange": "この変更を適用しますか？",
@@ -66,5 +66,10 @@
     "yesAlwaysAllowTool": "はい、サーバー \"{{serverName}}\" のツール \"{{toolName}}\" を常に許可",
     "yesAlwaysAllowServer": "はい、サーバー \"{{serverName}}\" のすべてのツールを常に許可",
     "no": "いいえ (esc)"
+  },
+  "export": {
+    "conversation_idLabel": "会話 ID",
+    "file_nameLabel": "ファイル名",
+    "file_namePlaceholder": "conversation-export"
   }
 }

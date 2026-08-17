@@ -1,0 +1,16 @@
+{
+  "title": "任務中心",
+  "untitled": "未命名對話",
+  "scheduled": "定時任務",
+  "attention": "需要關注",
+  "recent": "最近對話",
+  "empty": "沒有已啟用的定時任務",
+  "enabled": "已啟用",
+  "nextRun": "下次",
+  "noNextRun": "待執行",
+  "allGood": "一切正常，無需檢查",
+  "missed": "已錯過",
+  "error": "執行失敗",
+  "noConversations": "暫無對話",
+  "conversation": "對話"
+}

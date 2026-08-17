@@ -1,0 +1,13 @@
+{
+  "email": "이메일",
+  "emailSetup": "새 사서함",
+  "emailInbox": "받은편지함",
+  "emailCompose": "메일 작성",
+  "multiAgent": "Multi-Agent",
+  "multiAgentOrchestrate": "워크플로 오케스트레이션",
+  "multiAgentAgents": "Agent 관리",
+  "expandSider": "대화 패널 펼치기",
+  "collapseSider": "대화 패널 접기",
+  "emailComingSoon": "이메일 - 곧 출시",
+  "agentManageComingSoon": "Agent 관리 - 곧 출시"
+}

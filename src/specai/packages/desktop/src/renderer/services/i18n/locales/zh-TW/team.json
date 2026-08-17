@@ -1,7 +1,7 @@
 {
   "sider": {
     "title": "Teams",
-    "createTeam": "New Team",
+    "createTeam": "建立團隊",
     "pin": "置頂",
     "unpin": "取消置頂",
     "rename": "重新命名",
@@ -17,25 +17,25 @@
     "renameSuccess": "團隊已重新命名",
     "deleteSuccess": "團隊已刪除"
   },
-  "newAgent": "New Agent",
-  "noMessages": "No messages yet.",
+  "newAgent": "新增 Agent",
+  "noMessages": "尚無訊息。",
   "agentNotConfigured": "Agent 尚未設定。",
   "sendBox": {
     "placeholder": "向調度 Agent 發訊息..."
   },
   "create": {
-    "title": "Create Team",
-    "namePlaceholder": "Team name",
+    "title": "建立團隊",
+    "namePlaceholder": "團隊名稱",
     "dispatchAgentPlaceholder": "選擇團隊 Leader",
-    "subAgentsPlaceholder": "Select sub agents",
+    "subAgentsPlaceholder": "選擇子 Agent",
     "workspacePlaceholder": "專案資料夾路徑（選填）",
-    "confirm": "Create Team",
+    "confirm": "建立團隊",
     "noSupportedAgents": "未偵測到支援的 Agent",
     "supportedAgentsHint": "目前支援 Claude 和 Codex，更多 Agent 適配中",
     "leaderDesc": "接收你的指令，拆解任務並分配給團隊中的 Agent",
     "step": {
       "dispatch": "團隊 Leader",
-      "subAgents": "Sub Agents",
+      "subAgents": "子 Agent",
       "workspace": "專案"
     },
     "nameRequired": "請輸入團隊名稱",
@@ -43,7 +43,9 @@
     "selectFolder": "選擇專案資料夾",
     "recentLabel": "最近使用",
     "chooseDifferentFolder": "選擇其他目錄",
-    "error": "建立團隊失敗"
+    "error": "建立團隊失敗",
+    "searchPlaceholder": "搜尋 Agent...",
+    "noSearchResults": "找不到結果"
   },
   "removeAgent": {
     "confirmTitle": "移除團隊成員",
@@ -56,5 +58,42 @@
       "interview": "策劃一場深度訪談",
       "expert_review": "多位專家會診同一個問題"
     }
+  },
+  "orchestrator": {
+    "title": "Multi-Agent 編排器",
+    "taskDescription": "描述你的目標",
+    "taskPlaceholder": "例如：用 Express 建立 REST API、加入使用者驗證、撰寫測試...",
+    "selectAgents": "為此任務選擇 Agent",
+    "agentPlaceholder": "選擇 CLI Agent...",
+    "selectHint": "至少選擇一個 Agent 才能開始",
+    "strategy": "編排策略",
+    "strategyClarify": "釐清需求",
+    "strategyClarifyDesc": "先提出釐清問題，再執行",
+    "strategySequential": "循序",
+    "strategySequentialDesc": "依照依賴順序執行任務",
+    "strategyParallel": "並行",
+    "strategyParallelDesc": "同時執行所有任務",
+    "strategyReview": "審查",
+    "strategyReviewDesc": "實作 → 審查循環，最多重試 3 次",
+    "strategyDebate": "辯論",
+    "strategyDebateDesc": "多角色辯論並進行仲裁",
+    "repoRoot": "Git 儲存庫路徑（用於 worktree 隔離）",
+    "repoRootPlaceholder": "留空表示不使用 worktree",
+    "repoRootBrowse": "瀏覽...",
+    "start": "開始編排",
+    "startOrchestration": "開始編排",
+    "stop": "停止",
+    "tasks": "任務",
+    "noAvailableAgents": "PATH 中找不到 CLI Agent。請安裝 OpenCode、OpenClaw 或 Hermes。",
+    "clarityAchieved": "需求已明確！現在可以開始編排。",
+    "clarifyTitle": "需求釐清",
+    "originalRequest": "原始需求",
+    "clarifyQuestion": "釐清問題",
+    "clarifyPlaceholder": "輸入你的回答...",
+    "clarifySend": "傳送",
+    "decomposing": "正在建立編排任務...",
+    "completed": "已完成",
+    "done": "已部署 {{count}} 個任務",
+    "qualityTitle": "品質檢查"
   }
 }

@@ -43,7 +43,9 @@
     "selectFolder": "Вибрати папку",
     "recentLabel": "Недавні",
     "chooseDifferentFolder": "Виберіть іншу папку",
-    "error": "Не вдалося створити команду"
+    "error": "Не вдалося створити команду",
+    "searchPlaceholder": "Пошук Agent...",
+    "noSearchResults": "Результатів не знайдено"
   },
   "emptyState": {
     "subtitle": "Опишіть вашу ціль, і я залучу команду до її виконання",
@@ -52,5 +54,46 @@
       "interview": "Спланувати глибоке інтерв'ю між агентами",
       "expert_review": "Залучити кількох експертів до аналізу однієї проблеми"
     }
+  },
+  "orchestrator": {
+    "title": "Оркестратор Multi-Agent",
+    "taskDescription": "Опишіть вашу ціль",
+    "taskPlaceholder": "наприклад, Створіть REST API на Express, додайте авторизацію користувачів, напишіть тести...",
+    "selectAgents": "Виберіть агентів для цього завдання",
+    "agentPlaceholder": "Виберіть CLI-агентів...",
+    "selectHint": "Виберіть щонайменше одного агента, щоб почати",
+    "strategy": "Стратегія оркестрації",
+    "strategyClarify": "Уточнення",
+    "strategyClarifyDesc": "Спочатку поставити уточнювальні запитання, потім виконати",
+    "strategySequential": "Послідовно",
+    "strategySequentialDesc": "Виконувати завдання в порядку залежностей",
+    "strategyParallel": "Паралельно",
+    "strategyParallelDesc": "Виконувати всі завдання одночасно",
+    "strategyReview": "Рев’ю",
+    "strategyReviewDesc": "Цикл «Реалізація → Рев’ю», до 3 повторів",
+    "strategyDebate": "Дебати",
+    "strategyDebateDesc": "Багаторольові дебати з арбітражем",
+    "repoRoot": "Шлях до Git-репозиторію (для ізоляції через worktree)",
+    "repoRootPlaceholder": "Залиште порожнім, щоб не створювати worktree",
+    "repoRootBrowse": "Огляд...",
+    "start": "Почати оркестрацію",
+    "startOrchestration": "Почати оркестрацію",
+    "stop": "Зупинити",
+    "tasks": "Завдання",
+    "noAvailableAgents": "CLI-агентів не виявлено в PATH. Установіть OpenCode, OpenClaw або Hermes.",
+    "clarityAchieved": "Вимоги зрозумілі! Можна запускати оркестрацію.",
+    "clarifyTitle": "Уточнення вимог",
+    "originalRequest": "Початковий запит",
+    "clarifyQuestion": "Уточнювальне запитання",
+    "clarifyPlaceholder": "Введіть вашу відповідь...",
+    "clarifySend": "Надіслати",
+    "decomposing": "Створення завдань оркестрації...",
+    "completed": "Завершено",
+    "done": "Розгорнуто завдань: {{count}}",
+    "qualityTitle": "Перевірка якості"
+  },
+  "removeAgent": {
+    "confirmTitle": "Видалити учасника команди",
+    "confirmContent": "Цей учасник зараз активний. Примусово видалити?"
   }
 }

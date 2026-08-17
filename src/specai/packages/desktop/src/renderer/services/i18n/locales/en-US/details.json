@@ -1,0 +1,15 @@
+{
+  "expandPanel": "Expand Context Panel",
+  "collapsePanel": "Collapse Details Panel",
+  "workspace": "Workspace",
+  "noWorkspace": "No workspace for this conversation",
+  "loading": "Loading…",
+  "emptyWorkspace": "Workspace is empty",
+  "contextUsage": "Context Usage",
+  "usedTokens": "Used {{value}} tokens",
+  "nominalCap": "Nominal cap {{value}}",
+  "updatesAfterRun": "Updates after agent runs",
+  "noUsageData": "No usage data yet · shown after agent runs",
+  "agentPlan": "Agent Plan",
+  "noPlan": "No plan yet"
+}

@@ -24,7 +24,7 @@
   "copy": "复制",
   "reply": "引用",
   "copySuccess": "已复制",
-  "copyFailed": "Copy failed",
+  "copyFailed": "复制失败",
   "download": "下载",
   "close": "关闭",
   "retry": "重试",
@@ -99,6 +99,10 @@
   "processing": "处理中...",
   "optional": "（可选）",
   "clear": "清除",
+  "unit": {
+    "minute_short": "分",
+    "second_short": "秒"
+  },
   "setupInit": {
     "setupWizard": "设置向导",
     "setupWizardDesc": "重新打开首次运行设置向导",

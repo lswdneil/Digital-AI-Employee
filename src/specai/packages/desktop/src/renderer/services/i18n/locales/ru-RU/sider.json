@@ -1,0 +1,13 @@
+{
+  "email": "Почта",
+  "emailSetup": "Новый почтовый ящик",
+  "emailInbox": "Входящие",
+  "emailCompose": "Написать письмо",
+  "multiAgent": "Multi-Agent",
+  "multiAgentOrchestrate": "Оркестрация рабочих процессов",
+  "multiAgentAgents": "Управление Agent",
+  "expandSider": "Развернуть панель диалога",
+  "collapseSider": "Свернуть панель диалога",
+  "emailComingSoon": "Почта - Скоро",
+  "agentManageComingSoon": "Управление Agent - Скоро"
+}

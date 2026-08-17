@@ -1,0 +1,13 @@
+{
+  "email": "Пошта",
+  "emailSetup": "Нова поштова скринька",
+  "emailInbox": "Вхідні",
+  "emailCompose": "Написати листа",
+  "multiAgent": "Multi-Agent",
+  "multiAgentOrchestrate": "Оркестрація робочих процесів",
+  "multiAgentAgents": "Керування Agent",
+  "expandSider": "Розгорнути панель діалогу",
+  "collapseSider": "Згорнути панель діалогу",
+  "emailComingSoon": "Пошта - Незабаром",
+  "agentManageComingSoon": "Керування Agent - Незабаром"
+}

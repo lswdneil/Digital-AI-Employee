@@ -100,7 +100,10 @@ export const InitialSetupDialog: React.FC<Props> = ({ mode, onClose }) => {
   const [apiKey, setApiKey] = useState('');
   const [showKey, setShowKey] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark' | 'system'>('system');
-  const [locale, setLocale] = useState('zh-CN');
+  // Start from the app's current language instead of hardcoding zh-CN.
+  // Previously this dialog opened after login and force-switched the whole
+  // UI back to Chinese whenever the user had chosen another language.
+  const [locale, setLocale] = useState<string>(() => i18n.language || 'zh-CN');
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testStatus, setTestStatus] = useState<'idle' | 'testing' | 'ok' | 'fail' | 'e2e-ok'>('idle');
@@ -121,8 +124,10 @@ export const InitialSetupDialog: React.FC<Props> = ({ mode, onClose }) => {
     } catch { return ''; }
   };
 
-  // Live locale preview
+  // Live locale preview — skip when the dialog's locale already matches the
+  // app language so opening the dialog never resets the user's choice.
   useEffect(() => {
+    if (locale === i18n.language) return;
     i18n.changeLanguage(locale).catch(() => {});
     document.documentElement.lang = locale;
   }, [locale, i18n]);

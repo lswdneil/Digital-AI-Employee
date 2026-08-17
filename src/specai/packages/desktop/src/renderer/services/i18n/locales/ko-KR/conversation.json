@@ -38,32 +38,32 @@
     "renamePlaceholder": "새 이름을 입력하세요",
     "renameSuccess": "이름이 변경되었습니다",
     "renameFailed": "이름 변경에 실패했습니다",
-    "batchManage": "Batch Manage",
-    "batchModeExit": "Exit Batch Mode",
-    "selectAll": "Select All",
-    "selectedCount": "{{count}} selected",
-    "batchExport": "Batch Export",
-    "batchExportConfirm": "Export {{count}} selected topics?",
-    "batchDelete": "Batch Delete",
-    "batchDeleteConfirm": "Delete {{count}} selected topics?",
-    "batchDeleteSuccess": "{{count}} topics deleted",
-    "batchNoSelection": "Please select topics first",
-    "export": "Export",
-    "exportDialogTitle": "Export Topics",
-    "exportDialogSingleDescription": "Export current topic conversation records (JSON + Markdown) and project files into a ZIP package.",
-    "exportDialogBatchDescription": "Export {{count}} selected topics' conversation records (JSON + Markdown) and project files into one ZIP package.",
-    "exportTargetFolder": "Export To Folder",
-    "exportSelectFolder": "Please select an export folder",
-    "exportDialogHint": "Folder selection follows the same interaction as changing the project.",
-    "exporting": "Exporting...",
-    "exportSuccess": "Export succeeded",
-    "exportCanceled": "Export canceled",
-    "exportFailed": "Export failed",
-    "pin": "Pin",
-    "unpin": "Unpin",
-    "pinned": "Pinned",
-    "pinFailed": "Pin operation failed",
-    "pinnedSection": "Pinned",
+    "batchManage": "일괄 관리",
+    "batchModeExit": "일괄 모드 종료",
+    "selectAll": "전체 선택",
+    "selectedCount": "{{count}}개 선택됨",
+    "batchExport": "일괄 내보내기",
+    "batchExportConfirm": "선택한 {{count}}개 주제를 내보내시겠습니까?",
+    "batchDelete": "일괄 삭제",
+    "batchDeleteConfirm": "선택한 {{count}}개 주제를 삭제하시겠습니까?",
+    "batchDeleteSuccess": "{{count}}개 주제가 삭제되었습니다",
+    "batchNoSelection": "먼저 주제를 선택하세요",
+    "export": "내보내기",
+    "exportDialogTitle": "주제 내보내기",
+    "exportDialogSingleDescription": "현재 주제의 대화 기록(JSON + Markdown)과 프로젝트 파일을 ZIP 패키지로 내보냅니다.",
+    "exportDialogBatchDescription": "선택한 {{count}}개 주제의 대화 기록(JSON + Markdown)과 프로젝트 파일을 하나의 ZIP 패키지로 내보냅니다.",
+    "exportTargetFolder": "내보낼 폴더",
+    "exportSelectFolder": "내보낼 폴더를 선택하세요",
+    "exportDialogHint": "폴더 선택은 프로젝트 변경과 동일한 방식으로 동작합니다.",
+    "exporting": "내보내는 중...",
+    "exportSuccess": "내보내기 성공",
+    "exportCanceled": "내보내기 취소됨",
+    "exportFailed": "내보내기 실패",
+    "pin": "고정",
+    "unpin": "고정 해제",
+    "pinned": "고정됨",
+    "pinFailed": "고정 작업 실패",
+    "pinnedSection": "고정됨",
     "deleteSuccess": "삭제되었습니다",
     "deleteFailed": "삭제에 실패했습니다",
     "projectsSection": "프로젝트",
@@ -71,7 +71,8 @@
     "removeProjectTitle": "프로젝트 제거",
     "removeProject": "프로젝트 제거",
     "removeProjectConfirm": "\"{{name}}\" 프로젝트를 제거하시겠습니까? 프로젝트의 {{count}}개 대화도 함께 제거됩니다.",
-    "newConversationInProject": "이 프로젝트에서 새 대화"
+    "newConversationInProject": "이 프로젝트에서 새 대화",
+    "deleting": "삭제 중..."
   },
   "historySearch": {
     "tooltip": "메시지 검색",
@@ -172,7 +173,8 @@
       "vscode": "VS Code",
       "terminal": "터미널",
       "explorer": "파일 탐색기"
-    }
+    },
+    "pasteConfirm_file_name": "파일 이름"
   },
   "minimap": {
     "searchAria": "대화 검색",
@@ -296,5 +298,8 @@
   "sendbox": {
     "hint": "/ 로 명령, @ 로 파일 참조"
   },
-  "notFound": "대화를 찾을 수 없거나 삭제되었습니다"
+  "notFound": "대화를 찾을 수 없거나 삭제되었습니다",
+  "context_usage": {
+    "contextUsed": "사용된 컨텍스트"
+  }
 }

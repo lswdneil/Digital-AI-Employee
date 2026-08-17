@@ -40,7 +40,7 @@
   "drawer.nextRun": "Next Run",
   "drawer.save": "Save",
   "drawer.saveSuccess": "Saved successfully",
-  "message.badge": "Scheduled",
+  "message.badge": "スケジュール済み",
   "allScheduledTasks": "すべてのスケジュールタスク",
   "noTasks": "スケジュールタスクがありません",
   "runNowSuccess": "タスクの実行をトリガーしました",

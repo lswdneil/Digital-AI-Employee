@@ -1,0 +1,15 @@
+{
+  "expandPanel": "展开上下文详情",
+  "collapsePanel": "折叠详情栏",
+  "workspace": "工作区",
+  "noWorkspace": "当前会话无工作区",
+  "loading": "加载中…",
+  "emptyWorkspace": "工作区为空",
+  "contextUsage": "上下文用量",
+  "usedTokens": "已用 {{value}} tokens",
+  "nominalCap": "名义上限 {{value}}",
+  "updatesAfterRun": "Agent 运行后更新",
+  "noUsageData": "暂无用量数据 · Agent 运行后显示",
+  "agentPlan": "Agent 计划",
+  "noPlan": "暂无计划"
+}

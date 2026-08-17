@@ -146,6 +146,13 @@ const Config: React.FC<PropsWithChildren> = ({ children }) => {
   const [theme] = useTheme();
   const primaryColor = theme === 'dark' ? '#C25B43' : '#A8432E';
 
+  // Keep <html lang> in sync with the active i18n language app-wide (login
+  // page used to be the only place updating it, so every other page reported
+  // the stale language to assistive tech and the browser).
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
   return React.createElement(ConfigProvider, { theme: { primaryColor }, locale: arcoLocale }, children);
 };
 

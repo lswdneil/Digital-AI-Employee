@@ -1,0 +1,16 @@
+{
+  "title": "Multi-Agent 오케스트레이션",
+  "desc": "AI 기반 멀티 에이전트 협업으로 복잡한 작업 완료",
+  "goalLabel": "작업 목표",
+  "goalPlaceholder": "작업 목표 입력 (예: AI Agent 시장 분석 보고서 작성)",
+  "planOnly": "계획만 (실행 안 함)",
+  "executing": "실행 중...",
+  "execute": "실행 시작",
+  "outputPath": "문서 출력 경로",
+  "outputPathPlaceholder": "출력 디렉터리 선택 또는 기존 프로젝트 열기",
+  "executingDesc": "에이전트가 작업을 계획하고 실행 중입니다. 잠시 기다려 주세요...",
+  "plan": "실행 계획",
+  "results": "실행 결과",
+  "score": "품질 점수",
+  "finalOutput": "최종 출력"
+}
