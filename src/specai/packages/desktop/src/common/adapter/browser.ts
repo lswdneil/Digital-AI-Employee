@@ -14,6 +14,7 @@ interface CustomWindow extends Window {
   __bridgeEmitter?: { emit: (name: string, data: unknown) => void };
   __emitBridgeCallback?: (name: string, data: unknown) => void;
   __websocketReconnect?: () => void;
+  __websocketPause?: () => void;
 }
 
 const win = window as CustomWindow;
@@ -320,6 +321,21 @@ if (win.electronAPI) {
     shouldReconnect = true;
     reconnectDelay = 500;
     connect();
+  };
+
+  // Expose pause for logout flow: stop reconnecting and drop the live socket
+  // so a signed-out session does not keep hammering the backend. login/setup
+  // re-arm it via __websocketReconnect.
+  win.__websocketPause = () => {
+    shouldReconnect = false;
+    if (reconnectTimer !== null) {
+      window.clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
+    if (socket) {
+      try { socket.close(); } catch { /* ignore */ }
+      socket = null;
+    }
   };
 }
 

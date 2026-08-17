@@ -1,6 +1,8 @@
 import classNames from 'classnames';
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { Message } from '@arco-design/web-react';
+import { useTranslation } from 'react-i18next';
 import { usePreviewContext } from '@renderer/pages/conversation/Preview/context/PreviewContext';
 import { cleanupSiderTooltips, getSiderTooltipProps } from '@renderer/utils/ui/siderTooltip';
 import { useAuth } from '@renderer/hooks/context/AuthContext';
@@ -32,6 +34,7 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
   const isMobile = layout?.isMobile ?? false;
   const location = useLocation();
   const { pathname, search, hash } = location;
+  const { t } = useTranslation();
 
   const navigate = useNavigate();
   const { closePreview } = usePreviewContext();
@@ -111,14 +114,16 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
     closePreview();
     try {
       await logout();
+      Message.success(t('settings.logoutSuccess', { defaultValue: 'Logged out' }));
     } catch (error) {
       console.error('Logout failed:', error);
+      Message.error(t('settings.logoutFailed', { defaultValue: 'Logout failed' }));
       return; // logout 失败时不执行后续操作
     }
     if (onSessionClick) {
       onSessionClick();
     }
-  }, [closePreview, logout, onSessionClick]);
+  }, [closePreview, logout, onSessionClick, t]);
 
   useEffect(() => {
     if (!showLogout) return;

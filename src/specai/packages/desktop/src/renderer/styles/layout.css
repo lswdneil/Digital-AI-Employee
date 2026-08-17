@@ -23,12 +23,13 @@
 }
 
 /* Section title text — light mode uses text-t-tertiary (#86909c).
-   In dark mode, the tertiary token (#5a5a5a) is too dim on #0e0e0e,
-   while --text-secondary (#ced3da) is too bright; pick a mid-gray
-   shared by sidebar section titles and settings group headers. */
+   In dark mode, the tertiary token (--text-3) is too dim on the dark
+   surface, while --text-secondary is too bright; lift --text-3 toward
+   white for a mid-gray shared by sidebar section titles and settings
+   group headers (single token source, no hardcoded hex). */
 [data-theme='dark'] .sider-section-title,
 [data-theme='dark'] .settings-sider__group-header {
-  color: #9098a1;
+  color: color-mix(in srgb, var(--text-3) 55%, #fff);
 }
 
 /* Layout sider base styles */

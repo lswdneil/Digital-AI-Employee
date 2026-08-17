@@ -3,17 +3,18 @@
 /* D+B: 对齐 Arco 表面色变量。Arco 在 body[arco-theme] 上自带默认表面色
    （暗色 bg-2 #262626 等），与 D+B 中性蓝灰不一致；此处统一覆盖。 */
 body[arco-theme='light'] {
-  --color-bg-1: #ffffff;
-  --color-bg-2: #edeff2;
-  --color-bg-3: #e1e4e9;
-  --color-bg-4: #c9cdd4;
-  --color-border-1: #e1e4e9;
-  --color-border-2: #eceff1;
-  --color-fill: #f4f5f7;
-  --color-fill-1: #f4f5f7;
-  --color-fill-2: #edeff2;
-  --color-fill-3: #e1e4e9;
-  --color-fill-4: #c9cdd4;
+  /* Surface/fill/border ride the D+B tokens (single source — no hex copies) */
+  --color-bg-1: var(--bg-1);
+  --color-bg-2: var(--bg-2);
+  --color-bg-3: var(--bg-3);
+  --color-bg-4: var(--bg-4);
+  --color-border-1: var(--bg-3);
+  --color-border-2: var(--border-light);
+  --color-fill: var(--fill);
+  --color-fill-1: var(--fill);
+  --color-fill-2: var(--bg-2);
+  --color-fill-3: var(--bg-3);
+  --color-fill-4: var(--bg-4);
   /* Text — D+B 灰阶（--color-text-2/3/4；text-1 由主题层定义） */
   --color-text-2: #474d56;
   --color-text-3: #8b919b;
@@ -75,17 +76,17 @@ body[arco-theme='light'] {
   --gray-9: 15,17,21;
 }
 body[arco-theme='dark'] {
-  --color-bg-1: #17191d;
-  --color-bg-2: #1d2025;
-  --color-bg-3: #262a31;
-  --color-bg-4: #2e333c;
-  --color-border-1: #262a31;
-  --color-border-2: #1d2025;
-  --color-fill: #1d2025;
-  --color-fill-1: #1d2025;
-  --color-fill-2: #262a31;
-  --color-fill-3: #2e333c;
-  --color-fill-4: #3a4049;
+  --color-bg-1: var(--bg-1);
+  --color-bg-2: var(--bg-2);
+  --color-bg-3: var(--bg-3);
+  --color-bg-4: var(--bg-4);
+  --color-border-1: var(--bg-3);
+  --color-border-2: var(--border-light);
+  --color-fill: var(--bg-2);
+  --color-fill-1: var(--bg-2);
+  --color-fill-2: var(--bg-3);
+  --color-fill-3: var(--bg-4);
+  --color-fill-4: var(--bg-5);
   /* Text — D+B 灰阶（--color-text-2/3/4；text-1 由主题层定义） */
   --color-text-2: #a6acb6;
   --color-text-3: #6c727c;

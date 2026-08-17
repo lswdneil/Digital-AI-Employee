@@ -27,14 +27,16 @@ const normalizeTestId = (name: string): string => {
 };
 
 const getAvatarColorClass = (name: string) => {
-  if (!name) return 'bg-[#165DFF] text-white';
+  if (!name) return 'bg-[var(--info-6)] text-white';
+  // Avatar palette rides the D+B semantic color levels (each rgb(var(--N-6))
+  // resolves to the theme's actual color) so no Arco default hex leaks.
   const colors = [
-    'bg-[#165DFF] text-white', // Blue
-    'bg-[#00B42A] text-white', // Green
-    'bg-[#722ED1] text-white', // Purple
-    'bg-[#F5319D] text-white', // Pink
-    'bg-[#F77234] text-white', // Orange
-    'bg-[#14C9C9] text-white', // Cyan
+    'bg-[rgb(var(--info-6))] text-white', // Blue (info)
+    'bg-[rgb(var(--success-6))] text-white', // Green (success)
+    'bg-[rgb(var(--primary-6))] text-white', // Red-brown (primary)
+    'bg-[rgb(var(--danger-6))] text-white', // Red (danger)
+    'bg-[rgb(var(--warning-6))] text-white', // Orange (warning)
+    'bg-[rgb(var(--primary-7))] text-white', // Deep red-brown (primary dark)
   ];
   let hash = 0;
   for (let i = 0; i < name.length; i++) {

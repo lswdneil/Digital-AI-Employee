@@ -229,6 +229,12 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
       accessTokenRef.current = null;
       // Clear stored tokens on logout
       clearAuthCache();
+      // Stop WebSocket reconnection + drop the live socket (mirror of the
+      // re-arm in login/setup) so a signed-out session stops talking to the
+      // backend until the next login.
+      if (typeof window !== 'undefined' && (window as unknown as Record<string, unknown>).__websocketPause) {
+        ((window as unknown as Record<string, unknown>).__websocketPause as () => void)();
+      }
     }
   }, []);
 

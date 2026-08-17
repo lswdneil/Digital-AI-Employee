@@ -5,6 +5,7 @@
  * 数据项按 D+B 语义色着色：轮次/步数=中性、耗时=warning、输入=info、输出/吞吐=success、成本=brand。
  */
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import styles from './MessageStatsLine.module.css';
 
 const formatTokens = (n: number): string => {
@@ -24,12 +25,12 @@ const formatDuration = (ms: number): string => {
   return `${Math.floor(whole / 60)}m${whole % 60}s`;
 };
 
-const formatCost = (c: unknown): string => {
-  if (typeof c === 'number') return `¥${c.toFixed(5)}`;
+const formatCost = (c: unknown, currencySymbol: string): string => {
+  if (typeof c === 'number') return `${currencySymbol}${c.toFixed(5)}`;
   if (c && typeof c === 'object') {
     const o = c as { input?: number; output?: number; cacheRead?: number };
     const total = (o.input ?? 0) + (o.output ?? 0) + (o.cacheRead ?? 0);
-    if (total > 0) return `¥${total.toFixed(5)}`;
+    if (total > 0) return `${currencySymbol}${total.toFixed(5)}`;
   }
   return '';
 };
@@ -62,7 +63,9 @@ const MessageStatsLine: React.FC<{
   cost?: unknown;
   runtimeStats?: RuntimeStats;
 }> = ({ totalTokens, inputTokens, outputTokens, cost, runtimeStats }) => {
-  const costText = formatCost(cost);
+  const { t } = useTranslation();
+  const currencySymbol = t('settings.currencySymbol', { defaultValue: '¥' });
+  const costText = formatCost(cost, currencySymbol);
 
   // dsh 风格分组：`N 轮 · M 步 | 输入 X · 输出 Y | 耗时 ...`（组内 · 分隔，组间 | 分隔）
   const groups: React.ReactNode[] = [];
