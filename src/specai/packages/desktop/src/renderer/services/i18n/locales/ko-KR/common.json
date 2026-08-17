@@ -122,6 +122,17 @@
     "buyAction": "Get API Key",
     "themeSystem": "시스템",
     "themeLight": "라이트",
-    "themeDark": "다크"
+    "themeDark": "다크",
+    "baseUrl": "Base URL",
+    "test": "테스트",
+    "testing": "테스트 중...",
+    "connected": "연결됨",
+    "detected": "감지됨",
+    "failed": "실패",
+    "detectedProvider": "감지됨: {{provider}}",
+    "modelsCount": "모델 {{count}}개",
+    "endToEndVerified": "엔드투엔드 검증됨",
+    "theme": "테마",
+    "language": "언어"
   }
 }

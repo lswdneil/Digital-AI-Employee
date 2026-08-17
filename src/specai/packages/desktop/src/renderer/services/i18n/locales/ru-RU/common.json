@@ -118,7 +118,18 @@
     "buyAction": "Get API Key",
     "themeSystem": "Системная",
     "themeLight": "Светлая",
-    "themeDark": "Тёмная"
+    "themeDark": "Тёмная",
+    "baseUrl": "Base URL",
+    "test": "Тест",
+    "testing": "Тестирование...",
+    "connected": "Подключено",
+    "detected": "Обнаружено",
+    "failed": "Ошибка",
+    "detectedProvider": "Обнаружено: {{provider}}",
+    "modelsCount": "моделей: {{count}}",
+    "endToEndVerified": "Сквозная проверка пройдена",
+    "theme": "Тема",
+    "language": "Язык"
   },
   "unit": {
     "minute_short": "м",

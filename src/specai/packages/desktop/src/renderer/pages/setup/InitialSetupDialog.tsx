@@ -332,14 +332,14 @@ export const InitialSetupDialog: React.FC<Props> = ({ mode, onClose }) => {
               <div className='flex items-center gap-8px rd-8px bg-3 px-12px py-8px text-12px text-t-secondary'>
                 <span>{preset.keyHint}</span>
                 <button type='button' onClick={() => handleOpenKeyUrl(preset.keyUrl)}
-                  className='text-primary-6 hover:text-primary-7 font-medium whitespace-nowrap bg-transparent border-none cursor-pointer'>Get API Key →</button>
+                  className='text-primary-6 hover:text-primary-7 font-medium whitespace-nowrap bg-transparent border-none cursor-pointer'>{t('common.setupInit.buyAction', { defaultValue: 'Get API Key' })} →</button>
               </div>
             )}
           </div>
 
           {/* Base URL + Test */}
           <div className='space-y-8px'>
-            <div className='text-13px font-medium text-t-primary'>Base URL</div>
+            <div className='text-13px font-medium text-t-primary'>{t('common.setupInit.baseUrl', { defaultValue: 'Base URL' })}</div>
             <div className='flex gap-8px'>
               <input type='text' value={baseUrl}
                 onChange={e => { setBaseUrl(e.target.value); setTestStatus('idle'); setDetectedProvider(null); }}
@@ -353,26 +353,32 @@ export const InitialSetupDialog: React.FC<Props> = ({ mode, onClose }) => {
                   ${testStatus === 'testing' ? 'bg-3 text-t-tertiary !cursor-wait' : ''}
                   ${testStatus === 'idle' || testStatus === 'testing' ? 'bg-primary-6 text-white hover:bg-primary-7' : ''}
                   ${!canTest && testStatus === 'idle' ? 'opacity-40 !cursor-not-allowed' : ''}`}>
-                {testing ? 'Testing...' : testStatus === 'e2e-ok' ? '✓ Connected' : testStatus === 'ok' ? 'Detected' : testStatus === 'fail' ? '✗ Failed' : 'Test'}
+                {testing
+                  ? t('common.setupInit.testing', { defaultValue: 'Testing...' })
+                  : testStatus === 'e2e-ok' || testStatus === 'ok'
+                    ? t('common.setupInit.connected', { defaultValue: 'Connected' })
+                    : testStatus === 'fail'
+                      ? t('common.setupInit.failed', { defaultValue: 'Failed' })
+                      : t('common.setupInit.test', { defaultValue: 'Test' })}
               </button>
             </div>
             {detectedProvider && (
               <div className='flex items-center gap-6px text-12px text-success-6 bg-success-1 rd-6px px-10px py-6px'>
-                <span>✓</span><span>Detected: {detectedProvider}</span>
-                {detectedModels.length > 0 && <span className='text-t-tertiary'>· {detectedModels.length} models</span>}
-                {testStatus === 'e2e-ok' && <span className='text-success-6 font-medium'>· End-to-end verified</span>}
+                <span>✓</span><span>{t('common.setupInit.detectedProvider', { provider: detectedProvider, defaultValue: 'Detected: {{provider}}' })}</span>
+                {detectedModels.length > 0 && <span className='text-t-tertiary'>· {t('common.setupInit.modelsCount', { count: detectedModels.length, defaultValue: '{{count}} models' })}</span>}
+                {testStatus === 'e2e-ok' && <span className='text-success-6 font-medium'>· {t('common.setupInit.endToEndVerified', { defaultValue: 'End-to-end verified' })}</span>}
               </div>
             )}
           </div>
 
           {/* Theme */}
           <div className='space-y-8px'>
-            <div className='text-13px font-medium text-t-primary'>Theme</div>
+            <div className='text-13px font-medium text-t-primary'>{t('common.setupInit.theme', { defaultValue: 'Theme' })}</div>
             <div className='grid grid-cols-3 gap-8px'>
-              {THEMES.map(({ value, icon: Icon, label }) => (
+              {THEMES.map(({ value, icon: Icon }) => (
                 <button key={value} type='button' onClick={() => applyThemeLive(value)}
                   className={`flex items-center justify-center gap-6px rd-8px py-8px border cursor-pointer text-13px transition-colors ${theme === value ? 'bg-primary-1 border-primary-6 text-primary-6 font-medium' : 'bg-transparent border-border-2 text-t-primary hover:bg-3'}`}>
-                  <Icon size={16} /><span>{label}</span>
+                  <Icon size={16} /><span>{t(`common.setupInit.theme${value[0].toUpperCase()}${value.slice(1)}`, { defaultValue: value[0].toUpperCase() + value.slice(1) })}</span>
                 </button>
               ))}
             </div>
@@ -380,7 +386,7 @@ export const InitialSetupDialog: React.FC<Props> = ({ mode, onClose }) => {
 
           {/* Language */}
           <div className='space-y-8px'>
-            <div className='text-13px font-medium text-t-primary'>Language</div>
+            <div className='text-13px font-medium text-t-primary'>{t('common.setupInit.language', { defaultValue: 'Language' })}</div>
             <div className='grid grid-cols-2 gap-6px min-[440px]:grid-cols-4'>
               {LANG_OPTIONS.map(l => (
                 <button key={l.code} type='button' onClick={() => setLocale(l.code)}
@@ -396,14 +402,16 @@ export const InitialSetupDialog: React.FC<Props> = ({ mode, onClose }) => {
         <div className='shrink-0 border-t border-border-2 px-20px py-16px space-y-12px'>
           <div className='flex flex-col-reverse gap-8px sm:grid sm:grid-cols-[1fr_1.5fr]'>
             <Button type='secondary' className='!h-40px !rd-8px !text-14px' onClick={onClose}>
-              {isPreview ? 'Close' : 'Skip for now'}
+              {isPreview ? t('common.setupInit.close', { defaultValue: 'Close' }) : t('common.setupInit.skip', { defaultValue: 'Skip for now' })}
             </Button>
             <Button type='primary' className='!h-40px !rd-8px !text-14px !font-medium' loading={saving} disabled={!canProceed} onClick={handleSave}>
-              {saving ? 'Saving...' : 'Save & Start'}
+              {saving ? t('common.setupInit.saving', { defaultValue: 'Saving...' }) : t('common.setupInit.save', { defaultValue: 'Save & Start' })}
             </Button>
           </div>
           <p className='text-center text-12px text-t-tertiary m-0'>
-            {isPreview ? 'This is a preview.' : 'You can change settings later in Settings → System.'}
+            {isPreview
+              ? t('common.setupInit.previewHint', { defaultValue: 'This is a preview.' })
+              : t('common.setupInit.changeLater', { defaultValue: 'You can change settings later in Settings → System.' })}
           </p>
         </div>
       </div>

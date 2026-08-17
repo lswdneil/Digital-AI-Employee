@@ -122,6 +122,17 @@
     "buyAction": "Get API Key",
     "themeSystem": "System",
     "themeLight": "Light",
-    "themeDark": "Dark"
+    "themeDark": "Dark",
+    "baseUrl": "Base URL",
+    "test": "Test",
+    "testing": "Testing...",
+    "connected": "Connected",
+    "detected": "Detected",
+    "failed": "Failed",
+    "detectedProvider": "Detected: {{provider}}",
+    "modelsCount": "{{count}} models",
+    "endToEndVerified": "End-to-end verified",
+    "theme": "Theme",
+    "language": "Language"
   }
 }

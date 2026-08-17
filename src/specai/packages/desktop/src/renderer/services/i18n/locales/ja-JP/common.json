@@ -122,6 +122,17 @@
     "buyAction": "Get API Key",
     "themeSystem": "システム",
     "themeLight": "ライト",
-    "themeDark": "ダーク"
+    "themeDark": "ダーク",
+    "baseUrl": "ベース URL",
+    "test": "テスト",
+    "testing": "テスト中...",
+    "connected": "接続済み",
+    "detected": "検出済み",
+    "failed": "失敗",
+    "detectedProvider": "検出：{{provider}}",
+    "modelsCount": "{{count}} モデル",
+    "endToEndVerified": "エンドツーエンド検証済み",
+    "theme": "テーマ",
+    "language": "言語"
   }
 }

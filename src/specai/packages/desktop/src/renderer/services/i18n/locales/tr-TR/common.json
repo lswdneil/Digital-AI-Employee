@@ -118,7 +118,18 @@
     "buyAction": "Get API Key",
     "themeSystem": "Sistem",
     "themeLight": "Açık",
-    "themeDark": "Koyu"
+    "themeDark": "Koyu",
+    "baseUrl": "Base URL",
+    "test": "Test",
+    "testing": "Test ediliyor...",
+    "connected": "Bağlandı",
+    "detected": "Algılandı",
+    "failed": "Başarısız",
+    "detectedProvider": "Algılandı: {{provider}}",
+    "modelsCount": "{{count}} model",
+    "endToEndVerified": "Uçtan uca doğrulandı",
+    "theme": "Tema",
+    "language": "Dil"
   },
   "unit": {
     "minute_short": "dk",

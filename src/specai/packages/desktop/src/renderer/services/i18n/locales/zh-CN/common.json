@@ -122,6 +122,17 @@
     "buyAction": "获取 API Key",
     "themeSystem": "跟随系统",
     "themeLight": "浅色",
-    "themeDark": "深色"
+    "themeDark": "深色",
+    "baseUrl": "Base URL",
+    "test": "测试",
+    "testing": "测试中...",
+    "connected": "已连接",
+    "detected": "已检测",
+    "failed": "失败",
+    "detectedProvider": "检测到：{{provider}}",
+    "modelsCount": "{{count}} 个模型",
+    "endToEndVerified": "端到端验证通过",
+    "theme": "主题",
+    "language": "语言"
   }
 }
