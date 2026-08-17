@@ -8,7 +8,7 @@ import type { AuthUser } from '@/common/auth';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dropdown, Menu, Tooltip } from '@arco-design/web-react';
-import { ArrowCircleLeft, Logout, Moon, More, SettingTwo, SunOne } from '@icon-park/react';
+import { ArrowCircleLeft, Logout, More, SettingTwo } from '@icon-park/react';
 import classNames from 'classnames';
 import type { SiderTooltipProps } from '@renderer/utils/ui/siderTooltip';
 
@@ -16,10 +16,8 @@ interface SiderFooterProps {
   isMobile: boolean;
   isSettings: boolean;
   collapsed?: boolean;
-  theme: string;
   siderTooltipProps: SiderTooltipProps;
   onSettingsClick: () => void;
-  onThemeToggle: () => void;
   showLogout?: boolean;
   onLogoutClick?: () => void;
   /** Signed-in user — when present, the footer shows the openwork-style account seat. */
@@ -38,10 +36,8 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
   isMobile,
   isSettings,
   collapsed = false,
-  theme,
   siderTooltipProps,
   onSettingsClick,
-  onThemeToggle,
   showLogout = false,
   onLogoutClick,
   user,
@@ -65,8 +61,6 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
       style={{ lineHeight: 0 }}
     />
   );
-  const showThemeToggle = isSettings && !collapsed;
-  const themeTooltip = theme === 'dark' ? t('settings.lightMode') : t('settings.darkMode');
 
   // openwork-style account seat: full-width trigger (initials avatar + name +
   // more icon) that opens an upward dropdown with the logout action.
@@ -153,27 +147,6 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
             </span>
           </div>
         </Tooltip>
-        {/* Theme toggle — lightweight icon button, only while inside Settings page (not in collapsed mode) */}
-        {showThemeToggle && (
-          <Tooltip {...siderTooltipProps} content={themeTooltip} position='right'>
-            <div
-              onClick={onThemeToggle}
-              className={classNames(
-                'h-32px w-40px shrink-0 flex items-center justify-center cursor-pointer rd-0.5rem transition-colors text-t-secondary hover:bg-fill-2 hover:text-t-primary active:bg-fill-3',
-                isMobile && 'sider-footer-btn-mobile'
-              )}
-              aria-label={themeTooltip}
-            >
-              <span className='w-28px h-28px flex items-center justify-center shrink-0'>
-                {theme === 'dark' ? (
-                  <SunOne theme='outline' size='18' fill='currentColor' className='block leading-none' />
-                ) : (
-                  <Moon theme='outline' size='18' fill='currentColor' className='block leading-none' />
-                )}
-              </span>
-            </div>
-          </Tooltip>
-        )}
       </div>
       {/* openwork-style account seat with upward logout menu */}
       {renderAccountSeat()}

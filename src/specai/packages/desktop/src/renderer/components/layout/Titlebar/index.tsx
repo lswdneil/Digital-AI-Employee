@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
-import { ArrowCircleLeft, ArrowLeft, ArrowRight, ExpandLeft, ExpandRight, Peoples } from '@icon-park/react';
+import { ArrowCircleLeft, ArrowLeft, ArrowRight, ExpandLeft, ExpandRight, Moon, Peoples, SunOne } from '@icon-park/react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 
@@ -12,6 +12,7 @@ import { WORKSPACE_STATE_EVENT, dispatchWorkspaceToggleEvent } from '@renderer/u
 import type { WorkspaceStateDetail } from '@renderer/utils/workspace/workspaceEvents';
 import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
 import { useNavigationHistory } from '@/renderer/hooks/context/NavigationHistoryContext';
+import { useThemeContext } from '@/renderer/hooks/context/ThemeContext';
 import { isElectronDesktop, isMacOS } from '@/renderer/utils/platform';
 import './titlebar.css';
 
@@ -107,6 +108,14 @@ const Titlebar: React.FC<TitlebarProps> = ({ workspaceAvailable }) => {
   const showHistoryNav = Boolean(navigationHistory) && !layout?.isMobile;
   const historyBackTooltip = t('common.historyBack', { defaultValue: 'Back' });
   const historyForwardTooltip = t('common.forward', { defaultValue: 'Forward' });
+
+  // Theme toggle — moved here from the settings footer so it is reachable on
+  // the main UI (top-left titlebar, after the history nav buttons).
+  const { theme, setTheme } = useThemeContext();
+  const themeTooltip = theme === 'dark' ? t('settings.lightMode') : t('settings.darkMode');
+  const handleThemeToggle = () => {
+    void setTheme(theme === 'dark' ? 'light' : 'dark');
+  };
 
   const handleSiderToggle = () => {
     if (!showSiderToggle || !layout?.setSiderCollapsed) return;
@@ -301,6 +310,23 @@ const Titlebar: React.FC<TitlebarProps> = ({ workspaceAvailable }) => {
               <ArrowRight theme='outline' size={iconSize} fill='currentColor' strokeWidth={desktopIconStroke} />
             </button>
           </>
+        )}
+        {/* Theme toggle — desktop only, placed after the history nav buttons
+            without replacing them. */}
+        {!layout?.isMobile && (
+          <button
+            type='button'
+            className='app-titlebar__button app-titlebar__button--nav'
+            onClick={handleThemeToggle}
+            aria-label={themeTooltip}
+            title={themeTooltip}
+          >
+            {theme === 'dark' ? (
+              <SunOne theme='outline' size={iconSize} fill='currentColor' strokeWidth={desktopIconStroke} />
+            ) : (
+              <Moon theme='outline' size={iconSize} fill='currentColor' strokeWidth={desktopIconStroke} />
+            )}
+          </button>
         )}
       </div>
       <div
