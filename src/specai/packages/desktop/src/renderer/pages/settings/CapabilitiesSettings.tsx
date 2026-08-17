@@ -107,7 +107,7 @@ const CapabilitiesSettings: React.FC = () => {
             {getBuiltinTools(t).map((tool) => (
               <div
                 key={tool.name}
-                className='bg-2 rd-12px border border-border-2 p-16px flex items-center gap-12px hover:bg-3 transition-colors'
+                className='bg-2 rd-12px border-1 border-solid border-arco-2 p-16px flex items-center gap-12px hover:bg-3 transition-colors'
               >
                 <span className='text-24px shrink-0'>{tool.icon}</span>
                 <div className='flex flex-col gap-2px min-w-0 flex-1'>

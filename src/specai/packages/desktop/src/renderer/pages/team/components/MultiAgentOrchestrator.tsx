@@ -566,7 +566,7 @@ const MultiAgentOrchestrator: React.FC<{ teamId: string; conversationId: string 
       {qualityOpen && qualityResult && (
         <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/30' onClick={() => setQualityOpen(false)}>
           <div className='w-[480px] max-w-[90vw] max-h-[70vh] bg-bg-1 rd-12px shadow-xl flex flex-col' onClick={(e) => e.stopPropagation()}>
-            <div className='flex items-center justify-between px-16px py-12px border-b border-solid border-border-2'>
+            <div className='flex items-center justify-between px-16px py-12px border-b-1 border-solid border-arco-2'>
               <Typography.Text className='text-15px font-semibold'>
                 {qualityResult.approved ? '✅ ' : '❌ '}
                 {t('team.orchestrator.qualityTitle', 'Quality Check')}
@@ -597,7 +597,7 @@ const MultiAgentOrchestrator: React.FC<{ teamId: string; conversationId: string 
                 <div className='text-13px text-t-secondary text-center py-20px'>No specific issues found.</div>
               )}
             </div>
-            <div className='flex justify-end gap-8px p-12px border-t border-solid border-border-2'>
+            <div className='flex justify-end gap-8px p-12px border-t-1 border-solid border-arco-2'>
               <Button size='small' onClick={() => setQualityOpen(false)}>
                 {t('common.close', 'Close')}
               </Button>
@@ -610,7 +610,7 @@ const MultiAgentOrchestrator: React.FC<{ teamId: string; conversationId: string 
       {clarifyOpen && (
         <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/30' onClick={() => setClarifyOpen(false)}>
           <div className='w-[500px] max-w-[90vw] max-h-[80vh] bg-bg-1 rd-12px shadow-xl flex flex-col' onClick={(e) => e.stopPropagation()}>
-            <div className='flex items-center justify-between px-16px py-12px border-b border-solid border-border-2'>
+            <div className='flex items-center justify-between px-16px py-12px border-b-1 border-solid border-arco-2'>
               <Typography.Text className='text-15px font-semibold'>
                 ❓ {t('team.orchestrator.clarifyTitle', 'Requirement Clarification')}
               </Typography.Text>
@@ -638,7 +638,7 @@ const MultiAgentOrchestrator: React.FC<{ teamId: string; conversationId: string 
               )}
             </div>
             {!clarifyDone && (
-              <div className='flex items-center gap-8px p-12px border-t border-solid border-border-2'>
+              <div className='flex items-center gap-8px p-12px border-t-1 border-solid border-arco-2'>
                 <Input
                   size='small'
                   value={clarifyAnswer}
@@ -653,7 +653,7 @@ const MultiAgentOrchestrator: React.FC<{ teamId: string; conversationId: string 
               </div>
             )}
             {clarifyDone && (
-              <div className='flex justify-end gap-8px p-12px border-t border-solid border-border-2'>
+              <div className='flex justify-end gap-8px p-12px border-t-1 border-solid border-arco-2'>
                 <Button size='small' onClick={() => setClarifyOpen(false)}>
                   {t('common.cancel', 'Cancel')}
                 </Button>
