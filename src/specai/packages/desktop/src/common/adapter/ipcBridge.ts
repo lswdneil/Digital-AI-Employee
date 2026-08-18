@@ -613,14 +613,11 @@ export const fileSnapshot = {
 };
 
 // ---------------------------------------------------------------------------
-// Google Auth — stubbed (Electron-native OAuth flow)
+// Google Auth — Employee #1 backend reports "not authenticated" (no OAuth CLI)
 // ---------------------------------------------------------------------------
 
 export const googleAuth = {
-  status: stubProvider<IBridgeResponse<{ account: string }>, { proxy?: string }>('googleAuth.status', {
-    success: false,
-    msg: 'Google Auth not available in backend mode',
-  }),
+  status: httpGet<IBridgeResponse<{ account: string }>, { proxy?: string }>('/api/google/auth-status'),
 };
 
 // ---------------------------------------------------------------------------

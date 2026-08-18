@@ -85,6 +85,14 @@ export function handleSkillsRoute(req: http.IncomingMessage, res: http.ServerRes
 export function handleMiscStubs(req: http.IncomingMessage, res: http.ServerResponse, pathname: string): boolean {
   if (pathname === '/api/star-office/detect') { json(res, { installed: false }); return true; }
   if (pathname === '/api/stt') { json(res, ''); return true; }
+  // Google Auth (Gemini personal account) is not available in the Employee #1
+  // backend. Return an explicit "not authenticated" response so model lists
+  // (useGoogleAuthModels) degrade cleanly without stub warnings.
+  if (req.method === 'GET' && pathname === '/api/google/auth-status') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ success: false, msg: 'Google Auth not available in backend mode', data: { account: '' } }));
+    return true;
+  }
   return false;
 }
 

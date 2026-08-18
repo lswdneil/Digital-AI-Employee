@@ -195,11 +195,25 @@ export async function waitForBackend(timeoutMs = 15_000, intervalMs = 500): Prom
 /**
  * Read the JWT access token for outbound bridge requests.
  *
- * Runs in the renderer (localStorage) or the main process (no localStorage —
- * returns null so main-process calls stay unauthenticated; they use internal
- * services directly instead of HTTP).
+ * Runs in the renderer (localStorage) or the main process (no localStorage).
+ * The main process normally stays unauthenticated — it uses internal services
+ * directly — but backend migrations running there need the renderer's JWT,
+ * so `setMainProcessToken()` lets the main process inject it temporarily.
  */
+let mainProcessToken: string | null = null;
+let mainProcessRefreshToken: string | null = null;
+
+/**
+ * Temporarily override the auth tokens used by httpRequest in the main
+ * process (no localStorage there). Pass null to clear after use.
+ */
+export function setMainProcessToken(token: string | null, refreshToken?: string | null): void {
+  mainProcessToken = token;
+  mainProcessRefreshToken = refreshToken ?? null;
+}
+
 function getAccessTokenForBridge(): string | null {
+  if (mainProcessToken) return mainProcessToken;
   // Reuse the shared auth-storage helper (guards localStorage availability).
   try {
     return getStoredAccessToken();
@@ -325,7 +339,7 @@ export async function httpRequest<T>(
  */
 async function refreshAccessTokenForBridge(): Promise<string | null> {
   try {
-    const refreshToken = getStoredRefreshToken();
+    const refreshToken = mainProcessRefreshToken ?? getStoredRefreshToken();
     if (!refreshToken) return null;
     const response = await fetch(`${getBaseUrl()}/api/auth/refresh`, {
       method: 'POST',

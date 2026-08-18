@@ -4,6 +4,7 @@ import * as os from 'os';
 import type http from 'http';
 import type { RouteCtx } from './registry';
 import { registerHandler } from './registry';
+import type { IMcpServer } from './types';
 import { MAX_BODY_SIZE } from '../utils';
 
 /** Scan common MCP config locations for auto-discovery. */
@@ -52,9 +53,55 @@ registerHandler((ctx: RouteCtx, req, res, pathname, url): boolean => {
         return true;
       }
 
+      // POST /api/mcp/servers/import — Batch import servers (backend migration
+      // bootstrap imports default + builtin image-gen MCP servers).
+      if (req.method === 'POST' && pathname === '/api/mcp/servers/import') {
+        let body = '';
+        req.on('data', (chunk: Buffer) => {
+          body += chunk;
+          if (Buffer.byteLength(body, 'utf-8') > MAX_BODY_SIZE) {
+            req.destroy();
+            res.writeHead(413, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: false, error: 'Request body too large' }));
+          }
+        });
+        req.on('end', () => {
+          try {
+            const parsed = JSON.parse(body) as { servers?: Array<Partial<IMcpServer> & { name: string }> };
+            const servers = Array.isArray(parsed?.servers) ? parsed.servers : [];
+            const imported: IMcpServer[] = [];
+            for (const srv of servers) {
+              if (!srv.name || !srv.transport) continue;
+              const exists = [...mcpServers.values()].some((s) => s.name === srv.name);
+              if (exists) continue;
+              const id = generateId();
+              const server: IMcpServer = {
+                id,
+                name: srv.name,
+                description: srv.description ?? '',
+                transport: srv.transport as IMcpServer['transport'],
+                original_json: srv.original_json ?? undefined,
+                builtin: srv.builtin ?? false,
+                enabled: srv.enabled ?? true,
+                created_at: Date.now(),
+                updated_at: Date.now(),
+              };
+              mcpServers.set(id, server);
+              imported.push(server);
+            }
+            if (imported.length > 0) saveMcpServers();
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: true, data: imported }));
+          } catch {
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: false, error: 'Invalid request body' }));
+          }
+        });
+        return true;
+      }
+
       // POST /api/mcp/scan — Auto-discover MCP servers from config files
-      if (req.method === 'POST' && pathname === '/api/mcp/scan') {
-        const discovered = scanMcpConfigs();
+      if (req.method === 'POST' && pathname === '/api/mcp/scan') {        const discovered = scanMcpConfigs();
         let added = 0;
         for (const srv of discovered) {
           if (![...mcpServers.values()].some((s: any) => s.name === srv.name)) {

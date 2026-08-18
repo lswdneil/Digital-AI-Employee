@@ -45,6 +45,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   collectFeedbackLogs: () => ipcRenderer.invoke('feedback:collect-logs'),
   // Feedback: capture a screenshot of the current window
   captureFeedbackScreenshot: () => ipcRenderer.invoke('feedback:capture-screenshot'),
+  // Notify the main process that auth succeeded (login/setup) so it can
+  // (re)run backend migrations with a valid JWT.
+  notifyAuthReady: () => ipcRenderer.send('app:auth-ready'),
 });
 
 // Synchronously fetch the backend port (Employee #1) and expose it

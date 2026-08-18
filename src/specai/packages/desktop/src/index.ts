@@ -18,6 +18,7 @@ import fixPath from 'fix-path';
 import * as fs from 'fs';
 import * as path from 'path';
 import { initMainAdapterWithWindow } from './common/adapter/main';
+import { setMainProcessToken } from './common/adapter/httpBridge';
 import { ipcBridge } from './common';
 import { initializeProcess } from './process';
 import { installQuitCleanup } from './process/startup/quitCleanup';
@@ -225,20 +226,82 @@ function registerCronResumeBridge(backendPort: number): void {
  * (ConfigStorage.get, ipcBridge.listProviders) route through the renderer via
  * BroadcastChannel, so invoking them before the renderer exists deadlocks the
  * main process. Called from did-finish-load.
+ *
+ * The main process has no localStorage, so the renderer's JWT is injected
+ * (via setMainProcessToken) before the migration HTTP calls run, and cleared
+ * afterwards.
  */
+async function readRendererTokens(): Promise<{ access: string | null; refresh: string | null }> {
+  try {
+    if (!mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) {
+      return { access: null, refresh: null };
+    }
+    const raw = await mainWindow.webContents.executeJavaScript(
+      `(() => {
+        try {
+          return JSON.stringify({
+            access: localStorage.getItem('specai_access_token'),
+            refresh: localStorage.getItem('specai_refresh_token'),
+          });
+        } catch { return null; }
+      })()`,
+      true
+    );
+    if (typeof raw !== 'string' || !raw) return { access: null, refresh: null };
+    const parsed = JSON.parse(raw) as { access?: string | null; refresh?: string | null };
+    return { access: parsed.access ?? null, refresh: parsed.refresh ?? null };
+  } catch {
+    return { access: null, refresh: null };
+  }
+}
+
+// Serializes migration runs: multiple triggers (backend-ready, did-finish-load,
+// app:auth-ready) can fire close together; a concurrent run would clear the
+// injected token out from under the other, causing spurious 401s.
+let migrationRunning = false;
+let migrationPending = false;
+
+const runMigrationsOnce = async (): Promise<void> => {
+  if (migrationRunning) {
+    migrationPending = true;
+    return;
+  }
+  migrationRunning = true;
+  try {
+    // The main process has no localStorage; inject the renderer's JWT pair
+    // so migration HTTP calls (config/providers/MCP bootstrap) authenticate
+    // and can refresh when the access token is expired.
+    const { access, refresh } = await readRendererTokens();
+    setMainProcessToken(access, refresh);
+    const { runBackendMigrations } = await import('./process/utils/runBackendMigrations');
+    await runBackendMigrations(ProcessConfig);
+    console.info('[specai] runBackendMigrations completed');
+  } catch (error) {
+    console.error('[specai] Backend migration hook threw:', error);
+  } finally {
+    setMainProcessToken(null, null);
+    migrationRunning = false;
+    if (migrationPending) {
+      migrationPending = false;
+      void runMigrationsOnce();
+    }
+  }
+};
+
 const scheduleBackendMigrations = (): void => {
   if (backendMigrationsScheduled || !backendStartedOk) return;
   backendMigrationsScheduled = true;
-  void (async () => {
-    try {
-      const { runBackendMigrations } = await import('./process/utils/runBackendMigrations');
-      await runBackendMigrations(ProcessConfig);
-      console.info('[specai] runBackendMigrations completed');
-    } catch (error) {
-      console.error('[specai] Backend migration hook threw:', error);
-    }
-  })();
+  void runMigrationsOnce();
 };
+
+// Re-run backend migrations after a successful login. The boot-time run above
+// fires before auth (login/setup page), so its HTTP calls were unauthenticated
+// and every migration step failed with 401. On first run / fresh install this
+// is the run that actually migrates.
+ipcMain.on('app:auth-ready', () => {
+  backendMigrationsScheduled = false;
+  void runMigrationsOnce();
+});
 
 function exposeBackendPort(backendPort: number): void {
   // Expose the backend port to main-process callers of httpBridge (e.g. the

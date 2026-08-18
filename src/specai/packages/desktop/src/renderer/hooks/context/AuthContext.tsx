@@ -75,6 +75,11 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
       accessTokenRef.current = getStoredAccessToken();
       setStatus('authenticated');
       setNeedsSetup(false);
+      // Notify the main process that the session is restored so it can
+      // (re)run backend migrations with a valid JWT.
+      if (typeof window !== 'undefined') {
+        (window as unknown as { electronAPI?: { notifyAuthReady?: () => void } }).electronAPI?.notifyAuthReady?.();
+      }
     } else {
       setUser(null);
       accessTokenRef.current = null;
@@ -130,6 +135,11 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
         ((window as unknown as Record<string, unknown>).__websocketReconnect as () => void)();
       }
 
+      // Notify the main process so it can (re)run backend migrations with a JWT.
+      if (typeof window !== 'undefined') {
+        (window as unknown as { electronAPI?: { notifyAuthReady?: () => void } }).electronAPI?.notifyAuthReady?.();
+      }
+
       return {
         success: true,
         tokens,
@@ -176,6 +186,11 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
       // Re-enable WebSocket reconnection after successful setup (WebUI mode only)
       if (typeof window !== 'undefined' && (window as unknown as Record<string, unknown>).__websocketReconnect) {
         ((window as unknown as Record<string, unknown>).__websocketReconnect as () => void)();
+      }
+
+      // Notify the main process so it can (re)run backend migrations with a JWT.
+      if (typeof window !== 'undefined') {
+        (window as unknown as { electronAPI?: { notifyAuthReady?: () => void } }).electronAPI?.notifyAuthReady?.();
       }
 
       return {
