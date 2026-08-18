@@ -23,8 +23,6 @@ import { initializeProcess } from './process';
 import { installQuitCleanup } from './process/startup/quitCleanup';
 import { ProcessConfig } from './process/utils/initStorage';
 import { registerWindowMaximizeListeners } from '@process/bridge';
-import { BackendLifecycleManager } from '@specai/web-host';
-import { resolveBinaryPath } from '@process/backend';
 import './process/bridge/feedbackBridge';
 import { wasLaunchedAtLogin } from '@process/bridge/applicationBridge';
 import { Employee1AgentService } from './process/services/employee1/agent-service';
@@ -188,15 +186,6 @@ let isExplicitQuit = false;
 let appReadyDone = false;
 
 let mainWindow: BrowserWindow;
-const backendManager = new BackendLifecycleManager(
-  {
-    version: app.getVersion(),
-    isPackaged: app.isPackaged,
-    resourcesPath: process.resourcesPath,
-    userDataPath: app.getPath('userData'),
-  },
-  resolveBinaryPath
-);
 let disposeCronResumeListener: (() => void) | null = null;
 
 // Flag tracking whether the backend subprocess started successfully. Read by
@@ -206,10 +195,9 @@ let backendMigrationsScheduled = false;
 let ensureAdminUserPromise: Promise<void> | null = null;
 
 ipcMain.on('get-backend-port', (event) => {
-  // Return the actual port: Employee #1 port (set by handleAppReady).
-  // BackendLifecycleManager is never started in Employee1 mode, so backendManager.port is always 0.
+  // Return the Employee #1 port (set by handleAppReady before createWindow).
   const g = globalThis as typeof globalThis & { __backendPort?: number };
-  event.returnValue = backendManager.port || g.__backendPort || 0;
+  event.returnValue = g.__backendPort || 0;
 });
 
 function registerCronResumeBridge(backendPort: number): void {
@@ -625,7 +613,7 @@ const handleAppReady = async (): Promise<void> => {
         backend: {
           kind: 'useExistingBackend',
           port: (() => {
-            // Reuse the backend already spawned by backendManager.start() above.
+            // Reuse the Employee #1 backend already started in handleAppReady.
             // Spawning a second backend here would race the first on SQLite.
             const port = (globalThis as typeof globalThis & { __backendPort?: number }).__backendPort;
             if (!port) {
@@ -821,7 +809,7 @@ installQuitCleanup({
   },
   // Stop the backend subprocess — backend shutdown kills all agent children
   // transitively (no separate frontend workerTaskManager remains).
-  stopBackend: () => backendManager.stop(),
+  stopBackend: () => Promise.resolve(),
   destroyPetWindow: async () => {
     const { destroyPetWindow } = await import('./process/pet/petManager');
     destroyPetWindow();

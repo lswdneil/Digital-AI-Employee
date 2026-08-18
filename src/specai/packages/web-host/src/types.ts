@@ -11,11 +11,6 @@ export type AppMetadata = {
 };
 
 /**
- * Backend binary resolver function injected by host environment
- */
-export type BackendBinaryResolver = () => string;
-
-/**
  * System dirs exported to the backend via SPECAI_{CACHE,WORK,LOG}_DIR env.
  * Backend surfaces these on `/api/system/info`. Omit and the backend inherits
  * process.env, which may carry stale values from the parent shell — better to
@@ -38,7 +33,9 @@ export type WebHostOptions = {
   dataDir?: string;
   logDir?: string;
   dirs?: BackendSystemDirs;
-  backend: { kind: 'ownBackend'; resolveBackend: BackendBinaryResolver } | { kind: 'useExistingBackend'; port: number };
+  // The Employee #1 backend runs in-process and is always already listening;
+  // web-host only proxies to its port (no external backend is spawned).
+  backend: { kind: 'useExistingBackend'; port: number };
 };
 
 /**

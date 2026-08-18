@@ -16,18 +16,6 @@ default:
 dev:
     bun run start
 
-# Start WebUI development mode
-webui:
-    bun run webui
-
-# Start WebUI with remote access
-webui-remote:
-    bun run webui:remote
-
-# Start WebUI production mode
-webui-prod:
-    bun run webui:prod
-
 # Run CLI mode
 cli:
     bun run cli
@@ -390,10 +378,6 @@ e2e-report:
 # CDP remote debugging is enabled by default on port 9222 in dev mode
 dev-ext:
     node scripts/dev-bootstrap.mjs launch start --extensions
-
-# Start WebUI with example extensions loaded
-webui-ext:
-    node scripts/dev-bootstrap.mjs launch webui --extensions
 
 # Start CLI with example extensions loaded
 cli-ext:

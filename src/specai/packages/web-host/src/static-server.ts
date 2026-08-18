@@ -2,9 +2,9 @@
  * WebUI static server.
  *
  * Serves out/renderer/ as the SPA and reverse-proxies /api/*, /ws, /login and
- * /logout to aioncore. All auth goes to backend's specai-auth crate;
- * /login and /logout are specai-auth's top-level paths, the rest live under
- * /api/auth/*.
+ * /logout to the Employee #1 backend. All auth goes to the backend's auth
+ * service; /login and /logout are the backend's top-level paths, the rest live
+ * under /api/auth/*.
  *
  * Design: Node native http + serve-handler. No Express. No business routes.
  */
