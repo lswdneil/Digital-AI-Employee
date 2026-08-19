@@ -595,7 +595,7 @@ const GuidPage: React.FC = () => {
                     }}
                     aria-label={t('common.back')}
                   />
-                  <p className={`${styles.heroTitle} text-2xl font-semibold mb-0 text-0`}>
+                  <p className={`${styles.heroTitle} text-3xl font-bold mb-0 text-0 tracking-[-0.02em]`}>
                     <span className={styles.heroTitleInlineIcon} aria-hidden='true'>
                       {selectedAssistantAvatar?.kind === 'image' ? (
                         <img
@@ -683,7 +683,7 @@ const GuidPage: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <p className='text-2xl font-semibold mb-0 text-0 text-center'>{heroTitle}</p>
+              <p className='text-3xl font-bold mb-0 text-0 text-center tracking-[-0.02em]'>{heroTitle}</p>
             )}
           </div>
 

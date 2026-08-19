@@ -717,7 +717,7 @@ const ModelModalContent: React.FC = () => {
                                         </span>
                                       </div>
                                       {model_health?.latency && (
-                                        <div className='text-12px mt-4px'>
+                                        <div className='text-12px mt-4px tabular-nums'>
                                           {t('settings.latency')}: {model_health.latency}ms
                                         </div>
                                       )}

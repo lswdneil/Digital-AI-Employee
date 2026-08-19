@@ -98,4 +98,5 @@
 .count {
   letter-spacing: 0.01em;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }

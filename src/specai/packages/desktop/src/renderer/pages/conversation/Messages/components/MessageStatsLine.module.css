@@ -13,6 +13,8 @@
   margin: 4px 0 2px;
   width: 100%;
   flex-wrap: wrap;
+  /* Tabular figures keep token/step/percentage digits from jumping between lines */
+  font-variant-numeric: tabular-nums;
 }
 /* 数据项分组语义色 */
 .groupCounts {

@@ -487,7 +487,7 @@ const RemoteAgentManagement: React.FC = () => {
           {agents.map((agent) => (
             <div
               key={agent.id}
-              className='flex min-h-[214px] flex-col rounded-12px border border-solid border-[var(--color-border-2)] bg-[var(--color-bg-2)] p-14px transition-colors hover:border-[var(--color-border-3)]'
+              className='flex min-h-[214px] flex-col rounded-12px border border-solid border-[var(--color-border-2)] bg-[var(--color-bg-2)] p-14px transition-colors hover:border-[var(--color-border-3)] hover:bg-[var(--color-fill-1)]'
             >
               <div className='mb-12px flex justify-center'>
                 <Avatar

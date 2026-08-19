@@ -327,7 +327,7 @@ const AgentSetupCard: React.FC<AgentSetupCardProps> = ({
                               )}
                             </div>
                             <div className='text-13px font-medium mb-2px text-t-primary'>{result.name}</div>
-                            <div className={classNames('flex items-center gap-4px text-11px', statusClass)}>
+                            <div className={classNames('flex items-center gap-4px text-11px tabular-nums', statusClass)}>
                               {statusIcon}
                               <span>{statusText}</span>
                             </div>
