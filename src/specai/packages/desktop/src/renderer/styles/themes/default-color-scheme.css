@@ -37,6 +37,10 @@
   --bg-hover: #eef0f3;
   --bg-active: #e4e7eb;
 
+  /* Popover / floating-surface shadow — tinted toward the neutral slate hue
+     (not pure black) so elevated surfaces read as part of the palette. */
+  --shadow-pop: 0 12px 32px rgba(31, 41, 55, 0.12), 0 2px 8px rgba(31, 41, 55, 0.08);
+
   /* Text Colors - Light Mode */
   --text-primary: #14161a;
   --color-text-1: #14161a;
@@ -114,6 +118,9 @@
   /* Interactive State Colors - Dark Mode */
   --bg-hover: #1c1f24;
   --bg-active: #262a31;
+
+  /* Popover / floating-surface shadow (dark surfaces: deep neutral shadow). */
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
 
   /* Text Colors - Dark Mode */
   --text-primary: #e8eaee;

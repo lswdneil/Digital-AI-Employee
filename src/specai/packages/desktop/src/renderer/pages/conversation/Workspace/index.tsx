@@ -226,7 +226,7 @@ const ChatWorkspace: React.FC<WorkspaceProps> = ({
               style={{
                 background: 'rgba(6, 11, 25, 0.85)',
                 border: '1px dashed rgb(var(--primary-6))',
-                boxShadow: '0 20px 60px rgba(15, 23, 42, 0.45)',
+                boxShadow: 'var(--shadow-pop)',
               }}
             >
               <div className='text-18px font-semibold mb-8px'>

@@ -44,7 +44,7 @@ body[arco-theme='dark'] .conversation-search-modal {
   --conversation-search-panel-bg: color-mix(in srgb, var(--color-bg-2) 76%, transparent);
   --conversation-search-panel-inner-bg: color-mix(in srgb, var(--color-bg-3) 82%, transparent);
   --conversation-search-panel-border: var(--color-border-2);
-  --conversation-search-panel-shadow: 0 20px 44px rgba(0, 0, 0, 0.38);
+  --conversation-search-panel-shadow: var(--shadow-pop);
   --conversation-search-panel-outline: color-mix(in srgb, var(--color-border-3) 56%, transparent);
   --conversation-search-surface-bg: color-mix(in srgb, var(--color-fill-2) 88%, transparent);
   --conversation-search-input-bg: color-mix(in srgb, var(--color-fill-2) 92%, transparent);
