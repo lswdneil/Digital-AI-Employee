@@ -1,3 +1,19 @@
+// IMPORTANT — run vitest from THIS directory (src/specai), never from the
+// repo root or a parent directory.
+//
+// Why: the fork root contains src/pi/ — the inlined upstream Pi SDK source
+// (packages/{agent,ai,coding-agent,tui}) with its own ~254 test files and no
+// installed deps here. `npx vitest run` from the fork root (or above) has no
+// config, so vitest falls back to the default test glob (star-star slash
+// star.test.ts), sweeps in every src/pi test, and reports hundreds of false
+// alarms (missing node_modules, ESM URL errors, upstream e2e needing real
+// provider keys). src/pi is upstream code, not part of the Employee #1 gate.
+//
+// The `include` lists below scope the run to tests/unit|integration|regression
+// (node), tests/unit dom tests (jsdom), and tests/eval. Run:
+//   cd src/specai && npm run test          # or: npx vitest run
+// Pre-existing unrelated failure in the scoped run:
+//   tests/unit/renderer/utils/thinkTagFilter.test.ts (0 test load failure)
 import { defineConfig } from 'vitest/config';
 import path from 'path';
 

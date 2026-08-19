@@ -72,6 +72,17 @@ bun run test              # run all tests
 bun run test:coverage     # with coverage report
 ```
 
+> **Always run vitest from this directory (`src/specai`)** — never from the
+> fork root or a parent directory. The fork root also contains `src/pi/`
+> (inlined upstream Pi SDK source with its own ~254 tests and no installed
+> deps). Without this config, `npx vitest run` from a parent directory uses
+> the default glob, sweeps in every `src/pi` test, and reports hundreds of
+> false-alarm failures (missing node_modules, ESM URL errors, upstream e2e
+> needing real provider keys). `src/pi` is upstream code, not part of the
+> Employee #1 app gate; its tests are maintained in the pi-mono repo.
+> Pre-existing unrelated failure in the scoped run:
+> `tests/unit/renderer/utils/thinkTagFilter.test.ts` (0 test load failure).
+
 See the `testing` skill (`.claude/skills/testing/SKILL.md`) for complete workflow and quality rules.
 
 ## Workflow
