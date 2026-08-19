@@ -349,7 +349,10 @@ const createWindow = ({ showOnReady = true }: { showOnReady?: boolean } = {}): v
       if (fs.existsSync(iconPath)) {
         devIcon = nativeImage.createFromPath(iconPath);
         if (devIcon && !devIcon.isEmpty()) {
-          devIcon = devIcon.resize({ width: 40, height: 40 });
+          // Use the full-resolution image as-is: Windows scales it for the
+          // taskbar / title bar. Forcing a 40x40 resize made the taskbar
+          // icon look blurry/wrong (40px is not a standard taskbar size).
+          devIcon = devIcon.resize({ width: 256, height: 256 });
         } else {
           devIcon = undefined;
         }
