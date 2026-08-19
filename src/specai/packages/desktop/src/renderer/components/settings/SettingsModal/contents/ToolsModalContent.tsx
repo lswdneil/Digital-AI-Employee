@@ -8,6 +8,7 @@ import { configService } from '@/common/config/configService';
 import type { ConfigKeyMap } from '@/common/config/configKeys';
 import { removeImageGenerationEnvKeys, resolveImageGenerationMcpEnv } from '@/common/config/imageGenerationMcpEnv';
 import { mcpService } from '@/common/adapter/ipcBridge';
+import { httpRequest } from '@/common/adapter/httpBridge';
 import { type IMcpServer, BUILTIN_IMAGE_GEN_ID, BUILTIN_IMAGE_GEN_NAME } from '@/common/config/storage';
 import { isImageGenSupported } from '@/common/utils/imageModelAllowlist';
 import type {
@@ -440,12 +441,11 @@ const ModalMcpManagementSection: React.FC<{
             onClick={async () => {
               setScanning(true);
               try {
-                const port = (window as any).__backendPort || 0;
-                if (!port) { Message.error('Backend not ready'); return; }
-                const res = await fetch(`http://127.0.0.1:${port}/api/mcp/scan`, { method: 'POST' });
-                const json = await res.json();
-                if (json.success) {
-                  Message.success(t('settings.mcpScanComplete', { defaultValue: `Scanned. Added ${json.data?.added || 0} new server(s).` }));
+                // httpRequest attaches the JWT; the previous raw fetch sent no
+                // Authorization header and always got 401.
+                const json = await httpRequest<{ added?: number }>('POST', '/api/mcp/scan');
+                if (json && typeof json === 'object') {
+                  Message.success(t('settings.mcpScanComplete', { defaultValue: `Scanned. Added ${json.added || 0} new server(s).` }));
                   refreshServers();
                 }
               } catch (e) {

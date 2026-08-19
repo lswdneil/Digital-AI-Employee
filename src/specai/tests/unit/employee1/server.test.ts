@@ -587,4 +587,41 @@ describe('Employee1 Server', () => {
       ws.on('error', (err) => { clearTimeout(timeout); reject(err); });
     });
   }, 5000);
+
+  // -- JWT enforcement on /api/* (regression: setup dialog 401) ------------
+
+  describe('JWT enforcement on /api/*', () => {
+    const providerPayload = JSON.stringify({
+      name: 'deepseek',
+      platform: 'deepseek',
+      base_url: 'https://api.deepseek.com/v1',
+      api_key: 'sk-test',
+      models: ['deepseek-chat'],
+    });
+
+    it('POST /api/providers without token returns 401 (setup dialog raw-fetch bug)', async () => {
+      const { status, body } = await fetchJson(`${baseUrl}/api/providers`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: providerPayload,
+      });
+      expect(status).toBe(401);
+      expect(body.success).toBe(false);
+    });
+
+    it('GET /api/providers without token returns 401 (setup-dialog provider check would misjudge)', async () => {
+      const { status } = await fetchJson(`${baseUrl}/api/providers`, { method: 'GET' });
+      expect(status).toBe(401);
+    });
+
+    it('POST /api/providers with token returns 200', async () => {
+      const { status, body } = await fetchJson(`${baseUrl}/api/providers`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer mock-token' },
+        body: providerPayload,
+      });
+      expect(status).toBe(200);
+      expect(body.success).toBe(true);
+    });
+  });
 });

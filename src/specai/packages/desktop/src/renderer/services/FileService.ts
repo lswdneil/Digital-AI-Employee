@@ -5,6 +5,7 @@
  */
 
 import { getBaseUrl } from '@/common/adapter/httpBridge';
+import { getStoredAccessToken } from '@/renderer/services/auth/auth-storage';
 import { trackUpload, type UploadSource } from '@/renderer/hooks/file/useUploadState';
 
 /** Sentinel error message used when an upload is cancelled by the caller. */
@@ -48,6 +49,13 @@ export async function uploadFileViaHttp(
   return new Promise<string>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `${getBaseUrl()}/api/fs/upload`);
+
+    // The backend enforces JWT auth on /api/*; attach the token or uploads
+    // always fail with 401.
+    const token = getStoredAccessToken();
+    if (token) {
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    }
 
     // Wire AbortSignal → xhr.abort. Closing the XHR tears down the underlying
     // socket; the backend (axum/multer) treats the truncated multipart body as

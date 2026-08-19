@@ -8,7 +8,7 @@ import { Button, Modal, Spin } from '@arco-design/web-react';
 import { IconFile, IconFolder, IconUp } from '@arco-design/web-react/icon';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getBaseUrl } from '@/common/adapter/httpBridge';
+import { httpRequest } from '@/common/adapter/httpBridge';
 
 interface DirectoryItem {
   name: string;
@@ -49,21 +49,12 @@ const DirectorySelectionModal: React.FC<DirectorySelectionModalProps> = ({
       setError(null);
       try {
         const showFiles = isFileMode ? 'true' : 'false';
-        const response = await fetch(
-          `${getBaseUrl()}/api/fs/browse?path=${encodeURIComponent(dirPath)}&showFiles=${showFiles}`,
-          {
-            method: 'GET',
-            credentials: 'include',
-          }
+        // httpRequest attaches the JWT; the previous raw fetch had no
+        // Authorization header and always got 401 (browse returned nothing).
+        const data = await httpRequest<DirectoryData>(
+          'GET',
+          `/api/fs/browse?path=${encodeURIComponent(dirPath)}&showFiles=${showFiles}`
         );
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-          setError(errorData.error || `HTTP ${response.status}`);
-          return;
-        }
-        const envelope = await response.json();
-        // Backend wraps the payload in { success, data, ... }.
-        const data = envelope && typeof envelope === 'object' && 'data' in envelope ? envelope.data : envelope;
         if (!data || !Array.isArray(data.items)) {
           setError('Invalid response from server');
           return;

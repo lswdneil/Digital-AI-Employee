@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import useSWR from 'swr';
 import { ipcBridge } from '@/common';
+import { httpRequest } from '@/common/adapter/httpBridge';
 import { useConversationHistoryContext } from '@/renderer/hooks/context/ConversationHistoryContext';
 import type { IDirOrFile } from '@/common/adapter/ipcBridge';
 import styles from './DetailsPanel.module.css';
@@ -65,12 +66,13 @@ const DetailsPanel: React.FC = () => {
   const { data: planEntries, isLoading: planLoading } = useSWR<PlanEntry[] | null>(
     conversationId ? ['conversation-plan', conversationId] : null,
     async () => {
-      const port = (window as unknown as { __backendPort?: number }).__backendPort;
-      if (!port) return null;
-      const res = await fetch(`http://127.0.0.1:${port}/api/conversations/${conversationId}/messages`);
-      if (!res.ok) return null;
-      const json = (await res.json()) as { data?: { items?: PlanMessage[] } };
-      const items = json.data?.items ?? [];
+      // httpRequest attaches the JWT; the previous raw fetch got 401 and
+      // silently returned null.
+      const json = await httpRequest<{ items?: PlanMessage[] }>(
+        'GET',
+        `/api/conversations/${conversationId}/messages`
+      );
+      const items = json?.items ?? [];
       const plan = items.find((m) => m.type === 'plan');
       return plan?.content?.entries ?? null;
     },

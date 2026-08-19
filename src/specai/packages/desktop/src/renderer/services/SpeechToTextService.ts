@@ -6,6 +6,7 @@
 
 import { ipcBridge } from '@/common';
 import { getBaseUrl } from '@/common/adapter/httpBridge';
+import { getStoredAccessToken } from '@/renderer/services/auth/auth-storage';
 import type { SpeechToTextResult } from '@/common/types/provider/speech';
 import { isElectronDesktop } from '@/renderer/utils/platform';
 
@@ -81,6 +82,13 @@ export async function transcribeAudioBlob(blob: Blob, languageHint?: string): Pr
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `${getBaseUrl()}/api/stt`);
     xhr.withCredentials = true;
+
+    // The backend enforces JWT auth on /api/*; attach the token or STT always
+    // fails with 401.
+    const token = getStoredAccessToken();
+    if (token) {
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    }
 
     xhr.addEventListener('load', () => {
       if (xhr.status === 413) {

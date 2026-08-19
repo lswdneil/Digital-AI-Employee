@@ -18,6 +18,7 @@
     "start:multi": "cross-env SPECAI_MULTI_INSTANCE=1 \"node_modules/.bin/electron-vite\" dev --config packages/desktop/electron.vite.config.ts",
     "cli": "electron-vite dev --config packages/desktop/electron.vite.config.ts",
     "employee1-webui": "node scripts/ensure-node-addon.js && npx tsx scripts/employee1-webui.ts",
+    "check:raw-api": "node scripts/check-raw-api-calls.js",
     "install:officecli": "node scripts/install-officecli.js",
     "package": "node scripts/build.mjs",
     "make": "node scripts/build.mjs",

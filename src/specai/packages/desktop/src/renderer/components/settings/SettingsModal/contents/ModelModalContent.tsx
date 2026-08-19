@@ -5,6 +5,7 @@
  */
 
 import { ipcBridge } from '@/common';
+import { httpRequest } from '@/common/adapter/httpBridge';
 import type { IResponseMessage } from '@/common/adapter/ipcBridge';
 import type { IProvider } from '@/common/config/storage';
 import { uuid } from '@/common/utils';
@@ -247,23 +248,24 @@ const ModelModalContent: React.FC = () => {
     const startTime = Date.now();
 
     try {
-      // Fast path: direct API health check (skip agent session, ~1s)
-      const baseUrl = typeof window !== 'undefined' && (window as any).__backendPort
-        ? `http://127.0.0.1:${(window as any).__backendPort}`
-        : '';
-      const healthRes = await fetch(`${baseUrl}/api/providers/test-model`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      // Fast path: direct API health check (skip agent session, ~1s).
+      // httpRequest attaches the JWT; the previous raw fetch had no
+      // Authorization header and always got 401.
+      const healthData = await httpRequest<{ success?: boolean; model?: string; error?: string }>(
+        'POST',
+        '/api/providers/test-model',
+        {
           base_url: platform.base_url,
           api_key: platform.api_key,
           model: modelName,
-        }),
-      });
-      const healthData = await healthRes.json();
+        }
+      );
       const checkLatency = Date.now() - startTime;
 
-      if (healthData?.success) {
+      // httpRequest unwraps `{ success, data }` → data ({ model }) on success;
+      // on failure the backend returns `{ success: false, error }` (no `data`
+      // key) which is passed through as-is.
+      if (healthData && healthData.success !== false) {
         // Health check passed
         const latestData = await ipcBridge.mode.listProviders.invoke();
         const latestPlatform = (latestData || []).find((item: any) => item.id === platform.id);

@@ -8,7 +8,7 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getStoredAccessToken } from '@/renderer/services/auth/auth-storage';
+import { httpRequest } from '@/common/adapter/httpBridge';
 import styles from './PlanStrip.module.css';
 
 /** 轮询间隔（ms）——计划条目变化粒度足以支持任务进度展示 */
@@ -41,16 +41,15 @@ const PlanStrip: React.FC<PlanStripProps> = ({ conversation_id }) => {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const load = useCallback(async () => {
-    const port = (window as unknown as { __backendPort?: number }).__backendPort;
-    const token = getStoredAccessToken();
-    if (!port) return;
     try {
-      const res = await fetch(`http://127.0.0.1:${port}/api/conversations/${conversation_id}/messages`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-      });
-      if (!res.ok) return;
-      const json = (await res.json()) as { data?: { items?: Array<{ type?: string; content?: { entries?: PlanEntry[] } }> } };
-      const items = json.data?.items ?? [];
+      // httpRequest attaches the JWT and auto-refreshes expired tokens; the
+      // previous raw fetch either lacked auth (401) or failed silently once
+      // the access token expired.
+      const json = await httpRequest<{ items?: Array<{ type?: string; content?: { entries?: PlanEntry[] } }> }>(
+        'GET',
+        `/api/conversations/${conversation_id}/messages`
+      );
+      const items = json?.items ?? [];
       // 取最近一条 plan 消息（消息列表按时间序，最后一个 plan 即最新）
       let latest: PlanEntry[] | null = null;
       for (const m of items) {
