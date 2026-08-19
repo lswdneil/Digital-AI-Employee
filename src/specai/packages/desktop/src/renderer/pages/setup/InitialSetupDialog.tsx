@@ -19,6 +19,8 @@ import { useTranslation } from 'react-i18next';
 import { Close, Sun, Moon, Monitor } from '@icon-park/react';
 import { Button, Input, Message } from '@arco-design/web-react';
 import classNames from 'classnames';
+import { ipcBridge } from '@/common';
+import type { CreateProviderRequest } from '@/common/types/provider/providerApi';
 
 export type SetupMode = 'required' | 'preview';
 
@@ -116,14 +118,6 @@ export const InitialSetupDialog: React.FC<Props> = ({ mode, onClose }) => {
   const canProceed = baseUrl.trim().length > 0 && (!needsKey || apiKey.trim().length > 0);
   const canTest = baseUrl.trim().length > 0 && (!needsKey || apiKey.trim().length > 0);
 
-  // Resolve backend API base. Electron renderer runs on file:// so relative URL fetch won't resolve.
-  const apiBase = (): string => {
-    try {
-      const bp = (typeof window !== 'undefined' && (window as any).__backendPort) || 0;
-      return bp ? `http://127.0.0.1:${bp}` : '';
-    } catch { return ''; }
-  };
-
   // Live locale preview — skip when the dialog's locale already matches the
   // app language so opening the dialog never resets the user's choice.
   useEffect(() => {
@@ -164,29 +158,25 @@ export const InitialSetupDialog: React.FC<Props> = ({ mode, onClose }) => {
     setDetectedProvider(null);
     setDetectedModels([]);
 
-    const base = apiBase();
-    const detectUrl = `${base}/api/providers/detect`;
-    const modelUrl = `${base}/api/providers/fetch-models`;
-
     try {
-      const detectRes = await fetch(detectUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ baseUrl }),
-      });
-      const detectData = detectRes.ok ? await detectRes.json() : {};
-      const detected = detectData?.provider || detectData?.name || null;
+      // Route backend calls through ipcBridge (httpBridge) so the JWT is
+      // attached; the previous raw fetches got 401 and the detect step
+      // silently returned no provider.
+      let detected: string | null = null;
+      try {
+        const detectData = await ipcBridge.mode.detectProvider.invoke({ base_url: baseUrl });
+        detected = detectData?.providerId || detectData?.name || null;
+      } catch { /* detect is optional */ }
       setDetectedProvider(detected);
 
       let models: string[] = [];
       try {
-        const modelRes = await fetch(modelUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ baseUrl, apiKey, provider: detected || 'custom' }),
+        const modelData = await ipcBridge.mode.fetchModelList.invoke({
+          platform: detected || 'custom',
+          base_url: baseUrl,
+          api_key: apiKey,
         });
-        const modelData = modelRes.ok ? await modelRes.json() : {};
-        models = modelData?.models?.map((m: any) => m.id || m) ?? [];
+        models = modelData?.models?.map((m) => (typeof m === 'string' ? m : m.id || '')) ?? [];
         if (models.length > 0) setDetectedModels(models);
       } catch { /* optional */ }
 
@@ -218,15 +208,13 @@ export const InitialSetupDialog: React.FC<Props> = ({ mode, onClose }) => {
         // Auto-discover models if the user didn't click "Test" first
         let models = detectedModels;
         if (models.length === 0 && apiKey.trim()) {
-          const base = apiBase();
           try {
-            const modelRes = await fetch(`${base}/api/providers/fetch-models`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ baseUrl, apiKey, provider: detectedProvider || preset.id || 'custom' }),
+            const modelData = await ipcBridge.mode.fetchModelList.invoke({
+              platform: detectedProvider || preset.id || 'custom',
+              base_url: baseUrl,
+              api_key: apiKey,
             });
-            const modelData = modelRes.ok ? await modelRes.json() : {};
-            models = modelData?.models?.map((m: any) => m.id || m) ?? [];
+            models = modelData?.models?.map((m) => (typeof m === 'string' ? m : m.id || '')) ?? [];
           } catch { /* model discovery is optional */ }
         }
 
@@ -235,24 +223,25 @@ export const InitialSetupDialog: React.FC<Props> = ({ mode, onClose }) => {
           models = ['deepseek-v4-flash', 'deepseek-v4-pro', 'deepseek-chat', 'deepseek-reasoner'];
         }
 
-        const providerPayload: Record<string, any> = {
+        const providerPayload: CreateProviderRequest = {
           name: detectedProvider || preset.id || 'custom',
           platform: detectedProvider || preset.id || 'custom',
           base_url: baseUrl,
           api_key: apiKey || '',
           models: models.length > 0 ? models : (preset.id === 'ollama' ? [] : undefined),
         };
-        Object.keys(providerPayload).forEach((k) => { if (providerPayload[k] === undefined) delete providerPayload[k]; });
+        for (const key of Object.keys(providerPayload) as Array<keyof CreateProviderRequest>) {
+          if (providerPayload[key] === undefined) delete providerPayload[key];
+        }
 
-        const base = apiBase();
-        const r = await fetch(`${base}/api/providers`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(providerPayload),
-        });
-        if (!r.ok) {
-          const errText = await r.text().catch(() => 'unknown');
-          throw new Error(`Failed to save provider (${r.status}): ${errText.substring(0, 120)}`);
+        // Save through ipcBridge (httpBridge) so the JWT is attached and a
+        // stale access token is auto-refreshed. The previous raw fetch sent
+        // no Authorization header and always got 401 from the backend.
+        try {
+          await ipcBridge.mode.createProvider.invoke(providerPayload);
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e);
+          throw new Error(`Failed to save provider: ${msg}`);
         }
       }
       Message.success(t('common.setupInit.saveSuccess') || 'Setup complete!');

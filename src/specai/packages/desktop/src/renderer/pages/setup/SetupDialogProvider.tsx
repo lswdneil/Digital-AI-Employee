@@ -10,6 +10,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useAuth } from '@/renderer/hooks/context/AuthContext';
+import { ipcBridge } from '@/common';
 import type { SetupMode } from '@/renderer/pages/setup/InitialSetupDialog';
 
 interface SetupDialogContextValue {
@@ -29,27 +30,14 @@ const SetupDialogContext = createContext<SetupDialogContextValue>({
 export const useSetupDialog = () => useContext(SetupDialogContext);
 
 /**
- * Resolve the Employee1 backend API base URL from window.__backendPort.
- * Electron renderer runs on file:// so relative fetch URLs won't work.
- */
-function apiBase(): string {
-  try {
-    const bp = (typeof window !== 'undefined' && (window as any).__backendPort) || 0;
-    return bp ? `http://127.0.0.1:${bp}` : '';
-  } catch { return ''; }
-}
-
-/**
- * Check if any provider has a non-empty API key by calling GET /api/providers.
- * This is the canonical check — data-driven, not flag-based.
+ * Check if any provider has a non-empty API key by listing providers through
+ * ipcBridge (httpBridge attaches the JWT and auto-refreshes on 401). This is
+ * the canonical check — data-driven, not flag-based.
  */
 async function hasConfiguredProvider(): Promise<boolean> {
   try {
-    const res = await fetch(`${apiBase()}/api/providers`);
-    if (!res.ok) return false;
-    const body = await res.json();
-    const providers = Array.isArray(body?.data) ? body.data : Array.isArray(body) ? body : [];
-    return providers.some((p: any) => p.api_key && typeof p.api_key === 'string' && p.api_key.trim().length > 0);
+    const providers = await ipcBridge.mode.listProviders.invoke();
+    return (providers ?? []).some((p) => p.api_key && typeof p.api_key === 'string' && p.api_key.trim().length > 0);
   } catch {
     return false;
   }
