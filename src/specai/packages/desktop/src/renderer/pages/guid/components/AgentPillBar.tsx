@@ -63,7 +63,19 @@ const AgentPillBar: React.FC<AgentPillBarProps> = ({
         }}
       >
         {availableAgents
-          .filter((agent) => !agent.is_preset)
+          .filter((agent) => {
+            if (agent.is_preset) return false;
+            // Always keep the currently selected agent visible.
+            if (getAgentKey(agent) === selectedAgentKey) return true;
+            // Hide CLI agents that aren't installed on this machine (dynamic
+            // detection); built-in Employee #1 + available/checking stay.
+            return (
+              agent.backend === 'employee1' ||
+              agent.agent_type === 'employee1' ||
+              agent.available ||
+              agent.checking
+            );
+          })
           .map((agent, index) => {
             const isSelected = selectedAgentKey === getAgentKey(agent);
             const extensionAvatar = resolveExtensionAssetUrl(agent.isExtension ? agent.avatar : undefined);

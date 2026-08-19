@@ -35,6 +35,10 @@ export type AvailableAgent = {
   is_preset?: boolean;
   context?: string;
   avatar?: string;
+  /** Detected availability (backend probe result). Absent for remote rows. */
+  available?: boolean;
+  /** True while the readiness probe for this agent is still running. */
+  checking?: boolean;
   presetAgentType?: string;
   isExtension?: boolean;
   extensionName?: string;

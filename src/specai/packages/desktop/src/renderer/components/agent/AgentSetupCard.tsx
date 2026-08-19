@@ -147,6 +147,13 @@ const AgentSetupCard: React.FC<AgentSetupCardProps> = ({
 
   const availableCount = availableAgents.filter((a) => a.available).length;
 
+  // Only show installed/usable agents (dynamic detection): the built-in
+  // Employee #1 always stays visible (it renders a "configure API key" hint
+  // when no key is set); unavailable CLI agents (not installed on this
+  // machine) are hidden so the list reflects what's actually usable, instead
+  // of hard-coded candidates like Claude/Codex that were never installed.
+  const visibleAgents = availableAgents.filter((a) => a.backend === 'employee1' || a.available || a.checking);
+
   // Auto-switch to best agent when check completes and best agent is found
   // Add a delay (1.5s) to let users see the animation and understand what's happening
   useEffect(() => {
@@ -233,10 +240,10 @@ const AgentSetupCard: React.FC<AgentSetupCardProps> = ({
             )}
 
             {/* Agent Cards - Agent 卡片列表 */}
-            {availableAgents.length > 0 && (
+            {visibleAgents.length > 0 && (
               <div className='overflow-x-auto pb-4px -mx-4px px-4px'>
                 <div className='flex gap-10px' style={{ width: 'max-content' }}>
-                  {availableAgents
+                  {visibleAgents
                     .toSorted((a, b) => {
                       // Best match first, then available ones, then by checking status
                       const aIsBest = bestAgent?.backend === a.backend;
