@@ -419,6 +419,9 @@ const Layout: React.FC<{
       };
       document.body.style.cursor = 'col-resize';
       document.body.style.userSelect = 'none';
+      // Disable the width transition while dragging so the rail tracks the
+      // cursor 1:1 instead of lagging behind the 0.2s width transition.
+      document.querySelector('.layout-sider')?.classList.add('layout-sider--dragging');
     },
     [isMobile, desktopSiderWidth]
   );
@@ -448,6 +451,7 @@ const Layout: React.FC<{
       dragStateRef.current.active = false;
       document.body.style.cursor = '';
       document.body.style.userSelect = '';
+      document.querySelector('.layout-sider')?.classList.remove('layout-sider--dragging');
     };
 
     const handleBlur = () => endDrag();

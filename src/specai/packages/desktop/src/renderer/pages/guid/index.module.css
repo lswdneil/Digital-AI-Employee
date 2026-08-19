@@ -6,6 +6,9 @@
   padding: 0 16px;
   box-sizing: border-box;
   margin: 0 auto;
+  /* 内容层置于 ambient glow（.guidContainer::before）之上 */
+  position: relative;
+  z-index: 1;
 }
 
 .heroHeader {
@@ -714,6 +717,51 @@
   justify-content: center;
   padding: 10px;
   position: relative;
+}
+
+/* Ambient glow behind the welcome hero (品牌红褐微光) — very low-key radial
+   gradient that breathes slowly. Purely decorative: pointer-events none and
+   layered below .guidLayout so it never intercepts clicks or text. */
+.guidContainer::before {
+  content: '';
+  position: absolute;
+  top: 8%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(720px, 94%);
+  height: 380px;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--primary) 10%, transparent),
+    transparent 72%
+  );
+  pointer-events: none;
+  z-index: 0;
+  animation: guid-ambient-pulse 9s ease-in-out infinite;
+}
+
+:global([data-theme='dark']) .guidContainer::before {
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--primary) 13%, transparent),
+    transparent 72%
+  );
+}
+
+@keyframes guid-ambient-pulse {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guidContainer::before {
+    animation: none;
+  }
 }
 
 /* 整体内容块略往上移，减轻「重心偏下」的感觉 */

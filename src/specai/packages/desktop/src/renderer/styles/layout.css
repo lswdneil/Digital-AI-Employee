@@ -39,6 +39,10 @@
   border-right: 1px solid var(--border-base);
   /* D+B: 左栏与右栏（DetailsPanel）同用底色，避免左右不对称（对齐 mockup） */
   background-color: var(--bg-0);
+  /* 折叠/展开宽度动画：flex-basis 恒为 auto，宽度由 width 驱动，
+     确保展开（290→52）与折叠（52→290）都走同一 0.2s 过渡
+     （Arco 默认 transition 在 .arco-layout-sider 上，此处显式声明防覆盖） */
+  transition: width 0.2s cubic-bezier(0.34, 0.69, 0.1, 1);
 }
 
 /* Arco Layout inner container needs flex layout so Header + Content + Footer
@@ -70,11 +74,14 @@
 /* Collapsed: re-assert the icon-rail width. Arco's own
    `width: var(--sider-width)` rule overrides its inline width, so the sider
    never actually collapses (computed width stayed 260px). Force it here.
-   Keep 52px in sync with DESKTOP_COLLAPSED_WIDTH (Layout.tsx). */
+   Keep 52px in sync with DESKTOP_COLLAPSED_WIDTH (Layout.tsx).
+   NOTE: flex-basis must stay `auto` — a forced `flex: 0 0 52px` jumps
+   instantly (flex-basis is not in the transition list) and bypasses the
+   width transition, making collapse snap while expand animates. */
 .layout-sider.arco-layout-sider-collapsed {
   width: 52px !important;
   min-width: 52px !important;
-  flex: 0 0 52px !important;
+  flex: 0 0 auto !important;
 }
 
 /* Disable transition during drag for smooth dragging */
@@ -150,6 +157,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .layout-sider,
   .chat-history,
   .chat-history__item,
   .chat-history__item-name,
