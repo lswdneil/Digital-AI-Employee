@@ -5,7 +5,7 @@ import { uuid } from '@/common/utils';
 import { isGoogleApisHost } from '@/common/utils/urlValidation';
 import ModalHOC from '@/renderer/utils/ui/ModalHOC';
 import { Form, Input, Message, Select, Switch } from '@arco-design/web-react';
-import { LinkCloud, Edit, Search, Loading } from '@icon-park/react';
+import { Edit, Search, Loading } from '@icon-park/react';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import useModeModeList from '@renderer/hooks/agent/useModeModeList';
@@ -184,7 +184,16 @@ const ProviderLogo: React.FC<{ logo: string | null; name: string; size?: number 
   if (logo) {
     return <img src={logo} alt={name} className='object-contain shrink-0' style={{ width: size, height: size }} />;
   }
-  return <LinkCloud theme='outline' size={size} className='text-t-secondary flex shrink-0' />;
+  // No brand mark (e.g. Groq/Cerebras before an official SVG is vendored):
+  // fall back to a neutral monogram instead of a generic icon or a broken image.
+  return (
+    <span
+      className='flex items-center justify-center shrink-0 rounded-4px bg-fill-2 text-t-secondary font-500'
+      style={{ width: size, height: size, fontSize: Math.max(10, Math.round(size * 0.55)) }}
+    >
+      {(name || '?').charAt(0).toUpperCase()}
+    </span>
+  );
 };
 
 /**
