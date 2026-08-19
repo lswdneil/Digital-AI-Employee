@@ -543,3 +543,22 @@ body[arco-theme='dark'] .arco-message-error {
   padding-left: 4px !important;
   padding-right: 4px !important;
 }
+
+/* Secondary buttons (e.g. Modal cancel) — Arco's default background is a
+ * near-invisible rgba(15,17,21,0.08) overlay, which on dark surfaces makes
+ * the button blend into the dialog. Use the themed fill tokens so the button
+ * is clearly visible in both themes (fill-2 idle, fill-3 hover). */
+body[arco-theme='light'] .arco-btn-secondary:not(:disabled),
+body[arco-theme='dark'] .arco-btn-secondary:not(:disabled) {
+  background-color: var(--color-fill-2);
+}
+
+body[arco-theme='light'] .arco-btn-secondary:not(:disabled):hover,
+body[arco-theme='dark'] .arco-btn-secondary:not(:disabled):hover {
+  background-color: var(--color-fill-3);
+}
+
+body[arco-theme='light'] .arco-btn-secondary:not(:disabled):active,
+body[arco-theme='dark'] .arco-btn-secondary:not(:disabled):active {
+  background-color: var(--color-fill-4);
+}

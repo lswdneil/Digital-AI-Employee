@@ -96,7 +96,7 @@ const CronJobSiderItem: React.FC<CronJobSiderItemProps> = ({
         content: t('conversation.history.deleteConfirm'),
         okText: t('conversation.history.confirmDelete'),
         cancelText: t('conversation.history.cancelDelete'),
-        okButtonProps: { status: 'warning' },
+        okButtonProps: { status: 'danger' },
         onOk: async () => {
           try {
             const success = await ipcBridge.conversation.remove.invoke({ id: convId });

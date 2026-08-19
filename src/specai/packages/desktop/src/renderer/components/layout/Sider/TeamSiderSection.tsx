@@ -227,7 +227,7 @@ const TeamSiderSection: React.FC<TeamSiderSectionProps> = ({
                           content: t('team.sider.deleteConfirmContent'),
                           okText: t('team.sider.deleteOk'),
                           cancelText: t('team.sider.deleteCancel'),
-                          okButtonProps: { status: 'warning' },
+                          okButtonProps: { status: 'danger' },
                           onOk: async () => {
                             const teamIdToDelete = team.id;
                             await removeTeam(teamIdToDelete);

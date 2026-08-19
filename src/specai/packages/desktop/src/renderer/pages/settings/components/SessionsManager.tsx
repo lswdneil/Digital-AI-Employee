@@ -85,7 +85,7 @@ const SessionsManager: React.FC = () => {
       content: t('settings.deleteSessionConfirm', 'Delete "{{name}}"?', { name: sessionName }),
       okText: t('settings.deleteSession', 'Delete'),
       cancelText: t('common.cancel'),
-      okButtonProps: { status: 'warning' },
+      okButtonProps: { status: 'danger' },
       style: { borderRadius: '12px' },
       alignCenter: true,
       getPopupContainer: () => document.body,

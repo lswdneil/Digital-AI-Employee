@@ -70,7 +70,7 @@ const LocalAgents: React.FC = () => {
         content: t('settings.deleteCustomAgentConfirm', { name: agentName || '' }),
         okText: t('settings.deleteCustomAgent'),
         cancelText: t('settings.agentManagement.cancel') || t('common.cancel'),
-        okButtonProps: { status: 'warning' },
+        okButtonProps: { status: 'danger' },
         style: { borderRadius: '12px' },
         alignCenter: true,
         getPopupContainer: () => document.body,
