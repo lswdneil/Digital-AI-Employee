@@ -40,7 +40,8 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
         if (!Array.isArray(provider.models)) provider.models = [];
         providers.set(provider.id, provider);
         saveProviders();
-        if (provider.api_key) injectProviderEnv(provider.platform || provider.type || '', provider.api_key);
+        if (provider.api_key) injectProviderEnv(provider.platform || provider.type || '', provider.api_key, provider.base_url);
+        ctx.agentService?.syncProviderApiKeys?.().catch(() => {});
         reloadProviderPool().catch(() => {});
         // Auto-set default model to first available model
         const firstModel = Array.isArray(provider.models) && provider.models.length > 0 ? provider.models[0] : null;
@@ -225,7 +226,8 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
             const oldKeyName = oldPlatform.toUpperCase() + '_API_KEY';
             delete process.env[oldKeyName];
           }
-          injectProviderEnv(existing.platform || existing.type || '', updates.api_key);
+          injectProviderEnv(existing.platform || existing.type || '', updates.api_key, existing.base_url);
+          ctx.agentService?.syncProviderApiKeys?.().catch(() => {});
         }
         res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true, data: { ...existing, models: Array.isArray(existing.models) ? existing.models : [] } }));
       } catch { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Invalid JSON' })); }

@@ -74,6 +74,6 @@ export interface RouteContext {
   saveCronJobs: () => void;
   requireAuth: (req: import('http').IncomingMessage, res: import('http').ServerResponse) => { id: string; username: string } | null;
   generateId: () => string;
-  injectProviderEnv: (platform: string, apiKey: string) => void;
+  injectProviderEnv: (platform: string, apiKey: string, baseUrl?: string) => void;
   reloadProviderPool: () => Promise<void>;
 }

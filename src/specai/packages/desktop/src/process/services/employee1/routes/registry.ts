@@ -35,7 +35,7 @@ export interface RouteCtx {
   saveCronJobs: () => void;
   /** Optional per-run persistence callback for cron jobs (server-owned). */
   onCronRun?: (jobId: string, outcome: { ok: boolean; result?: string; error?: string }) => void;
-  injectProviderEnv: (p: string, k: string) => void;
+  injectProviderEnv: (p: string, k: string, baseUrl?: string) => void;
   reloadProviderPool: () => Promise<void>;
 }
 

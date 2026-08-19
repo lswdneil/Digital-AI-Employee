@@ -84,6 +84,8 @@ export interface ProviderInfo {
   models: ModelInfo[];
   isAvailable: boolean;
   baseUrl?: string;
+  /** API key (kept for injecting into the Pi SDK auth storage at runtime). */
+  apiKey?: string;
 }
 
 export interface ModelInfo {
@@ -304,6 +306,7 @@ export class ProviderPool {
         models,
         isAvailable: true,
         baseUrl: String(entry.base_url ?? entry.baseUrl ?? ''),
+        apiKey: String(entry.api_key ?? entry.apiKey ?? ''),
       });
     }
   }

@@ -11,6 +11,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
 import { getDataPath } from '@process/utils/utils';
+import { detectProviderFromUrl } from './detect-provider';
 
 /**
  * Allowed root directories for file system operations.
@@ -353,12 +354,27 @@ const PROVIDER_ENV_MAP: Record<string, string[]> = {
 /** Providers that need no API key injection (local/self-hosted). */
 const PROVIDERS_WITHOUT_API_KEYS = new Set(['custom', 'lmstudio', 'ollama', 'vllm', 'llamacpp']);
 
-export function injectProviderEnv(platform: string, apiKey: string): void {
+/**
+ * Inject a provider API key into the environment so the Pi SDK can resolve it
+ * via its standard env var (e.g. DEEPSEEK_API_KEY).
+ *
+ * When the platform is 'custom' / unknown (user saved e.g. DeepSeek under the
+ * Custom option), the real provider is inferred from the base URL first, so
+ * the correct env var still gets set — otherwise the Pi SDK reports
+ * "No API key found for <provider>" on fresh machines that have no shell env.
+ */
+export function injectProviderEnv(platform: string, apiKey: string, baseUrl?: string): void {
   if (!platform || !platform.trim()) return;
   const normalized = platform.toLowerCase().trim();
   // Skip no-key providers (Ollama, LM Studio)
   if (PROVIDERS_WITHOUT_API_KEYS.has(normalized)) return;
-  const envVars = PROVIDER_ENV_MAP[normalized];
+  let envVars = PROVIDER_ENV_MAP[normalized];
+  if (!envVars && baseUrl) {
+    const detected = detectProviderFromUrl(baseUrl);
+    if (detected && PROVIDER_ENV_MAP[detected]) {
+      envVars = PROVIDER_ENV_MAP[detected];
+    }
+  }
   if (envVars) {
     for (const envVar of envVars) { if (!process.env[envVar]) { process.env[envVar] = apiKey; } }
     return;

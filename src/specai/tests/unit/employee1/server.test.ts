@@ -69,6 +69,7 @@ vi.mock('@process/services/employee1/agent-service', () => ({
       initChannels: vi.fn(),
       initCronScheduler: vi.fn(),
       syncCronJobs: vi.fn(),
+      syncProviderApiKeys: vi.fn(() => Promise.resolve()),
       channelManager: { getPlugin: vi.fn() },
       cronScheduler: { onTask: vi.fn(), startAll: vi.fn(), removeTask: vi.fn() },
     };

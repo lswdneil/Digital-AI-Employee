@@ -71,7 +71,7 @@ export async function startEmployee1Server(
    try {
       // Re-inject all provider env vars so Pi SDK can authenticate
       for (const [, p] of providers) {
-        if (p.api_key) injectProviderEnv(p.platform || p.type || '', p.api_key);
+        if (p.api_key) injectProviderEnv(p.platform || p.type || '', p.api_key, p.base_url);
       }
       // Reload the ProviderPool singleton so it picks up the newly saved
       // provider + models. Without this, agentService.prompt() would fail
@@ -404,7 +404,7 @@ export async function startEmployee1Server(
     if (p.api_key) {
       const platform = p.platform || p.type;
       if (platform) {
-        injectProviderEnv(platform, p.api_key);
+        injectProviderEnv(platform, p.api_key, p.base_url);
       }
     }
   }

@@ -183,8 +183,41 @@ export class Employee1AgentService {
     this.sessionManager = sessionManager;
     this.setupEventForwarding();
 
+    // Inject provider API keys into the Pi SDK auth storage (runtime
+    // overrides) so model calls don't depend on process.env — fixes
+    // "No API key found for <provider>" on fresh machines and providers
+    // saved under the Custom platform.
+    await this.syncProviderApiKeys();
+
     // Warm the session list cache so savedSessionsCount is accurate
     Employee1AgentService.getAllSessions().catch(() => {/* background warm */});
+  }
+
+  /**
+   * Push all configured provider API keys into the Pi SDK auth storage as
+   * runtime overrides (highest priority in getApiKey resolution). Safe to
+   * call after provider CRUD or session (re)initialization.
+   */
+  async syncProviderApiKeys(): Promise<void> {
+    try {
+      const authStorage = (this.session as { modelRegistry?: { authStorage?: { setRuntimeApiKey(p: string, k: string): void } } } | null)?.modelRegistry?.authStorage;
+      if (!authStorage) return;
+      const { ProviderPool } = await import('./provider-pool');
+      const pool = await ProviderPool.getInstance();
+      const providers = pool.getProviders();
+      let injected = 0;
+      for (const p of providers) {
+        if (p.apiKey) {
+          authStorage.setRuntimeApiKey(p.type || p.id, p.apiKey);
+          injected++;
+        }
+      }
+      if (injected > 0) {
+        console.log(`[Employee1AgentService] Injected ${injected} provider API key(s) into Pi SDK runtime auth`);
+      }
+    } catch (err) {
+      console.warn('[Employee1AgentService] syncProviderApiKeys failed:', err);
+    }
   }
 
   /**
