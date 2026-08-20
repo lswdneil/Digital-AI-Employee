@@ -63,6 +63,28 @@ const URL_PATTERNS: Array<{ test: RegExp; provider: string }> = [
   { test: /(^|\/\/)api\.cerebras\.ai(\/|:|$)/, provider: 'cerebras' },
   { test: /(^|\/\/)api\.perplexity\.ai(\/|:|$)/, provider: 'perplexity' },
   { test: /(^|\/\/)api\.x\.ai(\/|:|$)/, provider: 'xai' },
+  // Chinese providers — keep these in sync with PROVIDER_BASE_URLS
+  // (provider-registry.ts). A platform saved as `custom` with one of these
+  // base URLs must resolve to its real provider so the API key is actually
+  // sent (custom is treated as a no-key platform and would 401 otherwise).
+  { test: /(^|\/\/)api\.minimaxi\.com(\/|:|$)/, provider: 'minimax' },
+  { test: /(^|\/\/)api\.siliconflow\.cn(\/|:|$)/, provider: 'siliconflow' },
+  { test: /(^|\/\/)api\.siliconflow\.com(\/|:|$)/, provider: 'siliconflow' },
+  { test: /(^|\/\/)dashscope\.aliyuncs\.com(\/|:|$)/, provider: 'dashscope' },
+  { test: /(^|\/\/)open\.bigmodel\.cn(\/|:|$)/, provider: 'zhipu' },
+  { test: /(^|\/\/)api\.moonshot\.cn(\/|:|$)/, provider: 'moonshot' },
+  { test: /(^|\/\/)api\.stepfun\.com(\/|:|$)/, provider: 'stepfun' },
+  { test: /(^|\/\/)api\.lingyiwanwu\.com(\/|:|$)/, provider: 'lingyi' },
+  { test: /(^|\/\/)api\.hunyuan\.cloud\.tencent\.com(\/|:|$)/, provider: 'hunyuan' },
+  { test: /(^|\/\/)ark\.cn-beijing\.volces\.com(\/|:|$)/, provider: 'ark' },
+  { test: /(^|\/\/)qianfan\.baidubce\.com(\/|:|$)/, provider: 'qianfan' },
+  { test: /(^|\/\/)api\.z\.ai(\/|:|$)/, provider: 'zai' },
+  { test: /(^|\/\/)api\.novita\.ai(\/|:|$)/, provider: 'novita' },
+  { test: /(^|\/\/)api\.poe\.com(\/|:|$)/, provider: 'poe' },
+  { test: /(^|\/\/)api\.ppinfra\.com(\/|:|$)/, provider: 'ppio' },
+  { test: /(^|\/\/)api-inference\.modelscope\.cn(\/|:|$)/, provider: 'modelscope' },
+  { test: /(^|\/\/)cloud\.infini-ai\.com(\/|:|$)/, provider: 'infini_ai' },
+  { test: /(^|\/\/)wishub-x1\.ctyun\.cn(\/|:|$)/, provider: 'ctyun' },
 ];
 
 /**

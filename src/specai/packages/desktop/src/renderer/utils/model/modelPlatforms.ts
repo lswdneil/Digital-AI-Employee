@@ -21,8 +21,21 @@ const buildLogoAssetUrl = (path: string): string => {
 /**
  * 平台类型
  * Platform type
+ *
+ * Special UI-mode platforms (gemini / bedrock / new-api / custom) plus the
+ * canonical provider ids from the backend registry (provider-registry.ts).
+ * Kept as a wide union so preset providers carry their real id — sending
+ * `custom` for a preset would make the backend treat it as a no-key platform
+ * and never attach the API key (see detect-provider.ts).
  */
-export type PlatformType = 'gemini' | 'gemini-vertex-ai' | 'anthropic' | 'custom' | 'new-api' | 'bedrock';
+export type PlatformType =
+  | 'gemini'
+  | 'gemini-vertex-ai'
+  | 'anthropic'
+  | 'custom'
+  | 'new-api'
+  | 'bedrock'
+  | (string & {});
 
 /**
  * 模型平台配置接口
@@ -86,7 +99,7 @@ export const MODEL_PLATFORMS: PlatformConfig[] = [
     name: 'OpenAI',
     value: 'OpenAI',
     logo: buildLogoAssetUrl('ai-major/openai.svg'),
-    platform: 'custom',
+    platform: 'openai',
     base_url: 'https://api.openai.com/v1',
   },
   {
@@ -107,154 +120,140 @@ export const MODEL_PLATFORMS: PlatformConfig[] = [
     name: 'DeepSeek',
     value: 'DeepSeek',
     logo: buildLogoAssetUrl('ai-major/deepseek.svg'),
-    platform: 'custom',
+    platform: 'deepseek',
     base_url: 'https://api.deepseek.com/v1',
   },
   {
     name: 'MiniMax',
     value: 'MiniMax',
     logo: buildLogoAssetUrl('ai-china/minimax.svg'),
-    platform: 'custom',
+    platform: 'minimax',
     base_url: 'https://api.minimaxi.com/v1',
   },
   {
     name: 'Novita',
     value: 'Novita',
     logo: buildLogoAssetUrl('ai-cloud/novita.svg'),
-    platform: 'custom',
+    platform: 'novita',
     base_url: 'https://api.novita.ai/openai/v1',
   },
   {
     name: 'OpenRouter',
     value: 'OpenRouter',
     logo: buildLogoAssetUrl('ai-cloud/openrouter.svg'),
-    platform: 'custom',
+    platform: 'openrouter',
     base_url: 'https://openrouter.ai/api/v1',
   },
   {
     name: 'Dashscope',
     value: 'Dashscope',
     logo: buildLogoAssetUrl('ai-china/qwen.svg'),
-    platform: 'custom',
+    platform: 'dashscope',
     base_url: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
   },
   {
     name: 'Dashscope Coding Plan',
     value: 'Dashscope-Coding',
     logo: buildLogoAssetUrl('ai-china/qwen.svg'),
-    platform: 'custom',
+    platform: 'dashscope_coding',
     base_url: 'https://coding.dashscope.aliyuncs.com/v1',
-  },
-  {
-    name: 'SiliconFlow-CN',
-    value: 'SiliconFlow-CN',
-    logo: buildLogoAssetUrl('ai-cloud/siliconflow.png'),
-    platform: 'custom',
-    base_url: 'https://api.siliconflow.cn/v1',
-  },
-  {
-    name: 'SiliconFlow',
-    value: 'SiliconFlow',
-    logo: buildLogoAssetUrl('ai-cloud/siliconflow.png'),
-    platform: 'custom',
-    base_url: 'https://api.siliconflow.com/v1',
   },
   {
     name: 'Zhipu',
     value: 'Zhipu',
     logo: buildLogoAssetUrl('ai-china/zhipu.svg'),
-    platform: 'custom',
+    platform: 'zhipu',
     base_url: 'https://open.bigmodel.cn/api/paas/v4',
   },
   {
     name: 'Moonshot (China)',
     value: 'Moonshot',
     logo: buildLogoAssetUrl('ai-china/kimi.svg'),
-    platform: 'custom',
+    platform: 'moonshot',
     base_url: 'https://api.moonshot.cn/v1',
   },
   {
     name: 'Moonshot (Global)',
     value: 'Moonshot-Global',
     logo: buildLogoAssetUrl('ai-china/kimi.svg'),
-    platform: 'custom',
+    platform: 'moonshot',
     base_url: 'https://api.moonshot.ai/v1',
   },
   {
     name: 'xAI',
     value: 'xAI',
     logo: buildLogoAssetUrl('ai-major/xai.svg'),
-    platform: 'custom',
+    platform: 'xai',
     base_url: 'https://api.x.ai/v1',
   },
   {
     name: 'Ark',
     value: 'Ark',
     logo: buildLogoAssetUrl('ai-china/volcengine.svg'),
-    platform: 'custom',
+    platform: 'ark',
     base_url: 'https://ark.cn-beijing.volces.com/api/v3',
   },
   {
     name: 'Qianfan',
     value: 'Qianfan',
     logo: buildLogoAssetUrl('ai-china/baidu.svg'),
-    platform: 'custom',
+    platform: 'qianfan',
     base_url: 'https://qianfan.baidubce.com/v2',
   },
   {
     name: 'Hunyuan',
     value: 'Hunyuan',
     logo: buildLogoAssetUrl('ai-china/tencent.svg'),
-    platform: 'custom',
+    platform: 'hunyuan',
     base_url: 'https://api.hunyuan.cloud.tencent.com/v1',
   },
   {
     name: 'Lingyi',
     value: 'Lingyi',
     logo: buildLogoAssetUrl('ai-china/lingyiwanwu.svg'),
-    platform: 'custom',
+    platform: 'lingyi',
     base_url: 'https://api.lingyiwanwu.com/v1',
   },
   {
     name: 'Poe',
     value: 'Poe',
     logo: buildLogoAssetUrl('ai-cloud/poe.svg'),
-    platform: 'custom',
+    platform: 'poe',
     base_url: 'https://api.poe.com/v1',
   },
   {
     name: 'PPIO',
     value: 'PPIO',
     logo: buildLogoAssetUrl('ai-cloud/ppio.svg'),
-    platform: 'custom',
+    platform: 'ppio',
     base_url: 'https://api.ppinfra.com/v3/openai',
   },
   {
     name: 'ModelScope',
     value: 'ModelScope',
     logo: buildLogoAssetUrl('ai-cloud/modelscope.svg'),
-    platform: 'custom',
+    platform: 'modelscope',
     base_url: 'https://api-inference.modelscope.cn/v1',
   },
   {
     name: 'InfiniAI',
     value: 'InfiniAI',
     logo: buildLogoAssetUrl('ai-cloud/infiniai.svg'),
-    platform: 'custom',
+    platform: 'infini_ai',
     base_url: 'https://cloud.infini-ai.com/maas/v1',
   },
   {
     name: 'Ctyun',
     value: 'Ctyun',
     logo: buildLogoAssetUrl('ai-cloud/ctyun.svg'),
-    platform: 'custom',
+    platform: 'ctyun',
     base_url: 'https://wishub-x1.ctyun.cn/v1',
   },
   {
     name: 'StepFun',
     value: 'StepFun',
     logo: buildLogoAssetUrl('ai-china/stepfun.svg'),
-    platform: 'custom',
+    platform: 'stepfun',
     base_url: 'https://api.stepfun.com/v1',
   },
 ];
@@ -402,7 +401,6 @@ const PROVIDER_LOGOS: Record<string, string> = {
   // Chinese
   dashscope: 'ai-china/qwen.svg',
   dashscope_coding: 'ai-china/qwen.svg',
-  siliconflow: 'ai-cloud/siliconflow.png',
   zhipu: 'ai-china/zhipu.svg',
   moonshot: 'ai-china/kimi.svg',
   minimax: 'ai-china/minimax.svg',
