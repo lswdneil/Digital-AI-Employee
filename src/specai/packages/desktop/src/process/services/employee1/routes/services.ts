@@ -347,6 +347,7 @@ const PROVIDER_ENV_MAP: Record<string, string[]> = {
   'azure-openai': ['AZURE_OPENAI_API_KEY'],
   perplexity: ['PERPLEXITY_API_KEY'],
   zai: ['ZAI_API_KEY'], moonshotai: ['MOONSHOT_API_KEY'],
+  'moonshot-ai': ['MOONSHOT_AI_API_KEY'],
   'minimax-cn': ['MINIMAX_CN_API_KEY'],
   'moonshotai-cn': ['MOONSHOT_CN_API_KEY'], xiaomi: ['XIAOMI_API_KEY'],
 };

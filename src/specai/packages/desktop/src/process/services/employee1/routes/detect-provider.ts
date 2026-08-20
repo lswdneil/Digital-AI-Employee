@@ -73,6 +73,7 @@ const URL_PATTERNS: Array<{ test: RegExp; provider: string }> = [
   { test: /(^|\/\/)dashscope\.aliyuncs\.com(\/|:|$)/, provider: 'dashscope' },
   { test: /(^|\/\/)open\.bigmodel\.cn(\/|:|$)/, provider: 'zhipu' },
   { test: /(^|\/\/)api\.moonshot\.cn(\/|:|$)/, provider: 'moonshot' },
+  { test: /(^|\/\/)api\.moonshot\.ai(\/|:|$)/, provider: 'moonshot-ai' },
   { test: /(^|\/\/)api\.stepfun\.com(\/|:|$)/, provider: 'stepfun' },
   { test: /(^|\/\/)api\.lingyiwanwu\.com(\/|:|$)/, provider: 'lingyi' },
   { test: /(^|\/\/)api\.hunyuan\.cloud\.tencent\.com(\/|:|$)/, provider: 'hunyuan' },

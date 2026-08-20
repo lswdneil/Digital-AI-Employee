@@ -112,6 +112,7 @@ const PLATFORM_TO_PI_PROVIDER: Record<string, string> = {
   azure: 'azure-openai-responses',
   bedrock: 'amazon-bedrock',
   moonshot: 'moonshotai',
+  'moonshot-ai': 'moonshotai',
 };
 
 /**

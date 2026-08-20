@@ -176,7 +176,7 @@ export const MODEL_PLATFORMS: PlatformConfig[] = [
     name: 'Moonshot (Global)',
     value: 'Moonshot-Global',
     logo: buildLogoAssetUrl('ai-china/kimi.svg'),
-    platform: 'moonshot',
+    platform: 'moonshot-ai',
     base_url: 'https://api.moonshot.ai/v1',
   },
   {

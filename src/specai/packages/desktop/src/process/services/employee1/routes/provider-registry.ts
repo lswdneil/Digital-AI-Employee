@@ -22,6 +22,9 @@ export const PROVIDER_BASE_URLS: Record<string, string> = {
   dashscope_coding: "https://coding.dashscope.aliyuncs.com/v1",
   zhipu: "https://open.bigmodel.cn/api/paas/v4",
   moonshot: "https://api.moonshot.cn/v1",
+  // Kimi Global (platform.kimi.ai) — keys are NOT interchangeable with the
+  // China platform (platform.kimi.com), so it keeps its own provider id.
+  "moonshot-ai": "https://api.moonshot.ai/v1",
   minimax: "https://api.minimaxi.com/v1",
   ark: "https://ark.cn-beijing.volces.com/api/v3",
   qianfan: "https://qianfan.baidubce.com/v2",
@@ -57,7 +60,7 @@ const PROPER_NAMES: Record<string, string> = {
   perplexity: 'Perplexity', huggingface: 'Hugging Face',
   zai: 'ZAI', anthropic: 'Anthropic', xai: 'xAI',
   dashscope: 'Dashscope', dashscope_coding: 'Dashscope Coding',
-  zhipu: 'Zhipu', moonshot: 'Moonshot',
+  zhipu: 'Zhipu', moonshot: 'Moonshot', 'moonshot-ai': 'Moonshot (Global)',
   minimax: 'MiniMax', ark: 'Ark (Volcengine)', qianfan: 'Qianfan (Baidu)',
   hunyuan: 'Hunyuan (Tencent)', lingyi: 'Lingyi', stepfun: 'StepFun',
   novita: 'Novita', poe: 'Poe', ppio: 'PPIO', modelscope: 'ModelScope',
