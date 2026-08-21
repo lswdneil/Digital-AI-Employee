@@ -5,7 +5,7 @@
  */
 
 import type { FunctionComponent, PropsWithChildren } from 'react';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 type FN<P> = FunctionComponent<PropsWithChildren<P>>;
 
@@ -40,10 +40,14 @@ export const createContext = <T extends any>(value: T): [() => T, FN<{ value: T 
       isFirst.current = false;
     }, [props.value]);
 
-    // setValue supports both direct values and updater functions (like setState)
-    const setValueFn = (next: F2D<T>) => {
+    // setValue supports both direct values and updater functions (like setState).
+    // The function identity MUST be stable across renders: consumers use it in
+    // effect dependency arrays (e.g. useMessageLstCache's update), and an
+    // unstable setter re-fires those effects on every provider render — which
+    // re-fetches and re-sets state, producing an infinite fetch loop.
+    const setValueFn = useCallback((next: F2D<T>) => {
       setValue((prev: T) => (typeof next === 'function' ? (next as (data: T) => T)(prev) : next));
-    };
+    }, []);
 
     return <Context.Provider value={{ value, setValue: setValueFn }}>{props.children}</Context.Provider>;
   };

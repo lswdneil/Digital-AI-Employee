@@ -132,6 +132,10 @@ const AionrsSendBox: React.FC<{
   );
 
   const [agentWarmed, setAgentWarmed] = useState(false);
+  // Mutable warmup flag for the initial-message wait loop (see below): the
+  // loop must observe the warmup completing even though `agentWarmed` state
+  // is captured as a stale value inside its closure.
+  const agentWarmedRef = useRef(false);
 
   useEffect(() => {
     void getConversationOrNull(conversation_id).then((res) => {
@@ -142,22 +146,23 @@ const AionrsSendBox: React.FC<{
 
   useEffect(() => {
     if (!conversation_id) return;
+    const markWarmed = () => {
+      agentWarmedRef.current = true;
+      setAgentWarmed(true);
+    };
     if (teamPermission) {
       void teamPermission
         .warmupSession()
         .then(() => ipcBridge.conversation.warmup.invoke({ conversation_id }))
-        .then(() => {
-          setAgentWarmed(true);
-        })
+        .then(markWarmed)
         .catch(() => {});
       return;
     }
+    agentWarmedRef.current = false;
     setAgentWarmed(false);
     void ipcBridge.conversation.warmup
       .invoke({ conversation_id })
-      .then(() => {
-        setAgentWarmed(true);
-      })
+      .then(markWarmed)
       .catch(() => {});
   }, [conversation_id, teamPermission]);
 
@@ -310,8 +315,12 @@ const AionrsSendBox: React.FC<{
       try {
         // Wait for warmup (max 10s) so the agent/model is ready before the
         // first prompt; otherwise the backend may 120s-timeout silently.
+        // Read the warmup state through a ref: the closure's `agentWarmed`
+        // state value is fixed at effect-run time, so a while loop over it
+        // never observes the warmup completing and always burns the full
+        // bound (10s+ under throttled timers).
         const warmupStart = Date.now();
-        while (!agentWarmed && Date.now() - warmupStart < 10_000) {
+        while (!agentWarmedRef.current && Date.now() - warmupStart < 10_000) {
           await new Promise((r) => setTimeout(r, 200));
         }
         const { input, files: initialFiles } = JSON.parse(storedMessage);
