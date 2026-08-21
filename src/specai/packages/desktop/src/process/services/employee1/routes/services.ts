@@ -6,7 +6,7 @@
  * Standalone service functions extracted from server.ts.
  */
 
-import * as http from 'http';
+import type * as http from 'http';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -316,7 +316,7 @@ export function handleShellEndpoint(req: http.IncomingMessage, res: http.ServerR
 
   if (pathname === '/api/shell/check-tool-installed' && req.method === 'POST') {
     return bodyReader((raw) => {
-      try { const { tool } = JSON.parse(raw); if (!tool) return send(false); if (!/^[\w.\-\/]+$/.test(tool)) return send(false); execShellCmd(`${process.platform === 'win32' ? 'where' : 'which'} "${tool}"`); send(true); } catch { send(false); }
+      try { const { tool } = JSON.parse(raw); if (!tool) return send(false); if (!/^[\w.\-/]+$/.test(tool)) return send(false); execShellCmd(`${process.platform === 'win32' ? 'where' : 'which'} "${tool}"`); send(true); } catch { send(false); }
     });
   }
 
@@ -395,10 +395,12 @@ export function injectProviderEnv(platform: string, apiKey: string, baseUrl?: st
 // ---------------------------------------------------------------------------
 
 export function sanitizePath(input: string): string {
+  // eslint-disable-next-line no-control-regex -- intentionally strips control chars
   return input.replace(/[\x00-\x1f"'|;&$`(){}]/g, '').trim();
 }
 
 export function sanitizeUrl(input: string): string | null {
+  // eslint-disable-next-line no-control-regex -- intentionally strips control chars
   const sanitized = input.replace(/[\x00-\x1f"'|;&$`(){}<>]/g, '').trim();
   if (sanitized.startsWith('http://') || sanitized.startsWith('https://')) return sanitized;
   return null;

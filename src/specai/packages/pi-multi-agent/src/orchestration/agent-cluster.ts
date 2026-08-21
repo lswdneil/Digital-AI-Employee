@@ -1,7 +1,8 @@
 import OpenAI from 'openai';
-import { SessionId, TaskId, ToolDefinition, ToolExecutionContext } from '../core/index.js';
-import { DeepPlan, SubTask } from '../orchestration/deep-planner.js';
-import { DeepEvaluator, DeepEvaluationResult } from '../orchestration/deep-evaluator.js';
+import type { SessionId, TaskId, ToolDefinition, ToolExecutionContext } from '../core/index.js';
+import type { DeepPlan, SubTask } from '../orchestration/deep-planner.js';
+import type { DeepEvaluationResult } from '../orchestration/deep-evaluator.js';
+import { DeepEvaluator } from '../orchestration/deep-evaluator.js';
 import { getToolsForAgentType, ALL_TOOLS, createAgentAsTool } from '../tools/index.js';
 import { EnhancedSharedMemory } from '../memory/enhanced-shared-memory.js';
 

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Agent } from '../core/agent';
-import { AgentConfig, AgentContext } from '../core/types';
+import type { AgentConfig, AgentContext } from '../core/types';
 import {
   SequentialHandoffs,
   ParallelProcessing,

@@ -18,8 +18,8 @@
 
 import { createAgentSession, type CreateAgentSessionOptions } from '@earendil-works/pi-coding-agent';
 import type { AgentSession } from '@earendil-works/pi-coding-agent';
-import { MessageBus } from './message-bus';
-import { TaskSystem } from './task-system';
+import type { MessageBus } from './message-bus';
+import type { TaskSystem } from './task-system';
 
 const IDLE_POLL_INTERVAL = 3000;
 const IDLE_TIMEOUT = 30000;

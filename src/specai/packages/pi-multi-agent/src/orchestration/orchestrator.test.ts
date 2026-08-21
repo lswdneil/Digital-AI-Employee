@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Agent } from '../core/agent';
-import { AgentConfig, AgentId } from '../core/types';
+import type { AgentConfig, AgentId } from '../core/types';
 import { Orchestrator } from './orchestrator';
 import { Planner } from './planner';
 

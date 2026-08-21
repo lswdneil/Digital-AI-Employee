@@ -15,7 +15,7 @@
  */
 
 import type { AgentSessionEvent, CreateAgentSessionOptions, SessionInfo } from '@earendil-works/pi-coding-agent';
-import { createAgentSession, AgentSession, SessionManager, AuthStorage, ModelRegistry } from '@earendil-works/pi-coding-agent';
+import { createAgentSession, SessionManager, AuthStorage, ModelRegistry, type AgentSession } from '@earendil-works/pi-coding-agent';
 import type { ImageContent } from '@earendil-works/pi-ai';
 import { getModel } from '@earendil-works/pi-ai';
 import { bridge } from '@office-ai/platform';

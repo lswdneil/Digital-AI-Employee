@@ -4,9 +4,11 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import type http from 'http';
-import { handleCronRoutes, CronCtx } from '@process/services/employee1/routes/cron';
+import type { CronCtx } from '@process/services/employee1/routes/cron';
+import { handleCronRoutes } from '@process/services/employee1/routes/cron';
 import { handleSystemRoutes } from '@process/services/employee1/routes/system';
-import { handleRemoteAgentRoutes, RemoteAgentCtx } from '@process/services/employee1/routes/remote-agents';
+import type { RemoteAgentCtx } from '@process/services/employee1/routes/remote-agents';
+import { handleRemoteAgentRoutes } from '@process/services/employee1/routes/remote-agents';
 import type { Employee1AgentService } from '@process/services/employee1/agent-service';
 
 interface FakeRes {

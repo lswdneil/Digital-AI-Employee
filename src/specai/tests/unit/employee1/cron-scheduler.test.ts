@@ -9,7 +9,8 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-import { CronScheduler, CronTask } from '@process/services/employee1/channels/cron-scheduler';
+import type { CronTask } from '@process/services/employee1/channels/cron-scheduler';
+import { CronScheduler } from '@process/services/employee1/channels/cron-scheduler';
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));

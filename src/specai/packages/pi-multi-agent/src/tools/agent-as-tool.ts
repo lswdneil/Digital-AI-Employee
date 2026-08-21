@@ -1,5 +1,5 @@
 import OpenAI from 'openai';
-import { ToolDefinition, ToolExecutionContext } from '../core/types.js';
+import type { ToolDefinition, ToolExecutionContext } from '../core/types.js';
 
 export interface AgentAsToolInput {
   task: string;

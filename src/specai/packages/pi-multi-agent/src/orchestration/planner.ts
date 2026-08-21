@@ -1,4 +1,4 @@
-import {
+import type {
   Task,
   TaskId,
   TaskPriority,

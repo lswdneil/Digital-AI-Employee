@@ -9,8 +9,9 @@ import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as fsp from 'fs/promises';
-import { WebSocketServer, WebSocket } from 'ws';
-import { Employee1AgentService } from './agent-service';
+import type { WebSocket } from 'ws';
+import { WebSocketServer } from 'ws';
+import type { Employee1AgentService } from './agent-service';
 import { UserStore } from './auth';
 import type { AgentSessionEvent } from '@earendil-works/pi-coding-agent';
 import { getDataPath } from '@process/utils/utils';
@@ -39,7 +40,8 @@ import './routes/teams';
 import './routes/logo';
 import { handleEmployee1Routes } from './routes/employee1';
 import { WS_CLOSE_AUTH_FAILED, e1Global, errMsg } from './server-utils';
-import { setupWebSocketServer, WsClientState } from './websocket';
+import type { WsClientState } from './websocket';
+import { setupWebSocketServer } from './websocket';
 
 // Server entry point
 // ---------------------------------------------------------------------------

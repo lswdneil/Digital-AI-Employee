@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Agent } from '../core/agent';
-import { AgentConfig } from '../core/types';
+import type { AgentConfig } from '../core/types';
 import {
   SingleAgentCommunication,
   NetworkCommunication,

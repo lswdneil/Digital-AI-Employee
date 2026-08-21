@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { Evaluator } from './evaluator';
-import { TaskId } from '../core/types';
+import type { TaskId } from '../core/types';
 
 describe('Evaluator', () => {
   beforeEach(() => {

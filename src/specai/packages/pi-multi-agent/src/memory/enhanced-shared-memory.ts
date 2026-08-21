@@ -1,4 +1,4 @@
-import { SessionId, AgentId, TaskId } from '../core/types.js';
+import type { SessionId, AgentId, TaskId } from '../core/types.js';
 
 export interface AgentOutput {
   agentId: AgentId;
@@ -193,7 +193,7 @@ export class EnhancedSharedMemory {
 
     const completedOutputs = Array.from(this.agentOutputs.values())
       .filter((o) => o.agentId !== agentId)
-      .sort((a, b) => a.timestamp - b.timestamp);
+      .toSorted((a, b) => a.timestamp - b.timestamp);
 
     if (completedOutputs.length > 0) {
       parts.push('## Other Agents\' Outputs');

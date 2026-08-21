@@ -21,7 +21,7 @@ async function main() {
     '../packages/desktop/src/process/services/employee1/server.ts'
   );
   
-  const server = await startEmployee1Server({} as any, undefined);
+  const server = await startEmployee1Server({}, undefined);
   console.log(`Server started on port ${server.port}`);
   
   // Keep running

@@ -1,6 +1,6 @@
 import vm from 'vm';
-import { WorkflowMeta, AgentOpts, AgentSnapshot, WorkflowSnapshot, WorkflowStatus, WorkflowEvent, WorkflowEventCallback } from './types.js';
-import { TokenBudget } from './budget.js';
+import type { WorkflowMeta, AgentOpts, AgentSnapshot, WorkflowSnapshot, WorkflowStatus, WorkflowEvent, WorkflowEventCallback } from './types.js';
+import type { TokenBudget } from './budget.js';
 import { parseStructuredOutput } from './structured-output.js';
 import type { JSONSchema } from './structured-output.js';
 import OpenAI from 'openai';

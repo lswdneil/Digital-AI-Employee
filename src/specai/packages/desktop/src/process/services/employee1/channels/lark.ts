@@ -18,7 +18,7 @@
 
 import * as http from 'http'
 import * as crypto from 'crypto'
-import { ChannelPlugin, ChannelMessage, ChannelConfig } from './channel-plugin'
+import type { ChannelPlugin, ChannelMessage, ChannelConfig } from './channel-plugin'
 
 // ---------------------------------------------------------------------------
 // Lark SDK – the SDK ships as CJS but type defs support named imports

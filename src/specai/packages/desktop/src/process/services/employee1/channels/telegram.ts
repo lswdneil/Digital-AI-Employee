@@ -5,7 +5,7 @@
  */
 
 import * as https from 'https'
-import { ChannelPlugin, ChannelMessage, ChannelConfig } from './channel-plugin'
+import type { ChannelPlugin, ChannelMessage, ChannelConfig } from './channel-plugin'
 
 const TG_API = 'https://api.telegram.org/bot'
 

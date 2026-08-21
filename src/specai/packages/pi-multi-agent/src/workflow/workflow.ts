@@ -1,5 +1,5 @@
 import OpenAI from 'openai';
-import { WorkflowConfig, WorkflowResult, WorkflowEvent, WorkflowEventCallback, WorkflowMeta } from './types.js';
+import type { WorkflowConfig, WorkflowResult, WorkflowEvent, WorkflowEventCallback, WorkflowMeta } from './types.js';
 import { TokenBudget } from './budget.js';
 import { runWorkflowScript, extractMeta, renderSnapshot } from './runtime.js';
 

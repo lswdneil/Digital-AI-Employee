@@ -1,4 +1,4 @@
-import {
+import type {
   EvaluationResult,
   EvaluationDimension,
   ReflectionResult,
@@ -265,8 +265,8 @@ export class Evaluator {
   }
 
   private levenshteinDistance(str1: string, str2: string): number {
-    const matrix: number[][] = Array.from({ length: str2.length + 1 }, () => 
-      new Array(str1.length + 1).fill(0)
+    const matrix: number[][] = Array.from({ length: str2.length + 1 }, () =>
+      Array.from({ length: str1.length + 1 }, () => 0)
     );
 
     for (let i = 0; i <= str2.length; i++) {
@@ -398,7 +398,7 @@ export class Evaluator {
       success: evaluation.passed,
       analysis: this.generateAnalysis(issues, evaluation),
       issues,
-      recommendations: recommendations.sort((a, b) => b.priority - a.priority),
+      recommendations: recommendations.toSorted((a, b) => b.priority - a.priority),
       shouldRetry,
       newPlan: undefined,
     };

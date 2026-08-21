@@ -83,7 +83,7 @@ test.describe('Team E2E', () => {
           return;
         }
       }
-      if (/^\/api\/conversations\//.test(p) && req.method === 'GET') {
+      if (p.startsWith('/api/conversations/') && req.method === 'GET') {
         json(res, { id: 'c1', title: 'Mock', type: 'acp', extra: {} });
         return;
       }
@@ -155,8 +155,8 @@ test.describe('Team E2E', () => {
   });
 
   test.afterAll(async () => {
-    global.__e2eApi && global.__e2eApi.close();
-    global.__e2eStatic && global.__e2eStatic.close();
+    if (global.__e2eApi) global.__e2eApi.close();
+    if (global.__e2eStatic) global.__e2eStatic.close();
   });
 
   // ── Tests ─────────────────────────────────────────

@@ -30,8 +30,8 @@ function isPrivateOrLoopback(host: string): boolean {
     return true;
   }
   // RFC1918 IPv4 ranges
-  if (/^10\./.test(host)) return true;
-  if (/^192\.168\./.test(host)) return true;
+  if (host.startsWith('10.')) return true;
+  if (host.startsWith('192.168.')) return true;
   // 172.16.0.0 – 172.31.255.255
   const m = host.match(/^172\.(\d+)\./);
   if (m) {
@@ -39,9 +39,9 @@ function isPrivateOrLoopback(host: string): boolean {
     if (second >= 16 && second <= 31) return true;
   }
   // .local mDNS hostnames
-  if (/\.local$/.test(host)) return true;
+  if (host.endsWith('.local')) return true;
   // Docker internal hostnames
-  if (/\.docker\.internal$/.test(host) || host === 'host.docker.internal') return true;
+  if (host.endsWith('.docker.internal') || host === 'host.docker.internal') return true;
   return false;
 }
 

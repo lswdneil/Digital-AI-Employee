@@ -29,13 +29,14 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { createServer } from 'http';
 import { v4 as uuidv4 } from 'uuid';
 import OpenAI from 'openai';
-import {
-  Agent,
+import type {
   AgentConfig,
   AgentExecutor,
   AgentContext,
   SessionId,
-  TaskId,
+  TaskId} from '../src/index.js';
+import {
+  Agent,
   SequentialHandoffs,
   ParallelProcessing,
   ExpertTeam,
@@ -43,8 +44,10 @@ import {
   Memory,
   SharedMemory,
 } from '../src/index.js';
-import { DeepPlanner, DeepPlan, SubTask } from '../src/orchestration/deep-planner.js';
-import { AgentCluster, ClusterEvent, ClusterExecutionResult, AgentClusterProgress } from '../src/orchestration/agent-cluster.js';
+import type { DeepPlan} from '../src/orchestration/deep-planner.js';
+import { DeepPlanner, SubTask } from '../src/orchestration/deep-planner.js';
+import type { ClusterEvent, ClusterExecutionResult} from '../src/orchestration/agent-cluster.js';
+import { AgentCluster, AgentClusterProgress } from '../src/orchestration/agent-cluster.js';
 import { LLMAgentCollaboration } from '../src/collaboration/llm-collaboration.js';
 import { DynamicWorkflow } from '../src/workflow/index.js';
 import type { WorkflowEvent, WorkflowResult } from '../src/workflow/types.js';

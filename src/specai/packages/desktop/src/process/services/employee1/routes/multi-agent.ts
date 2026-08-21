@@ -5,7 +5,7 @@
  * Multi-Agent 路由 — 使用 Pi-Multi-Agent SDK 执行编排任务
  */
 
-import * as http from 'http';
+import type * as http from 'http';
 import { PiMultiAgentOrchestrator } from '../PiMultiAgentAdapter';
 
 export function handleMultiAgentRoutes(

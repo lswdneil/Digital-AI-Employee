@@ -1,4 +1,4 @@
-import {
+import type {
   Task,
   TaskId,
   TaskStatus,
@@ -8,11 +8,12 @@ import {
   AgentId,
   AgentContext,
   SessionId,
-  TaskResult,
+  TaskResult} from '../core/types.js';
+import {
   CommunicationStructure,
 } from '../core/types.js';
 import { OrchestrationError, AgentNotFoundError, PiAgentError } from '../core/errors.js';
-import { Agent } from '../core/agent.js';
+import type { Agent } from '../core/agent.js';
 import { Planner } from './planner.js';
 
 export interface OrchestratorConfig {

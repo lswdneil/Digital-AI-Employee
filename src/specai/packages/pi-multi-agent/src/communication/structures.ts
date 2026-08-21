@@ -1,8 +1,8 @@
-import {
+import type {
   TaskResult,
   AgentId,
 } from '../core/types.js';
-import { Agent } from '../core/agent.js';
+import type { Agent } from '../core/agent.js';
 import { MessageBus } from '../core/message.js';
 
 export interface CommunicationStructure {

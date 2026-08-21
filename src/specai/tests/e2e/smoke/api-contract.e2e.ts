@@ -35,7 +35,7 @@ async function api(
       const res = await fetch(url, {
         method,
         headers: bodyStr ? { 'Content-Type': 'application/json' } : {},
-        body: bodyStr,
+        ...(bodyStr ? { body: bodyStr as string } : {}),
       });
       const contentType = res.headers.get('content-type') || '';
       const responseBody = contentType.includes('json') ? await res.json() : await res.text();

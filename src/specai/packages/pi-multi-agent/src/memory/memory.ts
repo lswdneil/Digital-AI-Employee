@@ -1,4 +1,4 @@
-import {
+import type {
   MemoryEntry,
   SessionContext,
   SessionId,
@@ -130,7 +130,7 @@ export class ShortTermMemory {
   getRecentEntries(count: number = 10): MemoryEntry[] {
     const entries = Array.from(this.entries.values());
     return entries
-      .sort((a, b) => b.timestamp - a.timestamp)
+      .toSorted((a, b) => b.timestamp - a.timestamp)
       .slice(0, count);
   }
 

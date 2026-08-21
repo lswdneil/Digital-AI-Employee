@@ -6,7 +6,8 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import { ChannelManager, ChannelPlugin, ChannelMessage } from '@process/services/employee1/channels/channel-plugin';
+import type { ChannelPlugin, ChannelMessage } from '@process/services/employee1/channels/channel-plugin';
+import { ChannelManager } from '@process/services/employee1/channels/channel-plugin';
 
 function makeMockPlugin(id: string, platform: string): ChannelPlugin {
   let running = false;

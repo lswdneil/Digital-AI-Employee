@@ -1,4 +1,4 @@
-import { ToolDefinition, ToolExecutionContext } from '../core/types.js';
+import type { ToolDefinition, ToolExecutionContext } from '../core/types.js';
 
 export interface ToolCallResult {
   toolName: string;

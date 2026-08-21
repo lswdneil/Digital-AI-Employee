@@ -12,9 +12,9 @@
 
 import * as crypto from 'crypto';
 import { loadOrCreateMasterSecret } from './master-secret';
-import { UserRepository } from './user.repository';
+import type { UserRepository } from './user.repository';
 import type { UserPublic } from './user.repository';
-import { TokenRepository } from './token.repository';
+import type { TokenRepository } from './token.repository';
 import { hashPassword, verifyPassword } from './password';
 import {
   deriveUserSecret,

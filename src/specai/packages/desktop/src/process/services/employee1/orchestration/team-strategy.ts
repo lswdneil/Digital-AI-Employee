@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { MessageBus } from './message-bus'
+import type { MessageBus } from './message-bus'
 import { SubAgentSession } from './sub-agent-session'
 import { TaskSystem } from './task-system'
 
@@ -479,7 +479,7 @@ export class SelfImprovementStrategy implements TeamStrategy {
     // 4. Select: filter by minConfidence, sort by confidence desc, take top-K
     const selected = patches
       .filter((p) => p.confidence >= this.minConfidence)
-      .sort((a, b) => b.confidence - a.confidence)
+      .toSorted((a, b) => b.confidence - a.confidence)
       .slice(0, this.learningRate)
 
     // 5. Update: apply patches to skill document context

@@ -108,7 +108,7 @@ async function defaultRouteInterfaceName(): Promise<string | null> {
     }
     if (process.platform === 'darwin') {
       const stdout = await execFileAsync('netstat', ['-rn'], { timeout: EXEC_TIMEOUT });
-      const line = stdout.stdout.split(/\r?\n/).find((l) => /^default/.test(l.trim()));
+      const line = stdout.stdout.split(/\r?\n/).find((l) => l.trim().startsWith('default'));
       const iface = line?.trim().split(/\s+/).pop();
       return iface || null;
     }
@@ -135,7 +135,7 @@ export async function resolveOnlineMac(): Promise<string | null> {
   }
 
   // Stable fallback: smallest MAC among physical NICs.
-  return nics.sort((a, b) => a.mac.localeCompare(b.mac))[0].mac;
+  return nics.toSorted((a, b) => a.mac.localeCompare(b.mac))[0].mac;
 }
 
 export function initDeviceBridge(): void {

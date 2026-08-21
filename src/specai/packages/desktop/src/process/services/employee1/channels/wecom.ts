@@ -24,7 +24,7 @@ import * as http from 'http'
 import * as https from 'https'
 import * as crypto from 'crypto'
 import * as querystring from 'querystring'
-import { ChannelPlugin, ChannelMessage, ChannelConfig } from './channel-plugin'
+import type { ChannelPlugin, ChannelMessage, ChannelConfig } from './channel-plugin'
 
 // ---------------------------------------------------------------------------
 // Constants

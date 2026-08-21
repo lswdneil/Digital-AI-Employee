@@ -1,8 +1,8 @@
-import {
+import type {
   TaskResult,
   AgentContext,
 } from '../core/types.js';
-import { Agent } from '../core/agent.js';
+import type { Agent } from '../core/agent.js';
 import { PiAgentError } from '../core/errors.js';
 
 export interface CollaborationResult {

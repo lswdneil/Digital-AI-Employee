@@ -1,4 +1,4 @@
-import { AgentId, TaskId, AgentError as AgentErrorType } from './types.js';
+import type { AgentId, TaskId, AgentError as AgentErrorType } from './types.js';
 
 export interface ErrorOptions {
   agentId?: AgentId;

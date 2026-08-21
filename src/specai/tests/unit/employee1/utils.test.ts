@@ -6,7 +6,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { generateId, collectBody, MAX_BODY_SIZE } from '@process/services/employee1/utils';
-import { IncomingMessage, ServerResponse } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { EventEmitter } from 'node:events';
 
 function deferred() {

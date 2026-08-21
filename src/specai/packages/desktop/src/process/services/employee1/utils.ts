@@ -11,7 +11,7 @@
  * and other cross-cutting helpers to avoid duplication.
  */
 
-import * as http from 'http';
+import type * as http from 'http';
 
 /** Maximum POST/PUT body size in bytes — 5 MB. */
 export const MAX_BODY_SIZE = 5 * 1024 * 1024;

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Agent } from './agent';
-import { AgentConfig, AgentContext } from './types';
+import type { AgentConfig, AgentContext } from './types';
 import { PiAgentError } from './errors';
 
 describe('Agent', () => {
