@@ -77,6 +77,15 @@ vi.mock('@earendil-works/pi-coding-agent', () => ({
       getCwd: () => process.cwd(),
     })),
   },
+  AuthStorage: {
+    create: vi.fn(() => ({ setRuntimeApiKey: vi.fn(), getApiKey: vi.fn(() => 'sk-test') })),
+  },
+  ModelRegistry: {
+    create: vi.fn(() => ({
+      find: vi.fn(() => undefined),
+      getAvailable: vi.fn(async () => []),
+    })),
+  },
 }));
 
 vi.mock('@earendil-works/pi-ai', () => ({

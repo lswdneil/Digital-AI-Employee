@@ -20,6 +20,8 @@ vi.mock('@earendil-works/pi-coding-agent', () => ({
   AgentSession: vi.fn(),
   createAgentSession: vi.fn(),
   SessionManager: { create: vi.fn(), open: vi.fn(), continueRecent: vi.fn() },
+  AuthStorage: { create: vi.fn(() => ({ setRuntimeApiKey: vi.fn(), getApiKey: vi.fn(() => 'sk-test') })) },
+  ModelRegistry: { create: vi.fn(() => ({ find: vi.fn(() => undefined), getAvailable: vi.fn(async () => []) })) },
 }));
 
 // Use a stable temp dir so stateful handlers (like teams) can persist data

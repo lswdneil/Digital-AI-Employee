@@ -386,7 +386,11 @@ export async function startEmployee1Server(
     try {
       const filePath = path.join(getDataPath(), PROVIDERS_FILE);
       if (fs.existsSync(filePath)) {
-        const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+        const raw = fs.readFileSync(filePath, 'utf-8');
+        // Strip a UTF-8 BOM if present (JSON.parse rejects it; see
+        // ProviderPool.loadFromStorage for the same guard).
+        const cleaned = raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw;
+        const data = JSON.parse(cleaned);
         for (const p of data) {
           // Ensure models is always an array — renderer expects string[] not undefined
           if (!Array.isArray(p.models)) p.models = [];

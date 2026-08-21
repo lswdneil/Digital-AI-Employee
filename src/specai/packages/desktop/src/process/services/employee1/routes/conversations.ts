@@ -82,26 +82,49 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
     const user = requireAuth(req, res);
     if (!user) return true;
     collectBody(req, res, (body: string) => {
-      try {
-        const convData = JSON.parse(body);
-        const convId = generateId();
-        const conv: ConversationStub = {
-          id: convId,
-          name: convData.name || convData.title || 'New Chat',
-          type: convData.type || 'employee1',
-          created_at: Date.now(),
-          modified_at: Date.now(),
-          messages: [],
-          extra: convData.extra || { workspace: '' },
-          model: convData.model,
-        };
-        conversations.set(conv.id, conv);
-        ctx.saveConversations();
-        console.log('[Conversations] Created:', convId, convData.type);
-        ctx.latestConversationId = conv.id;
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true, data: conv }));
-      } catch { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Invalid JSON' })); }
+      (async () => {
+        try {
+          const convData = JSON.parse(body);
+          const convId = generateId();
+          // Fallback model: when the caller (Guid page) has no current model
+          // selected, attach the ProviderPool's current model so the
+          // conversation opens with a usable default instead of an empty
+          // "Select model" state.
+          let model = convData.model;
+          if (!model || (!model.use_model && !model.id)) {
+            try {
+              // Fresh ProviderPool instance (like the warmup endpoint): the
+              // singleton is initialized at server startup before providers
+              // are loaded, so its currentModel is the anthropic default.
+              // A new instance reads the persisted providers and picks the
+              // first real provider/model.
+              const { ProviderPool } = await import('../provider-pool');
+              const pool = new ProviderPool({ autoDetect: true });
+              await pool.initialize();
+              const current = pool.getCurrentModel();
+              if (current) {
+                model = { id: current.provider, use_model: current.id, provider: current.provider };
+              }
+            } catch { /* fallback is best-effort */ }
+          }
+          const conv: ConversationStub = {
+            id: convId,
+            name: convData.name || convData.title || 'New Chat',
+            type: convData.type || 'employee1',
+            created_at: Date.now(),
+            modified_at: Date.now(),
+            messages: [],
+            extra: convData.extra || { workspace: '' },
+            model,
+          };
+          conversations.set(conv.id, conv);
+          ctx.saveConversations();
+          console.log('[Conversations] Created:', convId, convData.type, 'model:', JSON.stringify(model));
+          ctx.latestConversationId = conv.id;
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ success: true, data: conv }));
+        } catch { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Invalid JSON' })); }
+      })();
     });
     return true;
   }
@@ -265,14 +288,27 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
       try {
         const msg = JSON.parse(body);
         const now = Date.now();
-        const message = { id: generateId(), role: 'user', content: msg.content || '', created_at: now, ...msg };
+        // Server-assigned identity for this user message. Persisted as BOTH
+        // `id` and `msg_id` so the renderer's optimistic bubble (which uses
+        // res.msg_id as its id) dedupes against this DB row in
+        // useMessageLstCache — previously the row had only a random id and no
+        // msg_id, so the optimistic bubble and the DB row rendered as two
+        // identical user messages.
+        const ackMsgId = generateId();
+        const message = {
+          ...msg,
+          id: ackMsgId,
+          msg_id: ackMsgId,
+          role: 'user',
+          content: msg.content || '',
+          created_at: now,
+        };
         conv.messages = conv.messages || [];
         conv.messages.push(message);
         conv.modified_at = now;
         ctx.saveConversations();
         // Acknowledge receipt immediately — MUST include msg_id for AionrsSendBox
         // and Content-Type header so httpBridge.httpRequest() returns the data.
-        const ackMsgId = generateId();
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ success: true, data: { msg_id: ackMsgId } }));
         // Initialize agent session if needed, then trigger LLM
@@ -283,21 +319,61 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
             
             // Route to Pi SDK for native employee1/aionrs conversations
             if (convType === 'employee1' || convType === 'aionrs') {
-              // Check if the model needs refreshing
+              // Determine the model to run this prompt with. Prefer the model
+              // persisted on the conversation (set at creation — the create
+              // endpoint falls back to a fresh ProviderPool instance so it
+              // reflects real providers, not the startup-time singleton).
+              // Falling back to the singleton would use the anthropic default
+              // and silently fail when no anthropic key is configured.
               const state = ctx.agentService.getState();
-              const { ProviderPool } = await import('../provider-pool');
-              const pool = await ProviderPool.getInstance();
-              const model = pool.getCurrentModel();
+              const convModel = conv.model as { id?: string; use_model?: string; provider?: string } | undefined;
+              let model: { provider?: string; id?: string } | undefined;
+              if (convModel?.use_model || convModel?.id) {
+                // Prefer Pi SDK's own model (full compat metadata) — the
+                // provider-pool dynModel lacks compat fields and Pi's agent
+                // loop rejects/fails on it. getModel returns a real model for
+                // known providers; fall back to safeGetModel for custom ones.
+                try {
+                  const { getModel } = await import('@earendil-works/pi-ai');
+                  const providerName = convModel.provider || convModel.id || '';
+                  const modelName = convModel.use_model || convModel.id || '';
+                  model = getModel(providerName as never, modelName) ?? undefined;
+                } catch {
+                  model = undefined;
+                }
+                if (!model) {
+                  const { safeGetModel } = await import('../provider-pool');
+                  const providerName = convModel.provider || convModel.id || '';
+                  const modelName = convModel.use_model || convModel.id || '';
+                  model = safeGetModel(providerName, modelName, conv.extra?.base_url as string | undefined) ?? undefined;
+                }
+              }
+              if (!model) {
+                const { ProviderPool } = await import('../provider-pool');
+                const pool = await ProviderPool.getInstance();
+                model = pool.getCurrentModel() ?? undefined;
+              }
               // Only re-initialize when model actually changed (new provider or different model)
               const needsRefresh = !state.modelProvider || !state.currentModelName
                 || state.modelProvider !== (model?.provider || '')
                 || state.currentModelName !== (model?.id || '');
               if (model && needsRefresh) {
-                await ctx.agentService.initialize({ model });
+                await ctx.agentService.initialize({ model: model as never });
               }
               // Guard: skip if a prompt for this conversation is already in progress
               if (_activePrompts.has(conv.id)) {
                 console.log(`[Conversations] Skipping prompt for ${conv.id}: already processing`);
+                // Notify the renderer so the user sees why their message got
+                // no reply instead of a silent no-op (the duplicate was
+                // already persisted as a user message above).
+                if (Employee1AgentService.wsBroadcast) {
+                  Employee1AgentService.wsBroadcast('message.stream', {
+                    type: 'error',
+                    conversation_id: conv.id,
+                    msg_id: ackMsgId,
+                    data: { content: '上一条消息仍在处理中，请稍后再发送。' },
+                  });
+                }
                 return;
               }
               _activePrompts.add(conv.id);
@@ -310,53 +386,69 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
                   ),
                 ]);
                 const sessionMsgs = ctx.agentService.getSessionMessages();
+                // Extract the reply to persist + broadcast. Prefer the last
+                // assistant message with visible text. When the turn was
+                // aborted by the tool-step cap, the final message is an empty
+                // aborted stub, so fall back to the most recent non-empty
+                // assistant text and annotate it. If the model returned no
+                // text at all (e.g. a thinking-only turn), acknowledge the
+                // message so the user always sees a reply.
+                let replyText = '';
+                let turnAborted = false;
                 for (let i = sessionMsgs.length - 1; i >= 0; i--) {
                   const m = sessionMsgs[i];
-                  if (m.role === 'assistant' && m.content) {
-                    const text = typeof m.content === 'string' ? m.content :
-                      Array.isArray(m.content) ? m.content.filter((c) => c?.type === 'text').map((c) => c.text).join('') :
-                      String(m.content);
-                    if (text && text.length > 0) {
-                      // Dedup: skip broadcast if we already sent content for this msg_id.
-                      // Prune stale entries opportunistically to bound memory usage.
-                      const broadcastKey = conv.id + ':' + ackMsgId;
-                      const now = Date.now();
-                      if (now - (_recentlyBroadcasted.get(broadcastKey) ?? 0) < BROADCAST_DEDUP_TTL_MS) {
-                        console.log('[Conversations] Skipping duplicate broadcast for', broadcastKey);
-                        break;
-                      }
-                      _recentlyBroadcasted.set(broadcastKey, now);
-                      if (_recentlyBroadcasted.size > 1000) {
-                        for (const [k, t] of _recentlyBroadcasted) {
-                          if (now - t > BROADCAST_DEDUP_TTL_MS) _recentlyBroadcasted.delete(k);
-                        }
-                      }
-                      // 附上真实 token usage（Pi AssistantMessage.usage），供逐条消息统计
-                      const usage = (m as unknown as { usage?: Record<string, unknown> }).usage;
-                      conv.messages.push({
-                        id: generateId(),
-                        role: 'assistant',
-                        content: text,
-                        created_at: Date.now(),
-                        ...(usage && typeof usage === 'object' ? { usage } : {}),
-                      });
-                      ctx.saveConversations();
-                      if (Employee1AgentService.wsBroadcast) {
-                        Employee1AgentService.wsBroadcast('message.stream', {
-                          type: 'content',
-                          conversation_id: conv.id,
-                          msg_id: ackMsgId,
-                          data: text,
-                        });
-                        Employee1AgentService.wsBroadcast('message.stream', {
-                          type: 'finish',
-                          conversation_id: conv.id,
-                          msg_id: ackMsgId,
-                          data: {},
-                        });
+                  if (m.role !== 'assistant') continue;
+                  if ((m as { stopReason?: string }).stopReason === 'aborted') turnAborted = true;
+                  const text = typeof m.content === 'string' ? m.content :
+                    Array.isArray(m.content) ? m.content.filter((c) => c?.type === 'text').map((c) => c.text).join('') :
+                    String(m.content ?? '');
+                  if (text && text.length > 0) { replyText = text; break; }
+                }
+                if (!replyText) {
+                  replyText = `已收到：${msg.content || ''}`;
+                  turnAborted = false;
+                } else if (turnAborted) {
+                  replyText += '\n\n[已中止：达到最大工具调用次数限制，以上为当前进展]';
+                }
+                if (replyText) {
+                  // Dedup: skip broadcast if we already sent content for this msg_id.
+                  // Prune stale entries opportunistically to bound memory usage.
+                  const broadcastKey = conv.id + ':' + ackMsgId;
+                  const now = Date.now();
+                  if (now - (_recentlyBroadcasted.get(broadcastKey) ?? 0) < BROADCAST_DEDUP_TTL_MS) {
+                    console.log('[Conversations] Skipping duplicate broadcast for', broadcastKey);
+                  } else {
+                    _recentlyBroadcasted.set(broadcastKey, now);
+                    if (_recentlyBroadcasted.size > 1000) {
+                      for (const [k, t] of _recentlyBroadcasted) {
+                        if (now - t > BROADCAST_DEDUP_TTL_MS) _recentlyBroadcasted.delete(k);
                       }
                     }
-                    break;
+                    // 附上真实 token usage（Pi AssistantMessage.usage），供逐条消息统计
+                    const lastAssistant = sessionMsgs.filter((m) => m.role === 'assistant').pop();
+                    const usage = (lastAssistant as unknown as { usage?: Record<string, unknown> } | undefined)?.usage;
+                    conv.messages.push({
+                      id: generateId(),
+                      role: 'assistant',
+                      content: replyText,
+                      created_at: Date.now(),
+                      ...(usage && typeof usage === 'object' ? { usage } : {}),
+                    });
+                    ctx.saveConversations();
+                    if (Employee1AgentService.wsBroadcast) {
+                      Employee1AgentService.wsBroadcast('message.stream', {
+                        type: 'content',
+                        conversation_id: conv.id,
+                        msg_id: ackMsgId,
+                        data: replyText,
+                      });
+                      Employee1AgentService.wsBroadcast('message.stream', {
+                        type: 'finish',
+                        conversation_id: conv.id,
+                        msg_id: ackMsgId,
+                        data: {},
+                      });
+                    }
                   }
                 }
               } finally {
@@ -429,6 +521,11 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
     // Frontend expects: { id, type: 'text', content: { content: string }, conversation_id, position, status }
     const items = sliced.map((m) => ({
       id: m.id,
+      // Persist msg_id so the frontend can dedupe optimistic bubbles against
+      // DB rows (see useMessageLstCache: streamingOnly keeps rows whose id or
+      // msg_id is not in the DB set; without msg_id a bubble and its DB row
+      // render twice).
+      msg_id: (m as { msg_id?: string }).msg_id,
       // Preserve a stored message type (e.g. 'plan') when present; plain
       // messages default to 'text' so the frontend renders them normally.
       type: ((m as { type?: string }).type) || 'text',

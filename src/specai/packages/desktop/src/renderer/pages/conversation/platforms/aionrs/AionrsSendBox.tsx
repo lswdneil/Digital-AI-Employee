@@ -286,10 +286,11 @@ const AionrsSendBox: React.FC<{
     onExecute: executeCommand,
   });
 
-  // Handle initial message from Guid page — send after a brief delay to allow
-  // WebSocket connection and conversation state to initialize. This prevents
-  // a race where the Pi SDK prompt is called before the backend ProviderPool
-  // has been picked up by the agent service.
+  // Handle initial message from Guid page — send after the agent has been
+  // warmed up (warmup initializes the backend ProviderPool + Pi SDK session),
+  // with a bounded timeout so a hung warmup cannot stall the first message
+  // forever. This prevents the race where a prompt fires before the backend
+  // model is picked up and then silently produces no reply.
   const initialSentRef = useRef(false);
   useEffect(() => {
     if (!conversation_id || initialSentRef.current) return;
@@ -307,8 +308,12 @@ const AionrsSendBox: React.FC<{
       initialSentRef.current = true;
 
       try {
-        // Small delay to let backend WS + provider pool settle
-        await new Promise(r => setTimeout(r, 300));
+        // Wait for warmup (max 10s) so the agent/model is ready before the
+        // first prompt; otherwise the backend may 120s-timeout silently.
+        const warmupStart = Date.now();
+        while (!agentWarmed && Date.now() - warmupStart < 10_000) {
+          await new Promise((r) => setTimeout(r, 200));
+        }
         const { input, files: initialFiles } = JSON.parse(storedMessage);
         await executeCommand({ input, files: initialFiles || [] });
       } catch (error) {
@@ -319,7 +324,7 @@ const AionrsSendBox: React.FC<{
     };
 
     void processInitialMessage();
-  }, [conversation_id, executeCommand]);
+  }, [conversation_id, executeCommand, agentWarmed]);
 
   const onSendHandler = async (message: string) => {
     if (isBusy) {

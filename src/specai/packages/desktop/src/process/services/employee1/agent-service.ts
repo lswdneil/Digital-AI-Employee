@@ -15,7 +15,7 @@
  */
 
 import type { AgentSessionEvent, CreateAgentSessionOptions, SessionInfo } from '@earendil-works/pi-coding-agent';
-import { createAgentSession, AgentSession, SessionManager } from '@earendil-works/pi-coding-agent';
+import { createAgentSession, AgentSession, SessionManager, AuthStorage, ModelRegistry } from '@earendil-works/pi-coding-agent';
 import type { ImageContent } from '@earendil-works/pi-ai';
 import { getModel } from '@earendil-works/pi-ai';
 import { bridge } from '@office-ai/platform';
@@ -116,6 +116,16 @@ export class Employee1AgentService {
   private _lastCompactTime: number | null = null;
   private static readonly MIN_COMPACT_INTERVAL_MS = 60_000;
 
+  /**
+   * Max tool executions per prompt. Above this the agent loop is aborted so a
+   * runaway tool loop (e.g. the model investigating a trivial chat message)
+   * cannot spin until the route's 120s timeout and leave the user without a
+   * reply. The route persists the partial assistant text accumulated so far.
+   */
+  private static readonly MAX_TOOL_STEPS_PER_PROMPT = 12;
+  /** Tool executions counted in the current prompt (reset on each prompt()). */
+  private _toolStepCount = 0;
+
   // -----------------------------------------------------------------------
   // Lifecycle
   // -----------------------------------------------------------------------
@@ -163,12 +173,20 @@ export class Employee1AgentService {
 
     let result: Awaited<ReturnType<typeof createAgentSession>>;
     try {
+      // AuthStorage + ModelRegistry are required: without them Pi's agent
+      // loop cannot resolve the API key and fails with
+      // "Cannot continue from message role: assistant" (verified via SDK
+      // repro — same session+pipeline resolves cleanly once provided).
+      const authStorage = AuthStorage.create();
+      const modelRegistry = ModelRegistry.create(authStorage);
       result = await createAgentSession({
         model: model ?? getModel('anthropic', 'claude-sonnet-4-20250514'),
         tools: options.tools ?? ['read', 'bash', 'edit', 'write'],
         customTools: allCustomTools as NonNullable<Parameters<typeof createAgentSession>[0]>['customTools'],
         cwd: options.cwd ?? process.cwd(),
         sessionManager,
+        authStorage,
+        modelRegistry,
       });
     } catch (err) {
       // Session creation failed after the previous session was disposed above.
@@ -266,6 +284,8 @@ export class Employee1AgentService {
     }
 
     const t0 = performance.now();
+    this._toolStepCount = 0;
+    console.log(`[Employee1AgentService] prompt() start: "${message.substring(0, 40)}" conv=${this._currentConversationId ?? 'n/a'} session=${!!this.session} model=${this.session?.model?.provider ?? '?'}/${this.session?.model?.id ?? '?'}`);
 
     try {
       // Pre-prompt: inject handoff targets if available (Agent-as-Tool)
@@ -275,6 +295,7 @@ export class Employee1AgentService {
         : message
 
       await this.session.prompt(fullMessage, { images });
+      console.log(`[Employee1AgentService] prompt() resolved in ${(performance.now() - t0).toFixed(0)}ms, session messages=${this.session?.messages?.length ?? '?'}`);
 
       // v3.0: Output guardrail check on the last assistant message
       if (this.session) {
@@ -294,6 +315,7 @@ export class Employee1AgentService {
     } catch (err) {
       this.errorCount++;
       this.lastError = String(err);
+      console.error(`[Employee1AgentService] prompt() FAILED after ${(performance.now() - t0).toFixed(0)}ms:`, err);
       this.tracer.endSpan(traceSpanId, {
         error: String(err),
         tokens: message.length * 2,
@@ -1187,6 +1209,19 @@ Complete this task and provide your result below.
 
         // Fold lifecycle events into runtime statistics (turns/steps/times/tokens).
         this.foldStatsEvent(evt);
+
+        // Runaway-loop guard: count tool executions per prompt and abort once
+        // the cap is exceeded. The abort kills the current bash process tree
+        // (bash tool listens on the signal) and the agent loop settles with a
+        // final aborted message, so prompt() resolves and the route persists
+        // whatever partial assistant text was produced.
+        if (evtType === 'tool_execution_start') {
+          this._toolStepCount++;
+          if (this._toolStepCount > Employee1AgentService.MAX_TOOL_STEPS_PER_PROMPT) {
+            console.warn(`[Employee1AgentService] Tool step cap reached (${this._toolStepCount} > ${Employee1AgentService.MAX_TOOL_STEPS_PER_PROMPT}) — aborting runaway loop`);
+            void this.session?.abort();
+          }
+        }
 
         let frontendType = evtType;
         let data: unknown = evt;

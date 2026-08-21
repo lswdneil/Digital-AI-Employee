@@ -150,6 +150,7 @@ export class ProviderPool {
     if (this.options.autoDetect) {
       await this.loadFromStorage();
     }
+    console.log(`[ProviderPool] initialize: loaded ${this._providers.length} provider(s):`, this._providers.map((p) => `${p.type}(${(p.models || []).length}m)`).join(', '));
 
     // Priority 1: Use the first available provider loaded from storage
     // (user-configured provider with API key etc.)
@@ -240,9 +241,12 @@ export class ProviderPool {
       const stored = await configAccess.get('providers');
       if (Array.isArray(stored) && stored.length > 0) {
         rawProviders = stored;
+        console.log(`[ProviderPool] loadFromStorage: got ${rawProviders.length} provider(s) from ProcessConfig`);
+      } else {
+        console.log(`[ProviderPool] loadFromStorage: ProcessConfig providers empty (${JSON.stringify(stored)?.slice(0, 80)})`);
       }
-    } catch {
-      // Fall through
+    } catch (err) {
+      console.error(`[ProviderPool] loadFromStorage: ProcessConfig read failed:`, err);
     }
 
     // Fallback: JSON file (same file as server.ts saveProviders).
@@ -253,9 +257,16 @@ export class ProviderPool {
         const { getDataPath } = await import('@process/utils/utils');
       const filePath = path.join(getDataPath(), 'employee1-providers.json');
       const content = await fs.readFile(filePath, 'utf-8');
-        const parsed = JSON.parse(content);
+        // Strip a UTF-8 BOM if present — PowerShell Set-Content -Encoding
+        // UTF8 (and some editors) write one, and JSON.parse rejects it,
+        // which silently emptied the provider list and made every prompt
+        // fall back to the anthropic default ("No API key found").
+        const cleaned = content.charCodeAt(0) === 0xfeff ? content.slice(1) : content;
+        const parsed = JSON.parse(cleaned);
         rawProviders = Array.isArray(parsed) ? parsed : (parsed as Record<string, unknown>).providers as unknown[];
-      } catch {
+        console.log(`[ProviderPool] loadFromStorage: read ${rawProviders.length} provider(s) from ${filePath}`);
+      } catch (err) {
+        console.error(`[ProviderPool] loadFromStorage: file read FAILED:`, err);
         rawProviders = [];
       }
     }
