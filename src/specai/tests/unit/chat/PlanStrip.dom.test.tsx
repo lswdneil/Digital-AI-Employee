@@ -15,30 +15,32 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-const mockFetch = vi.fn();
+// PlanStrip fetches through httpBridge.httpRequest (JWT-attached), not raw fetch.
+const mockHttpRequest = vi.fn();
+vi.mock('@/common/adapter/httpBridge', () => ({
+  httpRequest: (...args: unknown[]) => mockHttpRequest(...args),
+}));
 
 beforeEach(() => {
   vi.clearAllMocks();
   // Simulate the Electron renderer exposing the backend port.
   (window as unknown as { __backendPort?: number }).__backendPort = 7719;
-  vi.stubGlobal('fetch', mockFetch);
 });
 
 const planMessage = (entries: Array<{ content: string; status?: string }>) => ({
-  ok: true,
-  json: async () => ({ data: { items: [{ type: 'plan', content: { entries } }] } }),
+  items: [{ type: 'plan', content: { entries } }],
 });
 
 describe('PlanStrip', () => {
   it('renders nothing when the conversation has no plan messages', async () => {
-    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ data: { items: [{ type: 'text', content: 'hi' }] } }) });
+    mockHttpRequest.mockResolvedValueOnce({ items: [{ type: 'text', content: 'hi' }] });
     const { container } = render(<PlanStrip conversation_id='conv-1' />);
-    await waitFor(() => expect(mockFetch).toHaveBeenCalled());
+    await waitFor(() => expect(mockHttpRequest).toHaveBeenCalled());
     expect(container.querySelector('[data-plan-strip]')).toBeNull();
   });
 
   it('renders plan entries with status glyphs and count', async () => {
-    mockFetch.mockResolvedValueOnce(
+    mockHttpRequest.mockResolvedValueOnce(
       planMessage([
         { content: 'step one', status: 'completed' },
         { content: 'step two', status: 'in_progress' },
@@ -56,7 +58,7 @@ describe('PlanStrip', () => {
   });
 
   it('collapses and expands on header click', async () => {
-    mockFetch.mockResolvedValueOnce(
+    mockHttpRequest.mockResolvedValueOnce(
       planMessage([
         { content: 'only task', status: 'completed' },
       ])
@@ -74,18 +76,18 @@ describe('PlanStrip', () => {
   });
 
   it('renders nothing when fetch fails', async () => {
-    mockFetch.mockRejectedValueOnce(new Error('network'));
+    mockHttpRequest.mockRejectedValueOnce(new Error('network'));
     const { container } = render(<PlanStrip conversation_id='conv-1' />);
-    await waitFor(() => expect(mockFetch).toHaveBeenCalled());
+    await waitFor(() => expect(mockHttpRequest).toHaveBeenCalled());
     expect(container.querySelector('[data-plan-strip]')).toBeNull();
   });
 
   it('polls and reflects plan entries changes', async () => {
     // First poll: one pending entry. Second poll (after 3s): completed + new entry.
-    mockFetch.mockResolvedValueOnce(
+    mockHttpRequest.mockResolvedValueOnce(
       planMessage([{ content: 'step a', status: 'pending' }])
     );
-    mockFetch.mockResolvedValueOnce(
+    mockHttpRequest.mockResolvedValueOnce(
       planMessage([
         { content: 'step a', status: 'completed' },
         { content: 'step b', status: 'in_progress' },

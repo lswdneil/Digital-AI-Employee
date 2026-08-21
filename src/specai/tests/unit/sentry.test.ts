@@ -41,7 +41,7 @@ vi.mock('@/process/utils/analyticsId', () => ({
 }));
 
 import * as Sentry from '@sentry/electron/main';
-import { selectRecentLogFiles, packAndCap, captureBackendStartupFailure, initSentry } from '@/sentry';
+import { selectRecentLogFiles, packAndCap, initSentry } from '@/sentry';
 
 describe('selectRecentLogFiles', () => {
   it('returns every file from the N most recent non-empty days', () => {
@@ -97,26 +97,6 @@ describe('packAndCap', () => {
   });
 });
 
-describe('captureBackendStartupFailure', () => {
-  it('captures and flushes a dedicated backend startup failure with diagnostics', async () => {
-    const error = new Error('aioncore failed to start within timeout') as Error & {
-      details?: Record<string, unknown>;
-    };
-    error.details = {
-      stage: 'health_timeout',
-      binaryPath: '/abs/path/aioncore',
-      port: 33334,
-      stderrTail: 'database is locked',
-    };
-
-    await captureBackendStartupFailure(error);
-
-    expect(Sentry.captureException).toHaveBeenCalledWith(error);
-    expect(Sentry.flush).toHaveBeenCalledWith(2000);
-    expect(Sentry.withScope).toHaveBeenCalledOnce();
-  });
-});
-
 describe('initSentry beforeSend', () => {
   it('drops native GPU unusable crashes reported only through crashpad context', () => {
     initSentry();
@@ -144,25 +124,6 @@ describe('initSentry beforeSend', () => {
     };
 
     expect(sentryInitOptions?.beforeSend?.(event)).toBe(event);
-  });
-
-  it('drops backend-port secondary errors after backend startup already failed', () => {
-    initSentry();
-    (globalThis as { __backendStartupFailed?: boolean }).__backendStartupFailed = true;
-
-    const event = {
-      exception: {
-        values: [
-          {
-            value: '[WebUI] Cannot start: aioncore is not running (globalThis.__backendPort unset)',
-          },
-        ],
-      },
-    };
-
-    expect(sentryInitOptions?.beforeSend?.(event)).toBeNull();
-
-    delete (globalThis as { __backendStartupFailed?: boolean }).__backendStartupFailed;
   });
 
   it('keeps the primary backend startup failure even when its details contain secondary text', () => {

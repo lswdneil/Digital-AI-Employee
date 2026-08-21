@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
-import { AuthType } from '@office-ai/aioncli-core';
+import { AuthType } from '@/common/api/authType';
 import { getAuthTypeFromPlatform, getProviderAuthType } from '@/common/auth';
 
 vi.mock('@/common/utils/platformConstants', () => ({
