@@ -19,6 +19,15 @@ export interface ElectronBridgeAPI {
   collectFeedbackLogs?: () => Promise<{ filename: string; data: number[] } | null>;
   // Feedback screenshot capture / 反馈截图
   captureFeedbackScreenshot?: () => Promise<{ filename: string; data: number[] } | null>;
+  // Secure key-value storage (Electron safeStorage) / 安全键值存储
+  secureStorage?: {
+    getItem: (key: string) => Promise<string | null>;
+    setItem: (key: string, value: string) => Promise<boolean>;
+    removeItem: (key: string) => Promise<void>;
+    getItemSync: (key: string) => string | null;
+    setItemSync: (key: string, value: string) => boolean;
+    removeItemSync: (key: string) => void;
+  };
 }
 
 declare global {

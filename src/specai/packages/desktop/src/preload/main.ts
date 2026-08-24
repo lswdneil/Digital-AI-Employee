@@ -48,6 +48,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Notify the main process that auth succeeded (login/setup) so it can
   // (re)run backend migrations with a valid JWT.
   notifyAuthReady: () => ipcRenderer.send('app:auth-ready'),
+  // Secure key-value storage backed by Electron safeStorage (OS-level
+  // encryption) — used for JWT persistence instead of plaintext localStorage.
+  secureStorage: {
+    getItem: (key: string) => ipcRenderer.invoke('secure-storage:get', key) as Promise<string | null>,
+    setItem: (key: string, value: string) => ipcRenderer.invoke('secure-storage:set', key, value) as Promise<boolean>,
+    removeItem: (key: string) => ipcRenderer.invoke('secure-storage:remove', key) as Promise<void>,
+    getItemSync: (key: string) => ipcRenderer.sendSync('secure-storage:get-sync', key) as string | null,
+    setItemSync: (key: string, value: string) => ipcRenderer.sendSync('secure-storage:set-sync', key, value) as boolean,
+    removeItemSync: (key: string) => ipcRenderer.sendSync('secure-storage:remove-sync', key),
+  },
 });
 
 // Synchronously fetch the backend port (Employee #1) and expose it

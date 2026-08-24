@@ -25,6 +25,7 @@ import { installQuitCleanup } from './process/startup/quitCleanup';
 import { ProcessConfig } from './process/utils/initStorage';
 import { registerWindowMaximizeListeners } from '@process/bridge';
 import './process/bridge/feedbackBridge';
+import './process/services/secureStorageService';
 import { wasLaunchedAtLogin } from '@process/bridge/applicationBridge';
 import { Employee1AgentService } from './process/services/employee1/agent-service';
 import { startEmployee1Server } from './process/services/employee1/server';
