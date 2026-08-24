@@ -1,4 +1,4 @@
-import { ACCESS_TOKEN_KEY } from '@/common/auth/auth-constants';
+import { getStoredAccessToken } from '@/common/auth/auth-storage';
 import type { ConfigKey, ConfigKeyMap } from './configKeys';
 
 type Subscriber = (value: unknown) => void;
@@ -39,8 +39,7 @@ function getBaseUrl(): string {
  * and the backend 401 is handled by callers as "no persisted settings yet".
  */
 function getAuthHeaders(): Record<string, string> {
-  if (typeof localStorage === 'undefined') return {};
-  const token = localStorage.getItem(ACCESS_TOKEN_KEY);
+  const token = getStoredAccessToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 

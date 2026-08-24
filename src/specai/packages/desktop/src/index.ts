@@ -240,9 +240,10 @@ async function readRendererTokens(): Promise<{ access: string | null; refresh: s
     const raw = await mainWindow.webContents.executeJavaScript(
       `(() => {
         try {
+          const ss = window.electronAPI?.secureStorage;
           return JSON.stringify({
-            access: localStorage.getItem('specai_access_token'),
-            refresh: localStorage.getItem('specai_refresh_token'),
+            access: ss?.getItemSync('specai_access_token') ?? localStorage.getItem('specai_access_token'),
+            refresh: ss?.getItemSync('specai_refresh_token') ?? localStorage.getItem('specai_refresh_token'),
           });
         } catch { return null; }
       })()`,

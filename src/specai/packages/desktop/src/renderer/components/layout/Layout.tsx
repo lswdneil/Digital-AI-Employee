@@ -23,6 +23,8 @@ import { useDirectorySelection } from '@renderer/hooks/file/useDirectorySelectio
 import { processCustomCss } from '@renderer/utils/theme/customCssProcessor';
 import { cleanupSiderTooltips } from '@renderer/utils/ui/siderTooltip';
 import { useConversationShortcuts } from '@renderer/hooks/ui/useConversationShortcuts';
+import { useOnlineAuth } from '@renderer/hooks/context/OnlineAuthContext';
+import { useOnlineLicense } from '@renderer/hooks/useOnlineLicense';
 import { isElectronDesktop } from '@renderer/utils/platform';
 import { computeCssSyncDecision, resolveCssByActiveTheme } from '@renderer/utils/theme/themeCssSync';
 import '@renderer/styles/layout.css';
@@ -127,6 +129,9 @@ const Layout: React.FC<{
   const navigate = useNavigate();
   useConversationShortcuts({ navigate });
   const location = useLocation();
+  // Sync the online (spec-ai.cn) license + device registration while the
+  // main UI is mounted (startup entitlement check; cached for offline use).
+  useOnlineLicense(useOnlineAuth().token);
   const workspaceAvailable =
     location.pathname.startsWith('/conversation/') || (TEAM_MODE_ENABLED && location.pathname.startsWith('/team/'));
   const collapsedRef = useRef(collapsed);

@@ -738,6 +738,7 @@ export type I18nKey =
   | 'login.online.codePlaceholder'
   | 'login.online.devBack'
   | 'login.online.devEntry'
+  | 'login.online.deviceLimitReached'
   | 'login.online.emailPlaceholder'
   | 'login.online.errors.accountDisabled'
   | 'login.online.errors.accountNotRegistered'

@@ -32,6 +32,8 @@ export type ConfigKeyMap = {
   colorScheme: string;
   /** Hashed device ID (tied to the online physical NIC MAC) for cloud device statistics. */
   deviceId: string | undefined;
+  /** Cached spec-ai.cn license check (JSON string) for offline startup. */
+  'online.licenseCache': string | undefined;
   'ui.zoomFactor': number | undefined;
   'window.bounds': { x?: number; y?: number; width: number; height: number } | undefined;
   'webui.desktop.enabled': boolean | undefined;

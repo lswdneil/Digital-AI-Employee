@@ -64,6 +64,7 @@
     "success": "Welcome! Redirecting...",
     "devEntry": "Developer sign-in",
     "devBack": "Back to account sign-in",
+    "deviceLimitReached": "Device limit reached ({max}). Please remove an old device from your account.",
     "errors": {
       "targetRequired": "Please enter email or phone number",
       "invalidTarget": "Invalid email or phone number",

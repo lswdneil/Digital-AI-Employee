@@ -64,6 +64,7 @@
     "success": "欢迎回来！正在跳转...",
     "devEntry": "开发者登录",
     "devBack": "返回账号登录",
+    "deviceLimitReached": "设备数量已达上限（{max}）。请先在账户中移除旧设备。",
     "errors": {
       "targetRequired": "请输入邮箱或手机号",
       "invalidTarget": "邮箱或手机号格式不正确",

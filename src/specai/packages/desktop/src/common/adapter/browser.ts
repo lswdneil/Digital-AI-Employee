@@ -6,7 +6,7 @@
 
 import { bridge, logger } from '@office-ai/platform';
 import { WEBUI_DEFAULT_PORT } from '@/common/config/constants';
-import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY } from '@/common/auth/auth-constants';
+import { getStoredAccessToken, getStoredRefreshToken, storeTokens, clearStoredTokens } from '@/common/auth/auth-storage';
 import type { ElectronBridgeAPI } from '@/common/types/platform/electron';
 
 interface CustomWindow extends Window {
@@ -52,7 +52,7 @@ if (win.electronAPI) {
    * every connect so a post-login reconnect picks up the new JWT).
    */
   const buildSocketUrl = (): string => {
-    const accessToken = localStorage.getItem(ACCESS_TOKEN_KEY);
+    const accessToken = getStoredAccessToken();
     const wsTokenParam = accessToken ? `?token=${encodeURIComponent(accessToken)}` : '';
     return `${protocol}//${window.location.host || defaultHost}/ws${wsTokenParam}`;
   };
@@ -116,12 +116,12 @@ if (win.electronAPI) {
     // tokens / redirect when the CURRENT stored token still matches — a
     // late rejection from a pre-login socket must not wipe a token that
     // was stored afterwards (login race).
-    const tokenAtConnect = localStorage.getItem(ACCESS_TOKEN_KEY);
+    const tokenAtConnect = getStoredAccessToken();
 
     // True when the stored token has changed since this socket connected
     // (e.g. the user logged in after this tokenless socket was rejected).
     const tokenChangedSinceConnect = (): boolean => {
-      return localStorage.getItem(ACCESS_TOKEN_KEY) !== tokenAtConnect;
+      return getStoredAccessToken() !== tokenAtConnect;
     };
 
     currentSocket.addEventListener('open', () => {
@@ -163,7 +163,7 @@ if (win.electronAPI) {
         console.warn('[WebSocket] Authentication expired, attempting token refresh');
         
         // Try refreshing the access token using the stored refresh token
-        const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
+        const refreshToken = getStoredRefreshToken();
         if (refreshToken) {
         fetch('/api/auth/refresh', {
         method: 'POST',
@@ -171,18 +171,19 @@ if (win.electronAPI) {
         body: JSON.stringify({ refreshToken }),
         }).then(res => res.json()).then(data => {
         if (data.success && data.data?.accessToken) {
-        localStorage.setItem(ACCESS_TOKEN_KEY, data.data.accessToken);
-        if (data.data.refreshToken) {
-        localStorage.setItem(REFRESH_TOKEN_KEY, data.data.refreshToken);
-        }
+        storeTokens({
+          accessToken: data.data.accessToken,
+          refreshToken: data.data.refreshToken,
+          tokenType: data.data.tokenType ?? 'Bearer',
+          expiresIn: data.data.expiresIn ?? 0,
+        });
         shouldReconnect = true;
         reconnectDelay = 500;
         connect();
         } else {
         console.warn('[WebSocket] Token refresh failed, redirecting to login');
         shouldReconnect = false;
-        localStorage.removeItem(ACCESS_TOKEN_KEY);
-        localStorage.removeItem(REFRESH_TOKEN_KEY);
+        clearStoredTokens();
         if (reconnectTimer !== null) {
         window.clearTimeout(reconnectTimer);
         reconnectTimer = null;
@@ -195,8 +196,7 @@ if (win.electronAPI) {
         }).catch(() => {
         console.warn('[WebSocket] Token refresh network error, redirecting to login');
         shouldReconnect = false;
-        localStorage.removeItem(ACCESS_TOKEN_KEY);
-        localStorage.removeItem(REFRESH_TOKEN_KEY);
+        clearStoredTokens();
         if (reconnectTimer !== null) {
         window.clearTimeout(reconnectTimer);
         reconnectTimer = null;
@@ -209,7 +209,7 @@ if (win.electronAPI) {
         } else {
         console.warn('[WebSocket] No refresh token available, redirecting to login');
         shouldReconnect = false;
-        localStorage.removeItem(ACCESS_TOKEN_KEY);
+        clearStoredTokens();
         if (reconnectTimer !== null) {
         window.clearTimeout(reconnectTimer);
         reconnectTimer = null;
