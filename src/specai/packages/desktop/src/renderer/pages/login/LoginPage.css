@@ -416,3 +416,117 @@ body.login-page-active {
     display: none;
   }
 }
+
+/* Online account sign-in (spec-ai.cn) */
+.login-page__online-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.login-page__method-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.login-page__method-tab {
+  flex: 1;
+  padding: 8px 0;
+  border: 1px solid var(--border-base, rgba(128, 128, 128, 0.25));
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2, #a6acb6);
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+.login-page__method-tab:hover {
+  border-color: var(--primary, #c25b43);
+  color: var(--text-1, #e8eaee);
+}
+
+.login-page__method-tab--active {
+  border-color: var(--primary, #c25b43);
+  color: var(--primary, #c25b43);
+  background: rgba(194, 91, 67, 0.08);
+}
+
+.login-page__input-wrapper--code {
+  display: flex;
+  gap: 8px;
+}
+
+.login-page__input-wrapper--code .login-page__input {
+  flex: 1;
+}
+
+.login-page__send-code {
+  flex-shrink: 0;
+  padding: 0 14px;
+  border: 1px solid var(--primary, #c25b43);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--primary, #c25b43);
+  cursor: pointer;
+  font-size: 13px;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.login-page__send-code:hover:not(:disabled) {
+  background: rgba(194, 91, 67, 0.1);
+}
+
+.login-page__send-code:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.login-page__mode-switch {
+  margin-top: 12px;
+  text-align: center;
+}
+
+.login-page__link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--text-2, #a6acb6);
+  cursor: pointer;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.login-page__link:hover {
+  color: var(--primary, #c25b43);
+}
+
+.login-page__dev-entry {
+  margin-top: 4px;
+  text-align: center;
+}
+
+.login-page__dev-entry .login-page__link {
+  color: rgba(128, 128, 128, 0.6);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.login-page__dev-entry .login-page__link:hover {
+  color: var(--text-2, #a6acb6);
+}
+
+.login-page__spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  margin-right: 8px;
+  vertical-align: middle;
+}

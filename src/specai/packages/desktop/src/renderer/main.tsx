@@ -42,6 +42,7 @@ import { createRoot } from 'react-dom/client';
 
 // Context providers
 import { AuthProvider } from './hooks/context/AuthContext';
+import { OnlineAuthProvider } from './hooks/context/OnlineAuthContext';
 import { FeedbackProvider } from './hooks/context/FeedbackContext';
 import { ThemeProvider } from './hooks/context/ThemeContext';
 import { PreviewProvider } from './pages/conversation/Preview/context/PreviewContext';
@@ -125,9 +126,13 @@ const AppProviders: React.FC<PropsWithChildren> = ({ children }) =>
     AuthProvider,
     null,
     React.createElement(
-      ThemeProvider,
+      OnlineAuthProvider,
       null,
-      React.createElement(PreviewProvider, null, React.createElement(FeedbackProvider, null, React.createElement(SetupDialogProvider, null, children)))
+      React.createElement(
+        ThemeProvider,
+        null,
+        React.createElement(PreviewProvider, null, React.createElement(FeedbackProvider, null, React.createElement(SetupDialogProvider, null, children)))
+      )
     )
   );
 

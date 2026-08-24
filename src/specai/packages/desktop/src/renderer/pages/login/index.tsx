@@ -5,6 +5,7 @@ import { changeLanguage } from '@/renderer/services/i18n';
 import { useNavigate } from 'react-router-dom';
 import AppLoader from '@renderer/components/layout/AppLoader';
 import { useAuth } from '../../hooks/context/AuthContext';
+import OnlineLoginForm from './OnlineLoginForm';
 import './LoginPage.css';
 
 type MessageState = {
@@ -36,6 +37,9 @@ const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const { status, login, needsSetup } = useAuth();
 
+  // Default view is the online (spec-ai.cn) account sign-in; the local
+  // developer login is a discreet footer entry (developers/admins only).
+  const [view, setView] = useState<'online' | 'developer'>('online');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
@@ -228,7 +232,9 @@ const LoginPage: React.FC = () => {
           <p className='login-page__subtitle'>{t('login.subtitle')}</p>
         </div>
 
-        <form className='login-page__form' onSubmit={handleSubmit}>
+        {view === 'developer' ? (
+          <>
+            <form className='login-page__form' onSubmit={handleSubmit}>
           <div className='login-page__form-item'>
             <label className='login-page__label' htmlFor='username'>
               {t('login.username')}
@@ -347,7 +353,29 @@ const LoginPage: React.FC = () => {
           >
             {message?.text}
           </div>
-        </form>
+          </form>
+            <div className='login-page__dev-entry'>
+              <button type='button' className='login-page__link' onClick={() => setView('online')}>
+                {t('login.online.devBack')}
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className='login-page__online-wrap'>
+            <OnlineLoginForm
+              onSuccess={() => {
+                window.setTimeout(() => {
+                  void navigate('/guid', { replace: true });
+                }, 500);
+              }}
+            />
+            <div className='login-page__dev-entry'>
+              <button type='button' className='login-page__link' onClick={() => setView('developer')}>
+                {t('login.online.devEntry')}
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className='login-page__footer'>
           <div className='login-page__footer-content'>
