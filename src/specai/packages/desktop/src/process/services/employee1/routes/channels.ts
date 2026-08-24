@@ -21,7 +21,7 @@ import { ChannelManager } from '../channels/channel-plugin';
 import { LarkChannel } from '../channels/lark';
 import { WeComChannel } from '../channels/wecom';
 import { getDataPath } from '@process/utils/utils';
-import { getMonitorStatus } from '../channels/weixin-bridge';
+import { getMonitorStatus, getBridgeToken, disconnectWeixinAccounts } from '../channels/weixin-bridge';
 import type {
   IChannelPluginStatus,
   IChannelPairingRequest,
@@ -290,7 +290,6 @@ async function httpPostJson(url: string, body: string, timeoutMs: number): Promi
     let bridgeTokenHeader: Record<string, string> = {};
     if (u.hostname === '127.0.0.1' || u.hostname === 'localhost') {
       try {
-        const { getBridgeToken } = require('../channels/weixin-bridge');
         const token = getBridgeToken();
         if (token) bridgeTokenHeader = { 'X-Bridge-Token': token };
       } catch { /* bridge module not loaded — leave header absent */ }
@@ -733,11 +732,15 @@ export async function handleChannelRoute(
       return true;
     }
 
-    // POST /api/channel/weixin/stop — Stop WeChat monitor
+    // POST /api/channel/weixin/stop — Disconnect WeChat entirely
+    // The frontend passes accountId='weixin', but real monitors register under
+    // their actual account id (e.g. 7bb29e06df5b-im-bot) after login — stop
+    // ALL weixin monitors AND delete the saved account credentials so the
+    // "断开连接" button truly disconnects (returns to the QR page). Chat
+    // history is kept (separate storage file) and restored on re-login.
     if (req.method === 'POST' && pathname === '/api/channel/weixin/stop') {
       try {
-        const { stopWeixinChannels } = require('../channels/weixin-bridge');
-        const stopped = stopWeixinChannels('weixin');
+        const stopped = disconnectWeixinAccounts();
         json(res, { stopped });
       } catch { json(res, { stopped: [] }); }
       return true;
@@ -764,7 +767,9 @@ export async function handleChannelRoute(
         let diag = null;
         try {
           diag = getMonitorStatus();
-        } catch { /* best-effort diagnostics */ }
+        } catch (e) {
+          console.error('[channels] getMonitorStatus failed:', e);
+        }
         json(res, { messages: allMsgs, diag });
       } else {
         json(res, allMsgs);

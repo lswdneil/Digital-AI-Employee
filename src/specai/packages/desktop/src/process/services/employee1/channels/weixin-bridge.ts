@@ -526,6 +526,27 @@ export function stopWeixinChannels(accountId?: string): string[] {
   return ids;
 }
 
+/**
+ * Disconnect WeChat entirely: stop every monitor AND delete the saved account
+ * credential files so the app returns to the logged-out state (QR page).
+ * Chat history is stored separately (employee1-channel-messages-weixin.json)
+ * and is intentionally NOT deleted — re-scanning with the same account
+ * restores the old conversation.
+ */
+export function disconnectWeixinAccounts(): string[] {
+  const stopped = stopWeixinChannels();
+  const removed: string[] = [];
+  for (const id of listAccountIds()) {
+    try {
+      fs.unlinkSync(accountPath(id));
+      try { fs.unlinkSync(syncBufPath(id)); } catch { /* ignore */ }
+      try { fs.unlinkSync(contextTokenPath(id)); } catch { /* ignore */ }
+      removed.push(id);
+    } catch { /* keep going */ }
+  }
+  return stopped;
+}
+
 // ── Monitor + account status diagnostics ────────────────────────────────
 export function getMonitorStatus(): { running: boolean; accountExists: boolean; savedAccounts: string[]; monitorCount: number; lastError: string | null } {
   const accounts = listAccountIds();

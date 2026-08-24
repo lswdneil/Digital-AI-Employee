@@ -108,14 +108,13 @@ const ChannelsPage: React.FC = () => {
         if (msgs) { const arr = Array.isArray(msgs) ? msgs : []; setMessages(arr); saveCache(arr); }
         if (diag && platform === 'weixin') {
           const mon = diag as { running: boolean; accountExists: boolean; savedAccounts: string[]; lastError: string | null };
-          // Auto-detect: if account file exists, show chat UI instead of QR code
-          if (mon.accountExists && !isConnected) setConnectedLocally(true);
-          setMonitorRunning(mon.running);
-          // If diag says not running but messages exist, the connection is alive
-          if (!mon.running && msgs && Array.isArray(msgs) && msgs.length > 0) {
-            setMonitorRunning(true);
-          }
-          setHasAccount(mon.accountExists);
+          // Connected ONLY when the monitor is actually running. accountExists
+          // alone is not enough — after "断开连接" the credential files are
+          // gone, but even if they lingered, a stopped monitor means the phone
+          // is NOT connected and the QR page must be shown.
+          setConnectedLocally(mon.running === true);
+          setMonitorRunning(mon.running === true);
+          setHasAccount(mon.accountExists === true);
           const parts: string[] = [];
           parts.push('消息数: ' + (Array.isArray(msgs) ? msgs.length : 0));
           parts.push('monitor: ' + (mon.running ? '✅' : '❌'));
@@ -124,24 +123,21 @@ const ChannelsPage: React.FC = () => {
           setDiagStatus(parts.join(' | '));
         } else {
           const count = Array.isArray(msgs) ? msgs.length : 0;
-          // No diag — try to recover connection from message existence
+          // No diag available (non-weixin or diag lost): for weixin, do NOT
+          // infer "connected" from old messages — history exists regardless of
+          // monitor state. Without a live diag we keep the current state.
           if (platform === 'weixin') {
-            // If we have messages, connection must be alive
-            if (count > 0 || hasAccount) {
-              setConnectedLocally(true);
-            }
-            if (count > 0 && !monitorRunning) setMonitorRunning(true);
+            setDiagStatus('消息数: ' + count + ' | 状态未知');
+          } else {
+            setDiagStatus('消息数: ' + count + ' | ' + new Date().toLocaleTimeString());
           }
-          setDiagStatus('消息数: ' + count + ' | ' + new Date().toLocaleTimeString());
         }
       }
-        // Mark initialization complete (for navigation-back reconnection)
-    if (!initializedRef.current) {
-      initializedRef.current = true;
-      // If account files exist but state transition didn't trigger, force it
-      if (hasAccount && !isConnected) setConnectedLocally(true);
-    }
-} catch (e: any) {
+      // Mark initialization complete (for navigation-back reconnection)
+      if (!initializedRef.current) {
+        initializedRef.current = true;
+      }
+    } catch (e: any) {
       setDiagStatus('⚠️ 请求失败: ' + (e.message || '未知错误'));
     }
   }, [platform]);
