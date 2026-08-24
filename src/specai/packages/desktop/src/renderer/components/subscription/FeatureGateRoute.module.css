@@ -23,8 +23,8 @@
   width: 56px;
   height: 56px;
   border-radius: 16px;
-  background: color-mix(in srgb, var(--warning-6) 12%, transparent);
-  color: var(--warning-6);
+  background: color-mix(in srgb, rgb(var(--warning-6)) 12%, transparent);
+  color: rgb(var(--warning-6));
 }
 
 .title {

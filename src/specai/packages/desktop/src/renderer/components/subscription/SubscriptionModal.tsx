@@ -84,7 +84,7 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ visible, onClose,
       Message.warning(t('login.online.title', { defaultValue: 'Please sign in first' }));
       return;
     }
-    if (plan.id === gate.plan) return;
+    if (plan.id.toLowerCase() === gate.plan?.toLowerCase()) return;
     setCreating(true);
     try {
       const result = await createOrder(plan.id, period, token);
@@ -106,7 +106,7 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ visible, onClose,
     }
   };
 
-  const currentPlanName = gate.plan ? plans?.find((p) => p.id === gate.plan) : null;
+  const currentPlanName = gate.plan ? plans?.find((p) => p.id.toLowerCase() === gate.plan?.toLowerCase()) : null;
   const currentPlanLabel = currentPlanName?.id ?? gate.plan ?? t('subscription.free');
 
   const featureIncluded = (feature: SpecAiGateFeature): boolean => {
@@ -122,7 +122,7 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ visible, onClose,
       visible={visible}
       onCancel={onClose}
       className='subscription-modal'
-      style={{ width: 680 }}
+      style={{ width: 960 }}
       wrapStyle={{ zIndex: 10000 }}
       maskStyle={{ zIndex: 9999 }}
       unmountOnExit={false}
@@ -204,13 +204,14 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ visible, onClose,
         {plans && plans.length > 0 && (
           <div className={styles.plansGrid}>
             {plans.map((plan) => {
-              const isCurrent = plan.id === gate.plan;
+              const planId = plan.id.toLowerCase();
+              const isCurrent = planId === gate.plan?.toLowerCase();
               const priceCents = period === 'monthly' ? plan.monthlyCents : plan.yearlyCents;
               return (
                 <div
                   key={plan.id}
                   className={`${styles.planCard} ${isCurrent ? styles.planCardCurrent : ''} ${
-                    plan.id === 'pro' || plan.id.toLowerCase().includes('max') ? styles.planCardFeatured : ''
+                    planId === 'pro' || planId.includes('max') ? styles.planCardFeatured : ''
                   }`}
                 >
                   <div className={styles.planName}>{plan.id}</div>
@@ -223,7 +224,7 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ visible, onClose,
                   <div className={styles.planFeaturesTitle}>{t('subscription.planFeatures')}</div>
                   <ul className={styles.planFeatures}>
                     {FEATURE_KEYS.map((f) => {
-                      const included = isCurrent ? featureIncluded(f) : plan.id !== 'free';
+                      const included = isCurrent ? featureIncluded(f) : planId !== 'free';
                       return (
                         <li key={f} className={included ? styles.featureIncluded : styles.featureMissing}>
                           <span className={styles.featureDot} />
