@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { channel } from '@/common/adapter/ipcBridge';
 import type { IChannelPluginStatus, ChannelChatMessage } from '@/common/types/channel/channel';
+import { isPluginChannelConnected, isWeixinConnected } from './channelConnection';
 import { QRCodeSVG } from 'qrcode.react';
 import ChannelLarkLogo from '@/renderer/assets/channel-logos/lark.svg';
 import ChannelWecomLogo from '@/renderer/assets/channel-logos/wecom.svg';
@@ -69,9 +70,12 @@ const ChannelsPage: React.FC = () => {
 
   const connectedPlugin = plugins.find((p) => p.type === platform || p.id === platform);
   // 微信没有独立的 ChannelPlugin，使用 local state 跟踪连接状态
+  // 其他平台：只有插件实际 running（connected）才算已连接。不能把
+  // `enabled` 当作已连接 —— 凭证无效/启动失败时插件 enabled 但未
+  // running，误判会让用户看到"已连接"界面（与微信假连接同类 bug）。
   const isConnected = platform === 'weixin'
-    ? connectedLocally
-    : Boolean(connectedPlugin?.connected || connectedPlugin?.enabled);
+    ? isWeixinConnected(connectedLocally)
+    : isPluginChannelConnected(connectedPlugin);
 
   // Auto-scroll: only follow when user is near the bottom (matches main conversation behavior)
   const [isNearBottom, setIsNearBottom] = useState(true);
