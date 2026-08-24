@@ -24,6 +24,7 @@ import tasks from './tasks.json';
 import details from './details.json';
 import hardware from './hardware.json';
 import handsFree from './handsFree.json';
+import subscription from './subscription.json';
 import multiAgent from './multiAgent.json';
 
 export default {
@@ -52,5 +53,7 @@ export default {
   details,
   hardware,
   handsFree,
+  subscription,
   multiAgent,
 };
+

@@ -1,4 +1,5 @@
 import classNames from 'classnames';
+import { Lock } from '@icon-park/react';
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Message } from '@arco-design/web-react';
@@ -7,6 +8,8 @@ import { usePreviewContext } from '@renderer/pages/conversation/Preview/context/
 import { cleanupSiderTooltips, getSiderTooltipProps } from '@renderer/utils/ui/siderTooltip';
 import { useAuth } from '@renderer/hooks/context/AuthContext';
 import { useLayoutContext } from '@renderer/hooks/context/LayoutContext';
+import { useSubscriptionModal } from '@renderer/hooks/context/SubscriptionModalContext';
+import { useFeatureGate } from '@renderer/hooks/useFeatureGate';
 import { blurActiveElement } from '@renderer/utils/ui/focus';
 import { useAllCronJobs } from '@renderer/pages/cron/useCronJobs';
 import { useTeamCreatedRedirect } from '@renderer/pages/team/hooks/useTeamCreatedRedirect';
@@ -38,6 +41,8 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
   const navigate = useNavigate();
   const { closePreview } = usePreviewContext();
   const { logout, status, user } = useAuth();
+  const gate = useFeatureGate();
+  const { openSubscription } = useSubscriptionModal();
   const [isBatchMode, setIsBatchMode] = useState(false);
   const { jobs: cronJobs } = useAllCronJobs();
   useTeamCreatedRedirect();
@@ -223,10 +228,15 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
               isActive={pathname === '/hardware'}
               collapsed={collapsed}
               siderTooltipProps={siderTooltipProps}
+              locked={!gate.isDeveloper && !gate.canUse('hardware')}
               onClick={() => {
                 cleanupSiderTooltips();
                 blurActiveElement();
                 closePreview();
+                if (!gate.isDeveloper && !gate.canUse('hardware')) {
+                  openSubscription('hardware');
+                  return;
+                }
                 Promise.resolve(navigate('/hardware')).catch(console.error);
                 if (onSessionClick) onSessionClick();
               }}
@@ -237,10 +247,15 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
               isActive={pathname === '/hands-free'}
               collapsed={collapsed}
               siderTooltipProps={siderTooltipProps}
+              locked={!gate.isDeveloper && !gate.canUse('handsFree')}
               onClick={() => {
                 cleanupSiderTooltips();
                 blurActiveElement();
                 closePreview();
+                if (!gate.isDeveloper && !gate.canUse('handsFree')) {
+                  openSubscription('handsFree');
+                  return;
+                }
                 Promise.resolve(navigate('/hands-free')).catch(console.error);
                 if (onSessionClick) onSessionClick();
               }}
@@ -259,18 +274,37 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
                   {...workspaceHistoryProps}
                   afterPinnedContent={
                     <>
-                      <TeamSiderSection
-                        collapsed={collapsed}
-                        pathname={pathname}
-                        siderTooltipProps={siderTooltipProps}
-                        onSessionClick={onSessionClick}
-                      />
-                      <ChannelSiderSection
-                        collapsed={collapsed}
-                        pathname={pathname}
-                        siderTooltipProps={siderTooltipProps}
-                        onSessionClick={onSessionClick}
-                      />
+                      {gate.isDeveloper || gate.canUse('teamChannels') ? (
+                        <>
+                          <TeamSiderSection
+                            collapsed={collapsed}
+                            pathname={pathname}
+                            siderTooltipProps={siderTooltipProps}
+                            onSessionClick={onSessionClick}
+                          />
+                          <ChannelSiderSection
+                            collapsed={collapsed}
+                            pathname={pathname}
+                            siderTooltipProps={siderTooltipProps}
+                            onSessionClick={onSessionClick}
+                          />
+                        </>
+                      ) : (
+                        <div
+                          className={classNames(
+                            'flex items-center gap-6px py-8px text-12px text-t-tertiary cursor-pointer select-none',
+                            collapsed && 'justify-center'
+                          )}
+                          onClick={() => openSubscription('teamChannels')}
+                          role='button'
+                          title={t('subscription.featureLockedDesc')}
+                        >
+                          <Lock />
+                          <span className='collapsed-hidden truncate'>
+                            {t('subscription.featureName.teamChannels')}
+                          </span>
+                        </div>
+                      )}
                       <EmailSiderSection
                         collapsed={collapsed}
                         pathname={pathname}

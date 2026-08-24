@@ -3,6 +3,7 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import AppLoader from '@renderer/components/layout/AppLoader';
 import { useAuth } from '@renderer/hooks/context/AuthContext';
+import FeatureGateRoute from '@renderer/components/subscription/FeatureGateRoute';
 import { TEAM_MODE_ENABLED } from '@/common/config/constants';
 const Conversation = React.lazy(() => import('@renderer/pages/conversation'));
 const Guid = React.lazy(() => import('@renderer/pages/guid'));
@@ -84,7 +85,13 @@ const PanelRoute: React.FC<{ layout: React.ReactElement }> = ({ layout }) => {
           <Route path='/conversation/:id' element={withRouteFallback(Conversation)} />
           <Route
             path='/team/:id'
-            element={TEAM_MODE_ENABLED ? withRouteFallback(TeamIndex) : <Navigate to='/guid' replace />}
+            element={
+              TEAM_MODE_ENABLED ? (
+                <FeatureGateRoute feature='teamChannels'>{withRouteFallback(TeamIndex)}</FeatureGateRoute>
+              ) : (
+                <Navigate to='/guid' replace />
+              )
+            }
           />
           <Route path='/settings/model' element={withRouteFallback(ModeSettings)} />
           <Route path='/settings/assistants' element={withRouteFallback(AssistantSettings)} />
@@ -105,10 +112,30 @@ const PanelRoute: React.FC<{ layout: React.ReactElement }> = ({ layout }) => {
           <Route path='/scheduled' element={withRouteFallback(ScheduledTasksPage)} />
           <Route path='/scheduled/:job_id' element={withRouteFallback(TaskDetailPage)} />
           <Route path='/tasks' element={withRouteFallback(TasksPage)} />
-          <Route path='/hardware' element={withRouteFallback(HardwarePage)} />
-          <Route path='/hands-free' element={withRouteFallback(HandsFreePage)} />
-          <Route path='/channels' element={withRouteFallback(ChannelsPage)} />
-          <Route path='/channels/:platformId' element={withRouteFallback(ChannelsPage)} />
+          <Route
+            path='/hardware'
+            element={
+              <FeatureGateRoute feature='hardware'>{withRouteFallback(HardwarePage)}</FeatureGateRoute>
+            }
+          />
+          <Route
+            path='/hands-free'
+            element={
+              <FeatureGateRoute feature='handsFree'>{withRouteFallback(HandsFreePage)}</FeatureGateRoute>
+            }
+          />
+          <Route
+            path='/channels'
+            element={
+              <FeatureGateRoute feature='teamChannels'>{withRouteFallback(ChannelsPage)}</FeatureGateRoute>
+            }
+          />
+          <Route
+            path='/channels/:platformId'
+            element={
+              <FeatureGateRoute feature='teamChannels'>{withRouteFallback(ChannelsPage)}</FeatureGateRoute>
+            }
+          />
           <Route path='/email/:tab' element={React.createElement(EmailPage)} />
           <Route path='/multi-agent/orchestrate' element={withRouteFallback(MultiAgentPage)} />
           <Route path='/multi-agent/agents' element={React.createElement(AgentManagePlaceholder)} />

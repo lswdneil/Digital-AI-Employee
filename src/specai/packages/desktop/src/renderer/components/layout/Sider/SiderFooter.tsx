@@ -8,9 +8,11 @@ import type { AuthUser } from '@/common/auth';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dropdown, Menu, Tooltip } from '@arco-design/web-react';
-import { ArrowCircleLeft, Logout, More, SettingTwo } from '@icon-park/react';
+import { ArrowCircleLeft, Crown, Logout, More, SettingTwo } from '@icon-park/react';
 import classNames from 'classnames';
 import type { SiderTooltipProps } from '@renderer/utils/ui/siderTooltip';
+import { useFeatureGate } from '@renderer/hooks/useFeatureGate';
+import { useSubscriptionModal } from '@renderer/hooks/context/SubscriptionModalContext';
 
 interface SiderFooterProps {
   isMobile: boolean;
@@ -43,6 +45,8 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
   user,
 }) => {
   const { t } = useTranslation();
+  const gate = useFeatureGate();
+  const { openSubscription } = useSubscriptionModal();
 
   const settingsIcon = isSettings ? (
     <ArrowCircleLeft
@@ -67,6 +71,9 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
   const renderAccountSeat = () => {
     if (!showLogout || !onLogoutClick) return null;
     const displayName = user?.username || t('settings.account', { defaultValue: 'Account' });
+    const planLabel = gate.isDeveloper
+      ? t('subscription.developerBadge', { defaultValue: 'Developer' })
+      : (gate.plan ?? t('subscription.free', { defaultValue: 'Free' }));
     return (
       <Dropdown
         position='tl'
@@ -78,6 +85,17 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
                 <span className='sider-account-menu__avatar'>{accountInitials(displayName)}</span>
                 <span className='min-w-0 truncate text-13px font-medium'>{displayName}</span>
               </div>
+            </Menu.Item>
+            <Menu.Item
+              key='subscription'
+              data-testid='sider-subscription-item'
+              className='sider-account-menu__subscription'
+              onClick={() => openSubscription()}
+            >
+              <span className='flex items-center gap-8px'>
+                <Crown theme='outline' size='14' fill='currentColor' className='shrink-0' />
+                {t('subscription.openSubscription')}
+              </span>
             </Menu.Item>
             <Menu.Item
               key='logout'
@@ -93,8 +111,6 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
           </Menu>
         }
       >
-        {/* openwork uses a real <button> trigger (keyboard-reachable); the
-            account seat doubles as the dropdown trigger. */}
         <button
           type='button'
           data-testid='sider-account-seat'
@@ -114,7 +130,7 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
           <span className='collapsed-hidden min-w-0 flex-1 flex flex-col'>
             <span className='truncate text-12px font-medium leading-16px text-t-primary'>{displayName}</span>
             <span className='truncate text-10px leading-14px text-t-tertiary'>
-              {t('settings.signedIn', { defaultValue: '已登录' })}
+              {t('settings.signedIn', { defaultValue: '已登录' })} · {planLabel}
             </span>
           </span>
           <span className='collapsed-hidden shrink-0 text-t-tertiary' style={{ lineHeight: 0 }}>

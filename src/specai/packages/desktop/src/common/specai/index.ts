@@ -9,6 +9,8 @@
 
 export { SPEC_AI_BASE_URL } from './constants';
 export { SpecAiError, specAiFetch, setSpecAiBaseUrl, getSpecAiBaseUrl } from './client';
+export { resolveEntitlements, canUseFeature, featureLimit } from './gates';
+export type { SpecAiGateFeature, Entitlements, ResolveEntitlementsInput } from './gates';
 export * from './auth';
 export * from './license';
 export * from './subscription';

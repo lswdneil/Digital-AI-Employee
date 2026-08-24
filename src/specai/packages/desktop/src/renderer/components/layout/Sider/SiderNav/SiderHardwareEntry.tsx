@@ -7,7 +7,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tooltip } from '@arco-design/web-react';
-import { Bluetooth } from '@icon-park/react';
+import { Bluetooth, Lock } from '@icon-park/react';
 import classNames from 'classnames';
 import type { SiderTooltipProps } from '@renderer/utils/ui/siderTooltip';
 
@@ -17,6 +17,8 @@ interface SiderHardwareEntryProps {
   collapsed: boolean;
   siderTooltipProps: SiderTooltipProps;
   onClick: () => void;
+  /** Feature locked for the current plan — shows a lock badge. */
+  locked?: boolean;
 }
 
 const SiderHardwareEntry: React.FC<SiderHardwareEntryProps> = ({
@@ -25,8 +27,15 @@ const SiderHardwareEntry: React.FC<SiderHardwareEntryProps> = ({
   collapsed,
   siderTooltipProps,
   onClick,
+  locked = false,
 }) => {
   const { t } = useTranslation();
+
+  const lockBadge = locked && (
+    <span className='collapsed-hidden ml-auto flex items-center text-t-tertiary' style={{ lineHeight: 0 }}>
+      <Lock theme='filled' size='12' fill='currentColor' />
+    </span>
+  );
 
   if (collapsed) {
     return (
@@ -38,13 +47,20 @@ const SiderHardwareEntry: React.FC<SiderHardwareEntryProps> = ({
           )}
           onClick={onClick}
         >
-          <Bluetooth
-            theme='outline'
-            size='20'
-            fill='currentColor'
-            className='block leading-none shrink-0'
-            style={{ lineHeight: 0 }}
-          />
+          <span className='relative'>
+            <Bluetooth
+              theme='outline'
+              size='20'
+              fill='currentColor'
+              className='block leading-none shrink-0'
+              style={{ lineHeight: 0 }}
+            />
+            {locked && (
+              <span className='absolute -top-4px -right-6px text-t-tertiary' style={{ lineHeight: 0 }}>
+                <Lock theme='filled' size='10' fill='currentColor' />
+              </span>
+            )}
+          </span>
         </div>
       </Tooltip>
     );
@@ -72,6 +88,7 @@ const SiderHardwareEntry: React.FC<SiderHardwareEntryProps> = ({
         <span className='collapsed-hidden text-t-primary text-14px font-[500] leading-24px'>
           {t('hardware.title')}
         </span>
+        {lockBadge}
       </div>
     </Tooltip>
   );

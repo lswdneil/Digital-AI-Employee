@@ -17,7 +17,8 @@ export interface SpecAiUser {
   id: number;
   email: string | null;
   phone: string | null;
-  plan: 'free' | 'pro';
+  /** Plan id — dynamic ('free' | 'pro' today; Lite/Pro/Max after REQ-001). */
+  plan: string;
   planExpiresAt: number | null;
   hasPassword: boolean;
   createdAt: number;
@@ -53,7 +54,8 @@ export interface SpecAiStats {
 // ── Plans & subscription ──────────────────────────────────────────────
 
 export interface SpecAiPlan {
-  id: 'free' | 'pro';
+  /** Plan id — dynamic ('free' | 'pro' today; Lite/Pro/Max after REQ-001). */
+  id: string;
   monthlyCents: number;
   yearlyCents: number;
 }
@@ -66,7 +68,7 @@ export interface SpecAiPlansResponse {
 export type SpecAiSubscriptionStatus = 'active' | 'expired' | 'none';
 
 export interface SpecAiSubscription {
-  plan: 'free' | 'pro';
+  plan: string;
   expiresAt: number | null;
   status: SpecAiSubscriptionStatus;
 }
@@ -113,7 +115,7 @@ export interface SpecAiDevice {
 
 export interface SpecAiLicenseCheckResult {
   license: {
-    plan: 'free' | 'pro';
+    plan: string;
     status: SpecAiLicenseStatus;
     expiresAt: number | null;
     features: SpecAiLicenseFeatures;

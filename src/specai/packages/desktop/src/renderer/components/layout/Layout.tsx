@@ -23,8 +23,8 @@ import { useDirectorySelection } from '@renderer/hooks/file/useDirectorySelectio
 import { processCustomCss } from '@renderer/utils/theme/customCssProcessor';
 import { cleanupSiderTooltips } from '@renderer/utils/ui/siderTooltip';
 import { useConversationShortcuts } from '@renderer/hooks/ui/useConversationShortcuts';
-import { useOnlineAuth } from '@renderer/hooks/context/OnlineAuthContext';
-import { useOnlineLicense } from '@renderer/hooks/useOnlineLicense';
+import { OnlineLicenseProvider } from '@renderer/hooks/context/OnlineLicenseContext';
+import { SubscriptionModalProvider } from '@renderer/hooks/context/SubscriptionModalContext';
 import { isElectronDesktop } from '@renderer/utils/platform';
 import { computeCssSyncDecision, resolveCssByActiveTheme } from '@renderer/utils/theme/themeCssSync';
 import '@renderer/styles/layout.css';
@@ -129,9 +129,6 @@ const Layout: React.FC<{
   const navigate = useNavigate();
   useConversationShortcuts({ navigate });
   const location = useLocation();
-  // Sync the online (spec-ai.cn) license + device registration while the
-  // main UI is mounted (startup entitlement check; cached for offline use).
-  useOnlineLicense(useOnlineAuth().token);
   const workspaceAvailable =
     location.pathname.startsWith('/conversation/') || (TEAM_MODE_ENABLED && location.pathname.startsWith('/team/'));
   const collapsedRef = useRef(collapsed);
@@ -486,9 +483,11 @@ const Layout: React.FC<{
       };
 
   return (
-    <LayoutContext.Provider value={{ isMobile, siderCollapsed: collapsed, setSiderCollapsed: setCollapsed }}>
-      <NavigationHistoryProvider>
-        <div className='app-shell flex flex-col size-full min-h-0'>
+    <OnlineLicenseProvider>
+      <SubscriptionModalProvider>
+        <LayoutContext.Provider value={{ isMobile, siderCollapsed: collapsed, setSiderCollapsed: setCollapsed }}>
+          <NavigationHistoryProvider>
+            <div className='app-shell flex flex-col size-full min-h-0'>
           <Titlebar workspaceAvailable={workspaceAvailable} />
           {/* 移动端左侧边栏蒙板 / Mobile left sider backdrop */}
           {isMobile && !collapsed && (
@@ -594,8 +593,10 @@ const Layout: React.FC<{
             </ArcoLayout.Content>
           </ArcoLayout>
         </div>
-      </NavigationHistoryProvider>
-    </LayoutContext.Provider>
+        </NavigationHistoryProvider>
+      </LayoutContext.Provider>
+      </SubscriptionModalProvider>
+      </OnlineLicenseProvider>
   );
 };
 
