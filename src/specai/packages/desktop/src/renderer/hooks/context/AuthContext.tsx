@@ -34,6 +34,7 @@ import {
   fetchCurrentUser,
   fetchAuthStatus,
   setupFirstUser,
+  createOnlineSession,
 } from '@/common/auth';
 
 interface AuthContextValue {
@@ -43,6 +44,8 @@ interface AuthContextValue {
   needsSetup: boolean;
   login: (params: LoginParams) => Promise<LoginResult>;
   setup: (username: string, password: string) => Promise<LoginResult>;
+  /** Bridge a spec-ai.cn online token into a local session and sign in. */
+  loginWithOnlineToken: (onlineToken: string) => Promise<LoginResult>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
   clearAuthCache: () => void;
@@ -174,6 +177,33 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
     }
   }, []);
 
+  const loginWithOnlineToken = useCallback(async (onlineToken: string): Promise<LoginResult> => {
+    try {
+      const { tokens, user } = await createOnlineSession(onlineToken);
+      accessTokenRef.current = tokens.accessToken;
+      setUser(user);
+      setStatus('authenticated');
+      setNeedsSetup(false);
+      setReady(true);
+
+      if (typeof window !== 'undefined' && (window as unknown as Record<string, unknown>).__websocketReconnect) {
+        ((window as unknown as Record<string, unknown>).__websocketReconnect as () => void)();
+      }
+      if (typeof window !== 'undefined') {
+        (window as unknown as { electronAPI?: { notifyAuthReady?: () => void } }).electronAPI?.notifyAuthReady?.();
+      }
+
+      return { success: true, tokens, user };
+    } catch (error) {
+      console.error('Online session bridging failed:', error);
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : 'Failed to bridge online session',
+        code: 'unknown',
+      };
+    }
+  }, []);
+
   const setup = useCallback(async (username: string, password: string): Promise<LoginResult> => {
     try {
       const { tokens, user } = await setupFirstUser(username, password);
@@ -261,12 +291,13 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
       needsSetup,
       login,
       setup,
+      loginWithOnlineToken,
       logout,
       refresh,
       clearAuthCache,
       getAccessToken,
     }),
-    [getAccessToken, login, logout, ready, refresh, setup, status, user, needsSetup]
+    [getAccessToken, login, loginWithOnlineToken, logout, ready, refresh, setup, status, user, needsSetup]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

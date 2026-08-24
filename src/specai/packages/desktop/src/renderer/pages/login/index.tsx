@@ -5,6 +5,7 @@ import { changeLanguage } from '@/renderer/services/i18n';
 import { useNavigate } from 'react-router-dom';
 import AppLoader from '@renderer/components/layout/AppLoader';
 import { useAuth } from '../../hooks/context/AuthContext';
+import { useOnlineAuth } from '../../hooks/context/OnlineAuthContext';
 import OnlineLoginForm from './OnlineLoginForm';
 import './LoginPage.css';
 
@@ -35,7 +36,8 @@ const deobfuscate = (text: string): string => {
 const LoginPage: React.FC = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const { status, login, needsSetup } = useAuth();
+  const { status, login, needsSetup, loginWithOnlineToken } = useAuth();
+  const { token: onlineToken } = useOnlineAuth();
 
   // Default view is the online (spec-ai.cn) account sign-in; the local
   // developer login is a discreet footer entry (developers/admins only).
@@ -364,9 +366,18 @@ const LoginPage: React.FC = () => {
           <div className='login-page__online-wrap'>
             <OnlineLoginForm
               onSuccess={() => {
-                window.setTimeout(() => {
-                  void navigate('/guid', { replace: true });
-                }, 500);
+                // Bridge the online (spec-ai.cn) token into a local session so
+                // the main UI and local backend accept the login, then enter.
+                if (!onlineToken) return;
+                void loginWithOnlineToken(onlineToken).then((result) => {
+                  if (result.success) {
+                    window.setTimeout(() => {
+                      void navigate('/guid', { replace: true });
+                    }, 300);
+                  } else {
+                    setMessage({ type: 'error', text: t('login.errors.unknown') });
+                  }
+                });
               }}
             />
             <div className='login-page__dev-entry'>

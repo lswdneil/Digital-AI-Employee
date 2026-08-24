@@ -19,7 +19,14 @@ export interface UserRow {
   last_login: number | null;
 }
 
-export type UserPublic = Pick<UserRow, 'id' | 'username'>;
+export type UserPublic = Pick<UserRow, 'id' | 'username'> & {
+  /** spec-ai.cn subscription plan when this is a bridged online session. */
+  plan?: string;
+  /** True when this user is a spec-ai.cn online session (not a local developer account). */
+  isOnline?: boolean;
+  /** spec-ai.cn account email for online sessions. */
+  email?: string;
+};
 
 export class UserRepository {
   constructor(private readonly db: ISqliteDriver) {}

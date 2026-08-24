@@ -5,6 +5,7 @@
 import type http from 'http';
 import type { Employee1AgentService } from '../agent-service';
 import type { UserStore } from '../auth/user-store';
+import type { UserPublic } from '../auth/user.repository';
 import type { Employee1ServerOptions, IProvider, IAssistant, ICustomAgent, IRemoteAgent, IMcpServer } from './types';
 
 export interface RouteCtx {
@@ -20,8 +21,8 @@ export interface RouteCtx {
   conversations: Map<string, ConversationStub>;
   latestConversationId: string | null;
   settingsStore: Record<string, unknown>;
-  requireAuth: (r: http.IncomingMessage, s: http.ServerResponse) => { id: string; username: string } | null;
-  getUserFromRequest: (r: http.IncomingMessage) => { id: string; username: string } | null;
+  requireAuth: (r: http.IncomingMessage, s: http.ServerResponse) => UserPublic | null;
+  getUserFromRequest: (r: http.IncomingMessage) => UserPublic | null;
   generateId: () => string;
   isPathSafe: (p: string) => boolean;
   getDataPath: () => string;

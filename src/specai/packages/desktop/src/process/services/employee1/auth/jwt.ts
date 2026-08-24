@@ -34,11 +34,17 @@ export interface JwtHeader {
 }
 
 export interface JwtAccessPayload {
-  sub: string;        // user ID
+  sub: string;        // user ID (for online sessions: `online:<email>`)
   username: string;
   type: 'access';
   iat: number;        // issued at (Unix seconds)
   exp: number;        // expires at (Unix seconds)
+  /** Present on online (spec-ai.cn) sessions bridged into the local backend. */
+  isOnline?: true;
+  /** spec-ai.cn subscription plan for online sessions. */
+  plan?: string;
+  /** spec-ai.cn account email. */
+  email?: string;
 }
 
 export interface JwtRefreshPayload {
@@ -47,6 +53,9 @@ export interface JwtRefreshPayload {
   type: 'refresh';
   iat: number;
   exp: number;
+  isOnline?: true;
+  plan?: string;
+  email?: string;
 }
 
 export type JwtPayload = JwtAccessPayload | JwtRefreshPayload;
@@ -110,6 +119,7 @@ export function signAccessToken(
   username: string,
   secret: string,
   ttlMs: number = ACCESS_TOKEN_TTL_MS,
+  extra?: Pick<JwtAccessPayload, 'isOnline' | 'plan' | 'email'>,
 ): string {
   const now = Math.floor(Date.now() / 1000);
   const payload: JwtAccessPayload = {
@@ -118,6 +128,7 @@ export function signAccessToken(
     type: 'access',
     iat: now,
     exp: now + Math.floor(ttlMs / 1000),
+    ...extra,
   };
   return encode(payload, secret);
 }
@@ -135,6 +146,7 @@ export function signRefreshToken(
   jti: string,
   secret: string,
   ttlMs: number = REFRESH_TOKEN_TTL_MS,
+  extra?: Pick<JwtRefreshPayload, 'isOnline' | 'plan' | 'email'>,
 ): string {
   const now = Math.floor(Date.now() / 1000);
   const payload: JwtRefreshPayload = {
@@ -143,6 +155,7 @@ export function signRefreshToken(
     type: 'refresh',
     iat: now,
     exp: now + Math.floor(ttlMs / 1000),
+    ...extra,
   };
   return encode(payload, secret);
 }

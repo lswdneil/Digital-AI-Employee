@@ -28,6 +28,44 @@ registerHandler((ctx: RouteCtx, req, res, pathname, url): boolean => {
         return true;
       }
 
+      // POST /api/auth/online-session - Bridge a spec-ai.cn online token into
+      // a local session (verified remotely against the cloud; no local user row).
+      if (req.method === 'POST' && pathname === '/api/auth/online-session') {
+        collectBody(req, res, (body) => {
+          (async () => {
+            try {
+              const { onlineToken } = JSON.parse(body);
+              if (!onlineToken || typeof onlineToken !== 'string') {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ success: false, error: 'onlineToken required' }));
+                return;
+              }
+              const result = await _userStore.createOnlineSession(onlineToken);
+              if (result.success) {
+                res.writeHead(200, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({
+                  success: true,
+                  data: {
+                    accessToken: result.tokens.accessToken,
+                    refreshToken: result.tokens.refreshToken,
+                    tokenType: result.tokens.tokenType,
+                    expiresIn: result.tokens.expiresIn,
+                    user: result.user,
+                  },
+                }));
+              } else {
+                res.writeHead(401, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ success: false, error: result.message || 'Online session invalid', code: result.code }));
+              }
+            } catch {
+              res.writeHead(400, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ success: false, error: 'Invalid request body' }));
+            }
+          })();
+        });
+        return true;
+      }
+
       // POST /api/auth/login - JWT Login
       if (req.method === 'POST' && pathname === '/api/auth/login') {
         collectBody(req, res, (body) => {

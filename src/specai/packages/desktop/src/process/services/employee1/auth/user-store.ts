@@ -85,6 +85,11 @@ export class UserStore {
     return this.authService.refreshTokens(refreshToken);
   }
 
+  /** Bridge a spec-ai.cn online token into a local session. */
+  createOnlineSession(onlineToken: string): Promise<LoginResult> {
+    return this.authService.createOnlineSession(onlineToken);
+  }
+
   /** @deprecated Use AuthService.logout() instead. */
   logout(userId: string): void {
     this.authService.logout(userId);

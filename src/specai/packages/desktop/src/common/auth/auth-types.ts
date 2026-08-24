@@ -13,6 +13,12 @@ export type AuthStatus = 'checking' | 'authenticated' | 'unauthenticated';
 export interface AuthUser {
   id: string;
   username: string;
+  /** spec-ai.cn subscription plan when this is a bridged online session. */
+  plan?: string;
+  /** True for bridged spec-ai.cn sessions (local developer accounts are false/undefined). */
+  isOnline?: boolean;
+  /** spec-ai.cn account email for online sessions. */
+  email?: string;
 }
 
 export interface LoginParams {

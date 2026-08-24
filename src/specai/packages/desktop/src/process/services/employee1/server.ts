@@ -13,6 +13,7 @@ import type { WebSocket } from 'ws';
 import { WebSocketServer } from 'ws';
 import type { Employee1AgentService } from './agent-service';
 import { UserStore } from './auth';
+import type { UserPublic } from './auth/user.repository';
 import type { AgentSessionEvent } from '@earendil-works/pi-coding-agent';
 import { getDataPath } from '@process/utils/utils';
 import { generateId, collectBody, MAX_BODY_SIZE } from './utils';
@@ -114,14 +115,14 @@ export async function startEmployee1Server(
   }
 
   /** Authenticate via Bearer token. */
-  function getUserFromRequest(req: http.IncomingMessage): { id: string; username: string } | null {
+  function getUserFromRequest(req: http.IncomingMessage): UserPublic | null {
     const token = extractBearerToken(req);
     if (!token) return null;
     try { return _userStore.authenticateAccessToken(token); }
     catch { return null; }
   }
 
-  function requireAuth(req: http.IncomingMessage, res: http.ServerResponse): { id: string; username: string } | null {
+  function requireAuth(req: http.IncomingMessage, res: http.ServerResponse): UserPublic | null {
     // JWT auth is mandatory in ALL modes (desktop + WebUI) — the desktop
     // renderer now performs a real login and attaches the access token.
     // No-token requests (except public /api/auth/* endpoints) get 401 and
@@ -579,6 +580,7 @@ export async function startEmployee1Server(
     '/api/auth/login',
     '/api/auth/refresh',
     '/api/auth/setup',
+    '/api/auth/online-session',
     '/api/auth/internal/users/system',
     '/api/health',
     '/api/status',

@@ -15,7 +15,13 @@
  */
 
 import type { AuthUser, JwtTokens } from './auth-types';
-import { AUTH_REFRESH_ENDPOINT, AUTH_USER_ENDPOINT, AUTH_SETUP_ENDPOINT, AUTH_STATUS_ENDPOINT } from './auth-constants';
+import {
+  AUTH_ONLINE_SESSION_ENDPOINT,
+  AUTH_REFRESH_ENDPOINT,
+  AUTH_USER_ENDPOINT,
+  AUTH_SETUP_ENDPOINT,
+  AUTH_STATUS_ENDPOINT,
+} from './auth-constants';
 import {
   storeTokens,
   clearStoredTokens,
@@ -213,6 +219,37 @@ export async function fetchCurrentUser(signal?: AbortSignal): Promise<AuthUser |
 
     return null;
   }
+}
+
+// ── Online (spec-ai.cn) session bridging ──────────────────────────────
+
+/**
+ * Bridge a spec-ai.cn online token into a local session.
+ * The local backend verifies the token remotely (cloud /api/me) and issues
+ * local JWT tokens whose user carries the cloud plan / online marker.
+ */
+export async function createOnlineSession(
+  onlineToken: string,
+): Promise<{ tokens: JwtTokens; user: AuthUser }> {
+  const data = await authFetch<{
+    accessToken: string;
+    refreshToken: string;
+    tokenType: string;
+    expiresIn: number;
+    user: AuthUser;
+  }>(AUTH_ONLINE_SESSION_ENDPOINT, {
+    method: 'POST',
+    body: JSON.stringify({ onlineToken }),
+  });
+
+  const tokens: JwtTokens = {
+    accessToken: data.accessToken,
+    refreshToken: data.refreshToken,
+    tokenType: data.tokenType,
+    expiresIn: data.expiresIn,
+  };
+  storeTokens(tokens);
+  return { tokens, user: data.user };
 }
 
 // ── First-run setup (create admin) ─────────────────────────────────────

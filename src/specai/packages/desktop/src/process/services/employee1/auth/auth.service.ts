@@ -16,6 +16,7 @@ import type { UserRepository } from './user.repository';
 import type { UserPublic } from './user.repository';
 import type { TokenRepository } from './token.repository';
 import { hashPassword, verifyPassword } from './password';
+import { SPEC_AI_BASE_URL } from '@/common/specai/constants';
 import {
   deriveUserSecret,
   signAccessToken,
@@ -173,20 +174,72 @@ export class AuthService {
     };
   }
 
+  // ── Online (spec-ai.cn) session bridging ──────────────────────────
+
+  /**
+   * Verify an online token against spec-ai.cn (`/api/me`) without sharing the
+   * cloud JWT secret, then issue a local JWT session carrying the cloud plan.
+   * The local session is stateless (no users/token rows) and identified by
+   * `sub = "online:<email>"`; the refresh token is verified by signature only.
+   */
+  async createOnlineSession(onlineToken: string): Promise<LoginResult> {
+    const verified = await this.verifyOnlineToken(onlineToken);
+    if (!verified) {
+      return { success: false, message: 'Invalid or expired online session', code: 'invalidCredentials' };
+    }
+    const sub = `online:${verified.email}`;
+    const secret = this.getUserSecret(sub);
+    const jti = crypto.randomUUID();
+    const extra = { isOnline: true as const, plan: verified.plan, email: verified.email };
+    return {
+      success: true,
+      tokens: {
+        accessToken: signAccessToken(sub, verified.email, secret, ACCESS_TOKEN_TTL_MS, extra),
+        refreshToken: signRefreshToken(sub, jti, secret, REFRESH_TOKEN_TTL_MS, extra),
+        tokenType: 'Bearer',
+        expiresIn: Math.floor(ACCESS_TOKEN_TTL_MS / 1000),
+      },
+      user: { id: sub, username: verified.email, plan: verified.plan, isOnline: true, email: verified.email },
+    };
+  }
+
+  private async verifyOnlineToken(onlineToken: string): Promise<{ email: string; plan: string } | null> {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      try {
+        const res = await fetch(`${SPEC_AI_BASE_URL}/api/me`, {
+          headers: { Authorization: `Bearer ${onlineToken}` },
+          signal: controller.signal,
+        });
+        if (!res.ok) return null;
+        const json = (await res.json()) as { ok: boolean; user?: { email?: string | null; plan?: string } };
+        if (!json.ok || !json.user?.email) return null;
+        return { email: json.user.email, plan: json.user.plan ?? 'free' };
+      } finally {
+        clearTimeout(timer);
+      }
+    } catch {
+      return null;
+    }
+  }
+
   // ── Token verification ────────────────────────────────────────────
 
   authenticateAccessToken(token: string): UserPublic | null {
     const unsafe = decodeUnsafe(token);
     if (!unsafe || unsafe.type !== 'access') return null;
 
-    const user = this.userRepo.findByIdPublic(unsafe.sub);
-    if (!user) return null;
-
-    const secret = this.getUserSecret(user.id);
+    const secret = this.getUserSecret(unsafe.sub);
     const payload = verifyToken(token, secret);
     if (!payload || payload.type !== 'access') return null;
 
-    return user;
+    // Bridged online session — no local user row; identity comes from the token.
+    if (unsafe.isOnline) {
+      return { id: payload.sub, username: payload.username, plan: payload.plan, isOnline: true, email: payload.email };
+    }
+
+    return this.userRepo.findByIdPublic(unsafe.sub);
   }
 
   // ── Token refresh ─────────────────────────────────────────────────
@@ -197,14 +250,29 @@ export class AuthService {
       return { success: false };
     }
 
-    const user = this.userRepo.findByIdPublic(unsafe.sub);
-    if (!user) return { success: false };
-
-    const secret = this.getUserSecret(user.id);
+    const secret = this.getUserSecret(unsafe.sub);
     const payload = verifyToken(refreshToken, secret);
     if (!payload || payload.type !== 'refresh') {
       return { success: false };
     }
+
+    // Bridged online session: stateless rotation (no local token rows).
+    if (unsafe.isOnline) {
+      const newJti = crypto.randomUUID();
+      const extra = { isOnline: true as const, plan: payload.plan, email: payload.email };
+      return {
+        success: true,
+        tokens: {
+          accessToken: signAccessToken(payload.sub, payload.email ?? payload.sub, secret, ACCESS_TOKEN_TTL_MS, extra),
+          refreshToken: signRefreshToken(payload.sub, newJti, secret, REFRESH_TOKEN_TTL_MS, extra),
+          tokenType: 'Bearer',
+          expiresIn: Math.floor(ACCESS_TOKEN_TTL_MS / 1000),
+        },
+      };
+    }
+
+    const user = this.userRepo.findByIdPublic(unsafe.sub);
+    if (!user) return { success: false };
 
     if (this.tokenRepo.isRevoked(payload.jti)) {
       return { success: false, message: 'Refresh token revoked' };
