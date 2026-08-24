@@ -154,28 +154,6 @@ export function handleFsEndpoint(req: http.IncomingMessage, res: http.ServerResp
     });
   }
 
-  if (pathname === '/api/fs/list' && req.method === 'POST') {
-    return bodyReader((raw) => {
-      try {
-        const { root } = JSON.parse(raw);
-        if (!root || !fs.existsSync(root)) return send([]);
-        if (!isSafeFsPath(root)) return sendErr(403, 'Forbidden: path outside allowed directories');
-        const walk = (dir: string): Array<{ name: string; fullPath: string; relativePath: string }> => {
-          const results: Array<{ name: string; fullPath: string; relativePath: string }> = [];
-          try {
-            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-              const full = path.join(dir, entry.name);
-              if (entry.isDirectory() && !entry.name.startsWith('.')) results.push(...walk(full));
-              else if (entry.isFile()) results.push({ name: entry.name, fullPath: full, relativePath: full });
-            }
-          } catch { /* skip unreadable */ }
-          return results;
-        };
-        send(walk(root));
-      } catch { sendErr(400, 'Invalid request'); }
-    });
-  }
-
   function safeReadFile(filePath: string): string | null {
     if (!filePath || !fs.existsSync(filePath)) return null;
     if (!isSafeFsPath(filePath)) return null;
@@ -414,11 +392,20 @@ export function execShellCmd(cmd: string): void {
 // CLI detection
 // ---------------------------------------------------------------------------
 
-export function probeCliOnPath(cmd: string): boolean {
+/**
+ * Probe whether a CLI is on PATH — async so a slow `where`/`which` cannot
+ * block the main-process event loop. Previously execSync ran synchronously
+ * per CLI; with several CLIs probed per request (and a 3s timeout each) the
+ * whole app could freeze for seconds on slow PATH entries (network drives).
+ */
+export async function probeCliOnPath(cmd: string): Promise<boolean> {
   try {
-    const { execSync } = require('child_process');
-    const probeCmd = process.platform === 'win32' ? `where ${cmd}` : `which ${cmd}`;
-    execSync(probeCmd, { stdio: 'ignore', timeout: 3000 });
-    return true;
+    const { execFile } = await import('child_process');
+    const probeCmd = process.platform === 'win32' ? 'where' : 'which';
+    return await new Promise<boolean>((resolve) => {
+      execFile(probeCmd, [cmd], { timeout: 3000 }, (error) => {
+        resolve(!error);
+      });
+    });
   } catch { return false; }
 }

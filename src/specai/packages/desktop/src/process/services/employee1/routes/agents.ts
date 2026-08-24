@@ -37,7 +37,10 @@ registerHandler((ctx: RouteCtx, req, res, pathname, url): boolean => {
             : '请先在 设置 → 模型 中配置 API Key',
           team_capable: true,
         }];
-        // Detect locally installed CLI agents by probing PATH
+        // Detect locally installed CLI agents by probing PATH (async + parallel
+        // so a slow `where`/`which` cannot block the main-process event loop —
+        // the old per-CLI execSync could freeze the app for seconds on slow
+        // PATH entries, same hang class as the secure-storage sendSync fix).
         const cliAgents = [
           { id: 'claude', name: 'Claude', backend: 'claude', agent_type: 'acp', cmd: 'claude', args: [] as string[], desc: 'Anthropic Claude Code CLI' },
           { id: 'codex', name: 'Codex CLI', backend: 'codex', agent_type: 'acp', cmd: 'codex', args: [] as string[], desc: 'OpenAI Codex CLI' },
@@ -49,26 +52,39 @@ registerHandler((ctx: RouteCtx, req, res, pathname, url): boolean => {
           { id: 'oh-my-pi', name: 'Oh My Pi', backend: 'oh-my-pi', agent_type: 'acp', cmd: 'omp', args: [] as string[], desc: 'Oh My Pi CLI' },
           { id: 'pi', name: 'Pi', backend: 'pi', agent_type: 'acp', cmd: 'pi', args: [], desc: 'Pi Coding Agent' },
         ];
-        for (const cli of cliAgents) {
-          const available = probeCliOnPath(cli.cmd);
-          agents.push({
-            id: cli.id,
-            name: cli.name,
-            backend: cli.backend,
-            agent_type: cli.agent_type,
-            agent_source: 'builtin',
-            enabled: true,
-            available,
-            description: cli.desc,
-            command: cli.cmd,
-            args: cli.args,
-            // Available CLI agents with MCP support can participate in teams
-            team_capable: available,
-          });
-        }
-        const customList = Array.from(customAgents.values());
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true, data: [...agents, ...customList] }));
+        void (async () => {
+          const availableMap = new Map<string, boolean>();
+          await Promise.all(cliAgents.map(async (cli) => {
+            const available = await probeCliOnPath(cli.cmd);
+            availableMap.set(cli.id, available);
+          }));
+          const customList = Array.from(customAgents.values());
+          const full = [
+            ...agents,
+            ...cliAgents.map((cli) => {
+              const available = availableMap.get(cli.id) ?? false;
+              return {
+                id: cli.id,
+                name: cli.name,
+                backend: cli.backend,
+                agent_type: cli.agent_type,
+                agent_source: 'builtin',
+                enabled: true,
+                available,
+                description: cli.desc,
+                command: cli.cmd,
+                args: cli.args,
+                // Available CLI agents with MCP support can participate in teams
+                team_capable: available,
+              };
+            }),
+            ...customList,
+          ];
+          if (!res.headersSent) {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: true, data: full }));
+          }
+        })();
         return true;
       }
 

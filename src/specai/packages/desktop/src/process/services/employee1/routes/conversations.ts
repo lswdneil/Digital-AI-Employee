@@ -6,6 +6,7 @@ import type http from 'http';
 import type { RouteCtx, ConversationStub, ConversationMessage } from './registry';
 import { registerHandler } from './registry';
 import { Employee1AgentService } from "../agent-service";
+import { probeCliOnPath } from './services';
 
 // Track conversations currently being processed (prevents concurrent prompts)
 const _activePrompts = new Set<string>();
@@ -463,14 +464,9 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
                 return;
               }
               const agent = CLI_AGENTS[agentKey];
-              // Check if CLI is installed
-              let available = false;
-              try {
-                const { execSync } = require('child_process');
-                const probeCmd = process.platform === 'win32' ? 'where ' + agent.cmd : 'which ' + agent.cmd;
-                execSync(probeCmd, { stdio: 'ignore', timeout: 5000 });
-                available = true;
-              } catch {}
+              // Check if CLI is installed (async probe — never block the
+              // main-process event loop with execSync).
+              const available = await probeCliOnPath(agent.cmd);
               if (!available) {
                 conv.messages.push({ id: generateId(), role: 'assistant', content: `${agent.label} CLI not found on PATH. Please install it or switch to the built-in agent.`, created_at: Date.now() });
                 ctx.saveConversations();

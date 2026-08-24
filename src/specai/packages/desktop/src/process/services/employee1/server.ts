@@ -954,7 +954,14 @@ export async function startEmployee1Server(
       }
 
       // Real: /api/fs/list — Flat list of workspace files
+      // Async traversal so a large workspace (node_modules-heavy) cannot block
+      // the main-process event loop (which would freeze the whole app, same
+      // class as the secure-storage sendSync hang). Bounded by max depth /
+      // max entries and skips heavy standard directories.
       if (pathname === '/api/fs/list' && req.method === 'POST') {
+        const FS_LIST_MAX_DEPTH = 8;
+        const FS_LIST_MAX_ENTRIES = 20000;
+        const FS_LIST_SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'out', 'coverage']);
         collectBody(req, res, async (body) => {
           try {
             const { root: rootDir } = JSON.parse(body);
@@ -965,20 +972,28 @@ export async function startEmployee1Server(
               return;
             }
             const results: Array<{ name: string; path: string; is_directory: boolean }> = [];
-            function walk(dir: string, relative: string) {
+            let truncated = false;
+            async function walk(dir: string, relative: string, depth: number): Promise<void> {
+              if (depth > FS_LIST_MAX_DEPTH || results.length >= FS_LIST_MAX_ENTRIES) {
+                if (results.length >= FS_LIST_MAX_ENTRIES) truncated = true;
+                return;
+              }
               let entries: fs.Dirent[];
-              try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+              try { entries = await fsp.readdir(dir, { withFileTypes: true }); } catch { return; }
               for (const e of entries) {
+                if (results.length >= FS_LIST_MAX_ENTRIES) { truncated = true; return; }
                 if (e.name.startsWith('.')) continue;
                 const full = path.join(dir, e.name);
                 const rel = relative ? `${relative}/${e.name}` : e.name;
                 results.push({ name: e.name, path: full, is_directory: e.isDirectory() });
-                if (e.isDirectory()) walk(full, rel);
+                if (e.isDirectory() && !FS_LIST_SKIP_DIRS.has(e.name)) {
+                  await walk(full, rel, depth + 1);
+                }
               }
             }
-            if (resolvedRoot && fs.existsSync(resolvedRoot)) walk(resolvedRoot, '');
+            if (resolvedRoot && fs.existsSync(resolvedRoot)) await walk(resolvedRoot, '', 0);
             res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ success: true, data: results }));
+            res.end(JSON.stringify({ success: true, data: results, truncated }));
           } catch (err: unknown) {
             res.writeHead(500, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({ success: false, error: errMsg(err) }));
