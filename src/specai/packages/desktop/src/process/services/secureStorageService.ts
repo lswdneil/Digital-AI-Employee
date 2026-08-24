@@ -126,10 +126,27 @@ ipcMain.on('secure-storage:set-sync', (event, key: string, value: string): void 
   }
 });
 
-ipcMain.on('secure-storage:remove-sync', (event, key: string): void => {
-  if (typeof key !== 'string' || !key) return;
-  const store = readStore();
-  if (!(key in store)) return;
-  delete store[key];
-  writeStore(store);
+ipcMain.on('secure-storage:remove-sync', (event, key): void => {
+  // IMPORTANT: every path MUST set event.returnValue — the renderer calls
+  // this via ipcRenderer.sendSync, which blocks its main thread until the
+  // main process replies. Previously the handler returned without setting
+  // returnValue, so sendSync never resolved and the renderer froze
+  // (logout hung the whole app).
+  try {
+    if (typeof key !== 'string' || !key) {
+      event.returnValue = undefined;
+      return;
+    }
+    const store = readStore();
+    if (!(key in store)) {
+      event.returnValue = undefined;
+      return;
+    }
+    delete store[key];
+    writeStore(store);
+    event.returnValue = undefined;
+  } catch (error) {
+    console.error('[secureStorage] remove-sync failed:', error);
+    event.returnValue = undefined;
+  }
 });
