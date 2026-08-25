@@ -5,24 +5,25 @@
  *
  * EmailWatcher — periodic new-mail detection for the email assistant (REQ-004).
  *
- * Polls the INBOX through the EmailService MCP client every `intervalMs`
- * (default 15 min) and reports mails whose UID is newer than the last seen
- * watermark. The watermark is persisted to a small JSON file under the data
- * path so a restart does not re-notify old mails.
+ * Polls every configured account's INBOX through the EmailService MCP client
+ * every `intervalMs` (default 15 min) and reports mails whose UID is newer
+ * than the last seen watermark. Watermarks are persisted per account to a
+ * small JSON file under the data path so a restart does not re-notify old
+ * mails.
  *
- * First run establishes a baseline silently (a freshly configured mailbox may
+ * First run establishes a silent baseline (a freshly configured mailbox may
  * already hold hundreds of old mails — notifying on all of them would spam the
  * user). Only mails arriving after the baseline trigger the callback.
  *
  * This is the "cron 兜底" fallback of REQ-004; a real-time IMAP IDLE watcher /
- * webhook (and WeChat push via Heimdallr) can be layered on later without
- * changing this contract.
+ * webhook can be layered on later without changing this contract.
  */
 
 import * as fs from 'fs';
 import * as path from 'path';
 import { getDataPath } from '@process/utils/utils';
 import type { EmailService, EmailMessageSummary } from './email-service';
+import { loadEmailAccounts } from './email-service';
 
 const DEFAULT_INTERVAL_MS = 15 * 60 * 1000;
 const DEFAULT_LIMIT = 20;
@@ -37,7 +38,7 @@ export interface EmailWatcherOptions {
   /** Watermark state file path. Defaults to <dataPath>/email-watcher-state.json. */
   stateFile?: string;
   /** Called with the newly arrived mails (newest first). */
-  onNewMails: (mails: EmailMessageSummary[]) => void;
+  onNewMails: (accountId: string, mails: EmailMessageSummary[]) => void;
   /** Optional logger (tests pass a spy; default console.warn). */
   log?: (msg: string) => void;
   /** Optional gate: when provided and falsy, the poll is skipped silently
@@ -45,19 +46,21 @@ export interface EmailWatcherOptions {
   isConfigured?: () => boolean;
 }
 
-interface WatcherState {
+interface AccountWatermark {
   /** Last seen UID watermark (IMAP UIDs are per-folder monotonic). */
   lastUid?: number | string;
   /** Fallback watermark when UIDs are not comparable. */
   lastDate?: string;
 }
 
+type WatcherState = Record<string, AccountWatermark>;
+
 export class EmailWatcher {
   private readonly email: EmailService;
   private readonly intervalMs: number;
   private readonly limit: number;
   private readonly stateFile: string;
-  private readonly onNewMails: (mails: EmailMessageSummary[]) => void;
+  private readonly onNewMails: (accountId: string, mails: EmailMessageSummary[]) => void;
   private readonly log: (msg: string) => void;
   private readonly isConfigured?: () => boolean;
 
@@ -100,28 +103,33 @@ export class EmailWatcher {
   }
 
   /**
-   * Run a single detection pass. Safe to call concurrently (a running check
-   * is not re-entered). Exposed for tests.
+   * Run a single detection pass over all configured accounts. Safe to call
+   * concurrently (a running check is not re-entered). Exposed for tests.
    */
   async checkOnce(): Promise<void> {
     if (this.checking) return;
     if (this.isConfigured && !this.isConfigured()) return;
     this.checking = true;
     try {
-      let mails: EmailMessageSummary[];
-      try {
-        mails = await this.email.listMessages('INBOX', this.limit);
-      } catch (err) {
-        this.log(`listMessages failed: ${err instanceof Error ? err.message : String(err)}`);
-        return;
-      }
-      if (!Array.isArray(mails) || mails.length === 0) return;
+      const accounts = loadEmailAccounts();
+      for (const acct of accounts) {
+        const accountId = acct.id;
+        let mails: EmailMessageSummary[];
+        try {
+          mails = await this.email.listMessages(accountId, 'INBOX', this.limit);
+        } catch (err) {
+          this.log(`[${accountId}] listMessages failed: ${err instanceof Error ? err.message : String(err)}`);
+          continue;
+        }
+        if (!Array.isArray(mails) || mails.length === 0) continue;
 
-      const newMails = this.detectNew(mails);
-      this.advanceWatermark(mails);
-      this.saveState();
-      if (newMails.length > 0) {
-        this.onNewMails(newMails);
+        const wm = this.state[accountId] ?? {};
+        const newMails = this.detectNew(wm, mails);
+        this.state[accountId] = this.advanceWatermark(wm, mails);
+        this.saveState();
+        if (newMails.length > 0) {
+          this.onNewMails(accountId, newMails);
+        }
       }
     } finally {
       this.checking = false;
@@ -132,33 +140,33 @@ export class EmailWatcher {
    * Mails newer than the watermark. With no watermark yet (first run) the
    * current mailbox is the baseline — nothing is reported.
    */
-  private detectNew(mails: EmailMessageSummary[]): EmailMessageSummary[] {
-    if (this.state.lastUid === undefined && this.state.lastDate === undefined) {
+  private detectNew(wm: AccountWatermark, mails: EmailMessageSummary[]): EmailMessageSummary[] {
+    if (wm.lastUid === undefined && wm.lastDate === undefined) {
       return [];
     }
-    return mails.filter((m) => this.isNewerThanWatermark(m));
+    return mails.filter((m) => this.isNewerThanWatermark(wm, m));
   }
 
-  private isNewerThanWatermark(m: EmailMessageSummary): boolean {
-    if (this.state.lastUid !== undefined) {
-      const a = Number(this.state.lastUid);
+  private isNewerThanWatermark(wm: AccountWatermark, m: EmailMessageSummary): boolean {
+    if (wm.lastUid !== undefined) {
+      const a = Number(wm.lastUid);
       const b = Number(m.uid);
       if (Number.isFinite(a) && Number.isFinite(b)) {
         return b > a;
       }
       // Non-numeric UIDs: fall back to date comparison below.
     }
-    if (this.state.lastDate && typeof m.date === 'string') {
-      return m.date > this.state.lastDate;
+    if (wm.lastDate && typeof m.date === 'string') {
+      return m.date > wm.lastDate;
     }
     // No comparable watermark — treat as baseline (not new).
     return false;
   }
 
   /** Advance the watermark to the newest mail seen. */
-  private advanceWatermark(mails: EmailMessageSummary[]): void {
-    let maxUid = this.state.lastUid;
-    let maxDate = this.state.lastDate;
+  private advanceWatermark(wm: AccountWatermark, mails: EmailMessageSummary[]): AccountWatermark {
+    let maxUid = wm.lastUid;
+    let maxDate = wm.lastDate;
     for (const m of mails) {
       const uidNum = Number(m.uid);
       const curNum = Number(maxUid);
@@ -173,8 +181,7 @@ export class EmailWatcher {
         maxDate = m.date;
       }
     }
-    this.state.lastUid = maxUid;
-    this.state.lastDate = maxDate;
+    return { lastUid: maxUid, lastDate: maxDate };
   }
 
   private loadState(): void {
@@ -182,11 +189,8 @@ export class EmailWatcher {
       if (fs.existsSync(this.stateFile)) {
         const raw = fs.readFileSync(this.stateFile, 'utf8');
         const parsed = JSON.parse(raw) as WatcherState;
-        if (parsed && typeof parsed === 'object') {
-          this.state = {
-            lastUid: parsed.lastUid,
-            lastDate: typeof parsed.lastDate === 'string' ? parsed.lastDate : undefined,
-          };
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          this.state = parsed;
         }
       }
     } catch (err) {

@@ -32,7 +32,7 @@ import { CronScheduler, type CronSchedule } from './channels/cron-scheduler'
 import { TelegramChannel } from './channels/telegram'
 import { EmailService } from './email-service'
 import { EmailWatcher } from './email-watcher'
-import { loadEmailCredentials } from './email-service'
+import { loadEmailCredentials, loadEmailAccounts } from './email-service'
 import type { SkillRegistryEntry } from './orchestration/team-strategy'
 import { tracer } from './tracing';
 import { guardrails, type GuardrailResult } from './guardrails';
@@ -1161,17 +1161,16 @@ export class Employee1AgentService {
    * (secure storage), so saving them later starts detection automatically. A
    * fresh mailbox establishes a silent baseline so the user is not spammed
    * with pre-existing mail. New mail triggers a WS `email.newMail` event so
-   * the renderer can surface an in-app notification (WeChat push via Heimdallr
-   * ships once the gateway is deployed — the WS event is the APP-side
-   * fallback).
+   * the renderer can surface an in-app notification, plus a best-effort
+   * personal-WeChat push via the weixin-bridge.
    */
   initEmailWatcher(): void {
     if (this.emailWatcher?.running) return;
     this.stopEmailWatcher();
     this.emailWatcher = new EmailWatcher({
       email: this.email,
-      isConfigured: () => !!loadEmailCredentials(),
-      onNewMails: (mails) => this.onNewEmailsDetected(mails),
+      isConfigured: () => loadEmailAccounts().length > 0,
+      onNewMails: (accountId, mails) => this.onNewEmailsDetected(accountId, mails),
     });
     this.emailWatcher.start();
     console.log('[EmailWatcher] started (15 min poll, waits for credentials)');
@@ -1184,25 +1183,30 @@ export class Employee1AgentService {
   }
 
   /** New mail detected — notify the renderer (WS event) + push to WeChat. */
-  private onNewEmailsDetected(mails: Array<{ uid: number | string; subject: string; from: string; date?: string }>): void {
+  private onNewEmailsDetected(
+    accountId: string,
+    mails: Array<{ uid: number | string; subject: string; from: string; date?: string }>,
+  ): void {
     const summary = mails
       .slice(0, 5)
       .map((m) => `${m.from}: ${m.subject}`)
       .join('\n');
     Employee1AgentService.wsBroadcast('email.newMail', {
+      account_id: accountId,
       mails,
       summary,
       count: mails.length,
     });
-    console.log(`[EmailWatcher] ${mails.length} new mail(s) detected`);
+    console.log(`[EmailWatcher] ${mails.length} new mail(s) detected for ${accountId}`);
     // Push to the user's personal WeChat via the weixin-bridge (best-effort;
     // the bridge account carries the bound userId so this is a true outbound
     // push — no incoming message required).
-    void this.pushNewMailsToWechat(mails, summary);
+    void this.pushNewMailsToWechat(accountId, mails, summary);
   }
 
   /** Best-effort WeChat push of new-mail summaries (never throws). */
   private async pushNewMailsToWechat(
+    accountId: string,
     mails: Array<{ uid: number | string; subject: string; from: string; date?: string }>,
     summary: string,
   ): Promise<void> {
@@ -1212,9 +1216,11 @@ export class Employee1AgentService {
         console.log('[EmailWatcher] WeChat push skipped: no logged-in weixin account');
         return;
       }
+      const acct = loadEmailAccounts().find((a) => a.id === accountId);
+      const tag = acct?.email ? `（${acct.email}）` : '';
       const lines = mails.slice(0, 3).map((m) => `📧 ${m.from}: ${m.subject}`);
       const more = mails.length > 3 ? `\n…等 ${mails.length} 封` : '';
-      const text = `📬 新邮件 ${mails.length} 封\n${lines.join('\n')}${more}\n（详情见 APP）`;
+      const text = `📬 新邮件 ${mails.length} 封${tag}\n${lines.join('\n')}${more}\n（详情见 APP）`;
       await pushWeixinText(text);
     } catch (err) {
       console.warn('[EmailWatcher] WeChat push failed:', err instanceof Error ? err.message : String(err));
@@ -1507,59 +1513,80 @@ Complete this task and provide your result below.
     execute: (args: Record<string, unknown>) => Promise<{ content: Array<{ type: 'text'; text: string }> }>;
   }> {
     const textResult = (text: string) => ({ content: [{ type: 'text' as const, text }] });
+    // Resolve the account id the agent means: `account` accepts an id, an
+    // email, or a 1-based index among configured accounts ("1" → first).
+    const resolveAccount = (args: Record<string, unknown>): string | undefined => {
+      const raw = args.account;
+      if (raw === undefined || raw === null || raw === '') return undefined;
+      const s = String(raw);
+      const accounts = loadEmailAccounts();
+      if (/^\d+$/.test(s)) {
+        const idx = Number(s) - 1;
+        return accounts[idx]?.id;
+      }
+      const want = s.toLowerCase();
+      const found = accounts.find((a) => a.id.toLowerCase() === want || a.email.toLowerCase() === want);
+      return found?.id ?? s;
+    };
     return [
       {
         name: 'email_list_recent',
         label: 'List Recent Emails',
-        description: 'List the most recent emails in a folder (default INBOX) with subject/sender/date. Use this to check the mailbox or find what arrived recently.',
+        description: 'List the most recent emails in a folder (default INBOX) with subject/sender/date. Use this to check the mailbox or find what arrived recently. Optional `account` = account id/email/index (defaults to the first configured account).',
         parameters: {
           type: 'object',
           properties: {
+            account: { type: 'string', description: 'Account id, email, or 1-based index (default first account)' },
             folder: { type: 'string', description: 'Mailbox folder, default "INBOX"' },
             limit: { type: 'number', description: 'Max items, default 20' },
           },
           required: [],
         },
         execute: async (args: Record<string, unknown>) => {
+          const account = resolveAccount(args);
           const folder = String(args.folder || 'INBOX');
           const limit = Number(args.limit ?? 20);
-          const msgs = await this.email.listMessages(folder, limit);
+          const msgs = await this.email.listMessages(account, folder, limit);
           return textResult(JSON.stringify(msgs));
         },
       },
       {
         name: 'email_search',
         label: 'Search Emails',
-        description: 'Search emails by keyword across subject/sender/body. Use for "summarize emails from X" or "find emails about Y".',
+        description: 'Search emails by keyword across subject/sender/body. Use for "summarize emails from X" or "find emails about Y". Optional `account` = account id/email/index (defaults to the first configured account).',
         parameters: {
           type: 'object',
           properties: {
+            account: { type: 'string', description: 'Account id, email, or 1-based index (default first account)' },
             query: { type: 'string', description: 'Search keyword' },
             limit: { type: 'number', description: 'Max items, default 20' },
           },
           required: ['query'],
         },
         execute: async (args: Record<string, unknown>) => {
+          const account = resolveAccount(args);
           const query = String(args.query || '');
           const limit = Number(args.limit ?? 20);
-          const msgs = await this.email.searchMessages(query, limit);
+          const msgs = await this.email.searchMessages(account, query, limit);
           return textResult(JSON.stringify(msgs));
         },
       },
       {
         name: 'email_get',
         label: 'Read Email',
-        description: 'Read the full content of a single email by uid (from email_list_recent / email_search results).',
+        description: 'Read the full content of a single email by uid (from email_list_recent / email_search results). Optional `account` = account id/email/index (defaults to the first configured account).',
         parameters: {
           type: 'object',
           properties: {
+            account: { type: 'string', description: 'Account id, email, or 1-based index (default first account)' },
             uid: { type: 'string', description: 'Email uid' },
           },
           required: ['uid'],
         },
         execute: async (args: Record<string, unknown>) => {
+          const account = resolveAccount(args);
           const uid = String(args.uid ?? '');
-          const detail = await this.email.getMessage(uid);
+          const detail = await this.email.getMessage(account, uid);
           return textResult(JSON.stringify(detail ?? { error: 'not found' }));
         },
       },
