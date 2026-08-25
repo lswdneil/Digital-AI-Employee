@@ -125,6 +125,27 @@ export class Employee1AgentService {
   private static readonly MAX_TOOL_STEPS_PER_PROMPT = 12;
   /** Tool executions counted in the current prompt (reset on each prompt()). */
   private _toolStepCount = 0;
+  /** Broadcast msg_id for streamed events of the current prompt. Set by the
+   * conversations route to the server-assigned message id so the renderer's
+   * active-request filter does not drop thought/tool events (it compares
+   * against the id of the last sent message). */
+  private _broadcastMsgId: string | null = null;
+
+  /** True while a prompt is in flight. initialize() must never dispose the
+   * session mid-prompt — the conversations route's warmup fires on every
+   * conversation mount and would otherwise tear down the running agent,
+   * leaving the user with a bare "已收到" ack instead of a real reply. */
+  private _isPrompting = false;
+
+  /** Whether a prompt is currently running. */
+  get isPrompting(): boolean {
+    return this._isPrompting;
+  }
+
+  /** Set the message id used for stream broadcasts of the current prompt. */
+  setBroadcastMsgId(id: string | null): void {
+    this._broadcastMsgId = id;
+  }
 
   // -----------------------------------------------------------------------
   // Lifecycle
@@ -135,6 +156,14 @@ export class Employee1AgentService {
    * Creates a new session or restores an existing persisted session.
    */
   async initialize(options: Employee1InitializeOptions = {}): Promise<void> {
+    if (this.session && this._isPrompting) {
+      // Never tear down a session that is mid-prompt: warmup fires whenever a
+      // conversation mounts, and disposing here would abort the running turn
+      // so its route persists only a "已收到" fallback. The next prompt's
+      // needsRefresh check re-initializes when the model actually changed.
+      console.warn('[Employee1AgentService] initialize skipped: prompt in progress');
+      return;
+    }
     if (this.session) {
       await this.dispose();
     }
@@ -285,6 +314,7 @@ export class Employee1AgentService {
 
     const t0 = performance.now();
     this._toolStepCount = 0;
+    this._isPrompting = true;
     console.log(`[Employee1AgentService] prompt() start: "${message.substring(0, 40)}" conv=${this._currentConversationId ?? 'n/a'} session=${!!this.session} model=${this.session?.model?.provider ?? '?'}/${this.session?.model?.id ?? '?'}`);
 
     try {
@@ -334,6 +364,7 @@ export class Employee1AgentService {
 
       throw err;
     } finally {
+      this._isPrompting = false;
       const duration = performance.now() - t0;
       this.promptCount++;
       this.totalLatencyMs += duration;
@@ -1198,7 +1229,7 @@ Complete this task and provide your result below.
 
       if (Employee1AgentService.wsBroadcast) {
         const convId = this._currentConversationId ?? this.session?.sessionId;
-        const msgId = `${convId}_msg`;
+        const msgId = this._broadcastMsgId ?? `${convId}_msg`;
 
         // Pi SDK v0.78 emits events with runtime types beyond AgentSessionEvent's
         // static type (message_update with assistantMessageEvent, etc.).
@@ -1221,6 +1252,58 @@ Complete this task and provide your result below.
             console.warn(`[Employee1AgentService] Tool step cap reached (${this._toolStepCount} > ${Employee1AgentService.MAX_TOOL_STEPS_PER_PROMPT}) — aborting runaway loop`);
             void this.session?.abort();
           }
+        }
+
+        // Stream tool activity as tool_group cards so the user sees the agent
+        // working (read/bash/edit/write steps) instead of a silent
+        // "processing" state. The renderer merges these into the View Steps
+        // summary via normalizeToolGroup ({name, call_id, description, status}).
+        const summarizeToolArgs = (args: unknown): string => {
+          if (!args) return '';
+          if (typeof args === 'string') return args.slice(0, 80);
+          if (typeof args === 'object') {
+            const a = args as Record<string, unknown>;
+            for (const key of ['command', 'file_path', 'path', 'pattern', 'file_name', 'query', 'url']) {
+              const v = a[key];
+              if (typeof v === 'string' && v) return v.slice(0, 80);
+            }
+          }
+          try { return JSON.stringify(args).slice(0, 80); } catch { return ''; }
+        };
+        if (evtType === 'tool_execution_start') {
+          const te = evt as { toolCallId?: string; toolName?: string; args?: unknown };
+          Employee1AgentService.wsBroadcast('message.stream', {
+            type: 'tool_group',
+            conversation_id: convId,
+            msg_id: msgId,
+            data: [{
+              status: 'Executing',
+              call_id: te.toolCallId ?? '',
+              name: te.toolName ?? 'tool',
+              description: summarizeToolArgs(te.args),
+            }],
+          });
+          return;
+        }
+        if (evtType === 'tool_execution_end') {
+          const te = evt as { toolCallId?: string; toolName?: string; isError?: boolean; result?: unknown };
+          Employee1AgentService.wsBroadcast('message.stream', {
+            type: 'tool_group',
+            conversation_id: convId,
+            msg_id: msgId,
+            data: [{
+              status: te.isError ? 'Error' : 'Success',
+              call_id: te.toolCallId ?? '',
+              name: te.toolName ?? 'tool',
+              description: summarizeToolArgs(te.result),
+            }],
+          });
+          return;
+        }
+        if (evtType === 'tool_execution_update') {
+          // Streaming output of a running tool — not rendered per step to
+          // avoid flooding the message list.
+          return;
         }
 
         let frontendType = evtType;

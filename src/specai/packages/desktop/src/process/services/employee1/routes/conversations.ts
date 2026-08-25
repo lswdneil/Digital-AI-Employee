@@ -379,12 +379,23 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
               }
               _activePrompts.add(conv.id);
               ctx.agentService.setConversationId(conv.id);
+              // Stream thought/tool events under the server-assigned message id
+              // so the renderer's active-request filter keeps them visible.
+              ctx.agentService.setBroadcastMsgId(ackMsgId);
               try {
+                // Timeout must abort the Pi SDK turn, not just reject the race:
+                // a stuck bash tool (no default timeout) would otherwise keep
+                // the session "processing" forever and every follow-up message
+                // fails with "Agent is already processing".
+                const timeoutPromise = new Promise<never>((_, reject) =>
+                  setTimeout(() => {
+                    void ctx.agentService.abort().catch(() => {});
+                    reject(new Error('Prompt timed out after 120s'));
+                  }, 120_000)
+                );
                 await Promise.race([
                   ctx.agentService.prompt(msg.content || ''),
-                  new Promise((_, reject) =>
-                    setTimeout(() => reject(new Error('Prompt timed out after 120s')), 120_000)
-                  ),
+                  timeoutPromise,
                 ]);
                 const sessionMsgs = ctx.agentService.getSessionMessages();
                 // Extract the reply to persist + broadcast. Prefer the last
@@ -454,6 +465,7 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
                 }
               } finally {
                 _activePrompts.delete(conv.id);
+                ctx.agentService.setBroadcastMsgId(null);
               }
             } else {
               // Route to CLI agent via subprocess
