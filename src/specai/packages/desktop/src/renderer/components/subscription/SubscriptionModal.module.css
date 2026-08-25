@@ -227,3 +227,83 @@
   font-size: 13px;
   margin-top: 8px;
 }
+
+.deviceBlock {
+  margin: 12px 0 4px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border-2);
+  background: var(--color-bg-2);
+}
+
+.deviceBlockLimit {
+  border-color: color-mix(in srgb, rgb(var(--warning-6)) 40%, transparent);
+  background: color-mix(in srgb, rgb(var(--warning-6)) 6%, transparent);
+}
+
+.deviceHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.deviceTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-1);
+}
+
+.deviceLimitBadge {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, rgb(var(--warning-6)) 15%, transparent);
+  color: rgb(var(--warning-6));
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.deviceLimitHint {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--color-text-2);
+  line-height: 1.5;
+}
+
+.deviceList {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.deviceItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.deviceName {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-1);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deviceMeta {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--color-text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deviceRemoveBtn {
+  flex-shrink: 0;
+}

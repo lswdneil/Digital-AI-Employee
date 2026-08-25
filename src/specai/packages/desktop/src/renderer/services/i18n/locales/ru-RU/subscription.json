@@ -22,12 +22,12 @@
     "prioritySupport": "Приоритетная поддержка"
   },
   "featureValue": {
-    "parallelTasks": "{count} параллельных задач",
-    "devices": "До {count} устройств",
+    "parallelTasks": "{{count}} параллельных задач",
+    "devices": "До {{count}} устройств",
     "hardware": "Управление устройствами",
     "handsFree": "Полное автовыполнение",
     "teamChannels": "Команды и каналы сообщений",
-    "storage": "{count} ГБ",
+    "storage": "{{count}} ГБ",
     "prioritySupport": "Приоритетная поддержка"
   },
   "planFeatures": "Что входит",
@@ -41,5 +41,11 @@
   "currentBadge": "Текущий",
   "developerBadge": "Разработчик",
   "switchToLocal": "Вход для разработчика",
-  "openSubscription": "Управление подпиской"
+  "openSubscription": "Управление подпиской",
+  "registeredDevices": "Зарегистрированные устройства ({{count}}/{{max}})",
+  "deviceLimitHit": "Достигнут лимит устройств",
+  "deviceLimitHint": "Текущий тариф допускает до {{max}} устройств. Удалите старое устройство, чтобы зарегистрировать это.",
+  "removeDevice": "Удалить",
+  "deviceRemoved": "Устройство удалено",
+  "deviceRemoveError": "Не удалось удалить устройство"
 }

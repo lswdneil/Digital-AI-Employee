@@ -22,12 +22,12 @@
     "prioritySupport": "Пріоритетна підтримка"
   },
   "featureValue": {
-    "parallelTasks": "{count} паралельних завдань",
-    "devices": "До {count} пристроїв",
+    "parallelTasks": "{{count}} паралельних завдань",
+    "devices": "До {{count}} пристроїв",
     "hardware": "Керування пристроями",
     "handsFree": "Повне автовиконання",
     "teamChannels": "Команди та канали повідомлень",
-    "storage": "{count} ГБ",
+    "storage": "{{count}} ГБ",
     "prioritySupport": "Пріоритетна підтримка"
   },
   "planFeatures": "Що входить",
@@ -41,5 +41,11 @@
   "currentBadge": "Поточний",
   "developerBadge": "Розробник",
   "switchToLocal": "Вхід для розробника",
-  "openSubscription": "Керування підпискою"
+  "openSubscription": "Керування підпискою",
+  "registeredDevices": "Зареєстровані пристрої ({{count}}/{{max}})",
+  "deviceLimitHit": "Досягнуто ліміт пристроїв",
+  "deviceLimitHint": "Поточний тариф дозволяє до {{max}} пристроїв. Видаліть старий пристрій, щоб зареєструвати цей.",
+  "removeDevice": "Видалити",
+  "deviceRemoved": "Пристрій видалено",
+  "deviceRemoveError": "Не вдалося видалити пристрій"
 }

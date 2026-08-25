@@ -15,7 +15,7 @@
  */
 
 import { configService } from '@/common/config/configService';
-import { SpecAiError, checkLicense, registerDevice } from '@/common/specai';
+import { SpecAiError, checkLicense, registerDevice, removeDevice } from '@/common/specai';
 import type { SpecAiDevice, SpecAiLicenseCheckResult } from '@/common/specai';
 import { Message } from '@arco-design/web-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -34,6 +34,8 @@ export interface OnlineLicenseState {
   deviceLimitReached: boolean;
   maxDevices: number;
   refresh: () => Promise<void>;
+  /** Remove a registered device, freeing a slot (e.g. after device_limit). */
+  removeDevice: (deviceId: string) => Promise<{ success: boolean; error?: string }>;
 }
 
 export function useOnlineLicense(token: string | null): OnlineLicenseState {
@@ -81,6 +83,31 @@ export function useOnlineLicense(token: string | null): OnlineLicenseState {
     }
   }, [deviceId, t, token]);
 
+  const removeRegisteredDevice = useCallback(
+    async (deviceIdToRemove: string): Promise<{ success: boolean; error?: string }> => {
+      if (!token) return { success: false, error: 'no-token' };
+      try {
+        await removeDevice(deviceIdToRemove, token);
+        // Refresh the device list + license after removal.
+        const check = await checkLicense(token);
+        setDevices(check.devices);
+        setLicense(check.license);
+        setMaxDevices(check.license.features.maxDevices);
+        setDeviceLimitReached(false);
+        setStatus('ready');
+        try {
+          configService.set(LICENSE_CACHE_KEY, JSON.stringify({ license: check.license, devices: check.devices, checkedAt: Date.now() }));
+        } catch {
+          // caching is best-effort
+        }
+        return { success: true };
+      } catch (error) {
+        return { success: false, error: error instanceof Error ? error.message : String(error) };
+      }
+    },
+    [token]
+  );
+
   // Restore cached license first (offline-friendly), then refresh online.
   useEffect(() => {
     if (!token) {
@@ -108,5 +135,5 @@ export function useOnlineLicense(token: string | null): OnlineLicenseState {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh identity depends on deviceId; only re-run on token/device readiness
   }, [deviceIdLoading, token]);
 
-  return { license, devices, status, deviceLimitReached, maxDevices, refresh };
+  return { license, devices, status, deviceLimitReached, maxDevices, refresh, removeDevice: removeRegisteredDevice };
 }

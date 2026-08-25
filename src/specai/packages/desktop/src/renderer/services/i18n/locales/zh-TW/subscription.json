@@ -22,12 +22,12 @@
     "prioritySupport": "優先支援"
   },
   "featureValue": {
-    "parallelTasks": "{count} 個並行任務",
-    "devices": "最多 {count} 台裝置",
+    "parallelTasks": "{{count}} 個並行任務",
+    "devices": "最多 {{count}} 台裝置",
     "hardware": "硬體控制",
     "handsFree": "全自動執行",
     "teamChannels": "團隊與訊息通道",
-    "storage": "{count} GB",
+    "storage": "{{count}} GB",
     "prioritySupport": "優先支援"
   },
   "planFeatures": "方案包含",
@@ -41,5 +41,11 @@
   "currentBadge": "目前方案",
   "developerBadge": "開發者",
   "switchToLocal": "開發者登入",
-  "openSubscription": "管理訂閱"
+  "openSubscription": "管理訂閱",
+  "registeredDevices": "已註冊裝置（{{count}}/{{max}}）",
+  "deviceLimitHit": "裝置數已達上限",
+  "deviceLimitHint": "目前方案最多 {{max}} 台裝置。移除舊裝置後可註冊目前裝置。",
+  "removeDevice": "移除",
+  "deviceRemoved": "裝置已移除",
+  "deviceRemoveError": "移除裝置失敗"
 }

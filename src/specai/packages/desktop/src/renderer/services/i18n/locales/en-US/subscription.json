@@ -22,12 +22,12 @@
     "prioritySupport": "Priority support"
   },
   "featureValue": {
-    "parallelTasks": "{count} concurrent tasks",
-    "devices": "Up to {count} devices",
+    "parallelTasks": "{{count}} concurrent tasks",
+    "devices": "Up to {{count}} devices",
     "hardware": "Hardware control",
     "handsFree": "Hands-Free automation",
     "teamChannels": "Teams & messaging channels",
-    "storage": "{count} GB",
+    "storage": "{{count}} GB",
     "prioritySupport": "Priority support"
   },
   "planFeatures": "What's included",
@@ -41,5 +41,11 @@
   "currentBadge": "Current",
   "developerBadge": "Developer",
   "switchToLocal": "Developer sign-in",
-  "openSubscription": "Manage subscription"
+  "openSubscription": "Manage subscription",
+  "registeredDevices": "Registered devices ({{count}}/{{max}})",
+  "deviceLimitHit": "Device limit reached",
+  "deviceLimitHint": "Your current plan allows {{max}} device(s). Remove an old device to register this one.",
+  "removeDevice": "Remove",
+  "deviceRemoved": "Device removed",
+  "deviceRemoveError": "Failed to remove device"
 }

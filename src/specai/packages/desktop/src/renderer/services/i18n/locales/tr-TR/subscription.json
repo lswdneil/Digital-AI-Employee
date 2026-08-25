@@ -22,12 +22,12 @@
     "prioritySupport": "Öncelikli destek"
   },
   "featureValue": {
-    "parallelTasks": "{count} paralel görev",
-    "devices": "En fazla {count} cihaz",
+    "parallelTasks": "{{count}} paralel görev",
+    "devices": "En fazla {{count}} cihaz",
     "hardware": "Donanım kontrolü",
     "handsFree": "Tam otomatik çalıştırma",
     "teamChannels": "Ekip ve mesaj kanalları",
-    "storage": "{count} GB",
+    "storage": "{{count}} GB",
     "prioritySupport": "Öncelikli destek"
   },
   "planFeatures": "Dahil olanlar",
@@ -41,5 +41,11 @@
   "currentBadge": "Mevcut",
   "developerBadge": "Geliştirici",
   "switchToLocal": "Geliştirici girişi",
-  "openSubscription": "Aboneliği yönet"
+  "openSubscription": "Aboneliği yönet",
+  "registeredDevices": "Kayıtlı cihazlar ({{count}}/{{max}})",
+  "deviceLimitHit": "Cihaz sınırına ulaşıldı",
+  "deviceLimitHint": "Mevcut plan en fazla {{max}} cihaza izin verir. Eski bir cihazı kaldırarak bu cihazı kaydedebilirsiniz.",
+  "removeDevice": "Kaldır",
+  "deviceRemoved": "Cihaz kaldırıldı",
+  "deviceRemoveError": "Cihaz kaldırılamadı"
 }

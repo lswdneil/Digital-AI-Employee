@@ -22,12 +22,12 @@
     "prioritySupport": "优先支持"
   },
   "featureValue": {
-    "parallelTasks": "{count} 个并行任务",
-    "devices": "最多 {count} 台设备",
+    "parallelTasks": "{{count}} 个并行任务",
+    "devices": "最多 {{count}} 台设备",
     "hardware": "硬件控制",
     "handsFree": "全自动执行",
     "teamChannels": "团队与消息通道",
-    "storage": "{count} GB",
+    "storage": "{{count}} GB",
     "prioritySupport": "优先支持"
   },
   "planFeatures": "套餐包含",
@@ -41,5 +41,11 @@
   "currentBadge": "当前套餐",
   "developerBadge": "开发者",
   "switchToLocal": "开发者登录",
-  "openSubscription": "管理订阅"
+  "openSubscription": "管理订阅",
+  "registeredDevices": "已注册设备（{{count}}/{{max}}）",
+  "deviceLimitHit": "设备数已达上限",
+  "deviceLimitHint": "当前套餐最多 {{max}} 台设备。移除旧设备后可注册当前设备。",
+  "removeDevice": "移除",
+  "deviceRemoved": "设备已移除",
+  "deviceRemoveError": "移除设备失败"
 }

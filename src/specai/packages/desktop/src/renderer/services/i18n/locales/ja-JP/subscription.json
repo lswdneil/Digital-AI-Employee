@@ -22,12 +22,12 @@
     "prioritySupport": "優先サポート"
   },
   "featureValue": {
-    "parallelTasks": "{count} 並列タスク",
-    "devices": "最大 {count} 台",
+    "parallelTasks": "{{count}} 並列タスク",
+    "devices": "最大 {{count}} 台",
     "hardware": "ハードウェア制御",
     "handsFree": "完全自動実行",
     "teamChannels": "チームとメッセージチャネル",
-    "storage": "{count} GB",
+    "storage": "{{count}} GB",
     "prioritySupport": "優先サポート"
   },
   "planFeatures": "含まれる機能",
@@ -41,5 +41,11 @@
   "currentBadge": "現在のプラン",
   "developerBadge": "開発者",
   "switchToLocal": "開発者ログイン",
-  "openSubscription": "サブスクリプション管理"
+  "openSubscription": "サブスクリプション管理",
+  "registeredDevices": "登録デバイス（{{count}}/{{max}}）",
+  "deviceLimitHit": "デバイス数の上限に達しました",
+  "deviceLimitHint": "現在のプランで利用できるのは最大 {{max}} 台です。古いデバイスを削除すると現在のデバイスを登録できます。",
+  "removeDevice": "削除",
+  "deviceRemoved": "デバイスを削除しました",
+  "deviceRemoveError": "デバイスの削除に失敗しました"
 }

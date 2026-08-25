@@ -19,6 +19,7 @@ import AionModal from '@renderer/components/base/AionModal';
 import { SpecAiError, createOrder, fetchPlans } from '@/common/specai';
 import type { SpecAiOrderPeriod, SpecAiPlan } from '@/common/specai';
 import { useOnlineAuth } from '@renderer/hooks/context/OnlineAuthContext';
+import { useOnlineLicenseContext } from '@renderer/hooks/context/OnlineLicenseContext';
 import { useFeatureGate } from '@renderer/hooks/useFeatureGate';
 import type { SpecAiGateFeature } from '@/common/specai';
 import styles from './SubscriptionModal.module.css';
@@ -50,6 +51,7 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ visible, onClose,
   const { t } = useTranslation();
   const { token } = useOnlineAuth();
   const gate = useFeatureGate();
+  const { devices, deviceLimitReached, maxDevices, removeDevice } = useOnlineLicenseContext();
 
   const [plans, setPlans] = useState<SpecAiPlan[] | null>(null);
   const [plansLoading, setPlansLoading] = useState(false);
@@ -57,6 +59,7 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ visible, onClose,
   const [period, setPeriod] = useState<SpecAiOrderPeriod>('monthly');
   const [creating, setCreating] = useState(false);
   const [pendingOrder, setPendingOrder] = useState<{ orderNo: string; plan: string; amountCents: number } | null>(null);
+  const [removingDeviceId, setRemovingDeviceId] = useState<string | null>(null);
 
   const loadPlans = useCallback(async () => {
     setPlansLoading(true);
@@ -103,6 +106,20 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ visible, onClose,
       Message.error(msg);
     } finally {
       setCreating(false);
+    }
+  };
+
+  const handleRemoveDevice = async (deviceId: string) => {
+    setRemovingDeviceId(deviceId);
+    try {
+      const result = await removeDevice(deviceId);
+      if (result.success) {
+        Message.success(t('subscription.deviceRemoved'));
+      } else {
+        Message.error(result.error ?? t('subscription.deviceRemoveError'));
+      }
+    } finally {
+      setRemovingDeviceId(null);
     }
   };
 
@@ -175,6 +192,38 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ visible, onClose,
           <span className={styles.currentPlanBadge}>{currentPlanLabel}</span>
           {gate.isDeveloper && <span className={styles.developerBadge}>{t('subscription.developerBadge')}</span>}
         </div>
+
+        {/* Device management — shows when the device limit is hit so the user
+            can free a slot by removing an old device (free plans cap at 1). */}
+        {!gate.isDeveloper && devices.length > 0 && (
+          <div className={`${styles.deviceBlock} ${deviceLimitReached ? styles.deviceBlockLimit : ''}`}>
+            <div className={styles.deviceHeader}>
+              <span className={styles.deviceTitle}>
+                {t('subscription.registeredDevices', { count: devices.length, max: maxDevices })}
+              </span>
+              {deviceLimitReached && <span className={styles.deviceLimitBadge}>{t('subscription.deviceLimitHit')}</span>}
+            </div>
+            {deviceLimitReached && <div className={styles.deviceLimitHint}>{t('subscription.deviceLimitHint', { max: maxDevices })}</div>}
+            <ul className={styles.deviceList}>
+              {devices.map((d) => (
+                <li key={d.deviceId} className={styles.deviceItem}>
+                  <span className={styles.deviceName}>{d.name || d.deviceId}</span>
+                  <span className={styles.deviceMeta}>{d.deviceId}</span>
+                  <Button
+                    size='mini'
+                    status='danger'
+                    loading={removingDeviceId === d.deviceId}
+                    disabled={removingDeviceId !== null}
+                    onClick={() => void handleRemoveDevice(d.deviceId)}
+                    className={styles.deviceRemoveBtn}
+                  >
+                    {t('subscription.removeDevice')}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* Period toggle */}
         <div className={styles.periodToggle}>
