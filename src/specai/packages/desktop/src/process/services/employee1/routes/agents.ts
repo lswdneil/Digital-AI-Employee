@@ -3,7 +3,7 @@ import type http from 'http';
 import type { RouteCtx } from './registry';
 import { registerHandler } from './registry';
 import type { ICustomAgent } from './types';
-import { probeCliOnPath } from './services';
+import { probeCliOnPath, smokeTestCli } from './services';
 
 registerHandler((ctx: RouteCtx, req, res, pathname, url): boolean => {
   const { agentService, customAgents, providers, requireAuth, generateId, saveCustomAgents } = ctx;
@@ -55,8 +55,12 @@ registerHandler((ctx: RouteCtx, req, res, pathname, url): boolean => {
         void (async () => {
           const availableMap = new Map<string, boolean>();
           await Promise.all(cliAgents.map(async (cli) => {
-            const available = await probeCliOnPath(cli.cmd);
-            availableMap.set(cli.id, available);
+            // Existence on PATH AND actually launches (smoke `--version`).
+            // A broken install that `where` finds but that crashes on launch
+            // (e.g. nanobot's typer/zipapp failure) must not be offered.
+            const onPath = await probeCliOnPath(cli.cmd);
+            const launches = onPath ? await smokeTestCli(cli.cmd) : false;
+            availableMap.set(cli.id, launches);
           }));
           const customList = Array.from(customAgents.values());
           const full = [

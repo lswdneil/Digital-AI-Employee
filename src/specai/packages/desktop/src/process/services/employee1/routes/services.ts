@@ -413,3 +413,49 @@ export async function probeCliOnPath(cmd: string): Promise<boolean> {
     });
   } catch { return false; }
 }
+
+/**
+ * Smoke-test that a CLI is not only on PATH but actually launches and exits.
+ * Some broken installs (e.g. a Python zipapp with an incompatible typer) are
+ * found by `where` yet crash on any invocation — reporting them as available
+ * sends users into a guaranteed failure. Runs `cmd --version` with a short
+ * timeout; any nonzero exit / timeout / spawn error marks it unavailable.
+ *
+ * Uses spawn (not execFile): on Windows npm-installed CLIs are `.cmd` shims
+ * that execFile cannot execute directly, while spawn resolves them via PATH.
+ */
+export async function smokeTestCli(cmd: string): Promise<boolean> {
+  try {
+    const { spawn } = await import('child_process');
+    return await new Promise<boolean>((resolve) => {
+      let settled = false;
+      const done = (ok: boolean): void => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(ok);
+      };
+      let proc: ReturnType<typeof spawn>;
+      try {
+        proc = spawn(cmd, ['--version'], {
+          stdio: 'ignore',
+          // npm-installed CLIs are `.cmd` shims on Windows that a bare spawn
+          // cannot resolve (ENOENT); shell:true lets cmd.exe resolve them.
+          // `cmd` here is always a fixed agent name from the CLI_AGENTS
+          // allowlist, never user input, so there is no injection surface.
+          shell: process.platform === 'win32',
+          windowsHide: true,
+        });
+      } catch {
+        done(false);
+        return;
+      }
+      const timer = setTimeout(() => {
+        try { proc.kill('SIGKILL'); } catch { /* already dead */ }
+        done(false);
+      }, 4000);
+      proc.on('error', () => done(false));
+      proc.on('close', (code) => done(code === 0));
+    });
+  } catch { return false; }
+}

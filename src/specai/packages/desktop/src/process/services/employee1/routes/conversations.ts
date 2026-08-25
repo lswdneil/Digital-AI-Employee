@@ -16,35 +16,20 @@ const _activePrompts = new Set<string>();
 // during long-running sessions.
 const BROADCAST_DEDUP_TTL_MS = 30 * 60 * 1000; // 30 minutes
 const _recentlyBroadcasted = new Map<string, number>();
-// CLI agent type-to-command mapping for conversation routing
-const CLI_AGENTS: Record<string, { cmd: string; label: string }> = {
-  acp:        { cmd: 'opencode', label: 'OpenCode' },
-  codex:      { cmd: 'codex', label: 'Codex CLI' },
-  nanobot:    { cmd: 'nanobot', label: 'Nanobot' },
-  hermes:     { cmd: 'hermes', label: 'Hermes' },
-  openclaw:   { cmd: 'openclaw', label: 'OpenClaw' },
-  claude:     { cmd: 'claude', label: 'Claude' },
-  deepseek:   { cmd: 'deepseek', label: 'DeepSeek' },
-  pi:         { cmd: 'pi', label: 'Pi' },
+// CLI agent type-to-command mapping for conversation routing.
+// Agents that expose an ACP server over stdio use `acpArgs` (e.g. opencode acp);
+// others are probed but reported unavailable until an ACP entry point exists.
+const CLI_AGENTS: Record<string, { cmd: string; label: string; acpArgs: string[] }> = {
+  acp:        { cmd: 'opencode', label: 'OpenCode', acpArgs: ['acp'] },
+  codex:      { cmd: 'codex', label: 'Codex CLI', acpArgs: ['acp'] },
+  nanobot:    { cmd: 'nanobot', label: 'Nanobot', acpArgs: [] },
+  hermes:     { cmd: 'hermes', label: 'Hermes', acpArgs: ['acp'] },
+  openclaw:   { cmd: 'openclaw', label: 'OpenClaw', acpArgs: ['acp'] },
+  claude:     { cmd: 'claude', label: 'Claude', acpArgs: ['acp'] },
+  deepseek:   { cmd: 'deepseek', label: 'DeepSeek', acpArgs: ['acp'] },
+  pi:         { cmd: 'pi', label: 'Pi', acpArgs: ['acp'] },
 };
 
-// Simple CLI agent executor: spawns subprocess, pipes prompt, collects stdout
-function execCLIAgent(cmd: string, prompt: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    try {
-      const { spawn } = require('child_process');
-      const proc = spawn(cmd, [], { stdio: ['pipe', 'pipe', 'inherit'], timeout: 120_000, shell: false });
-      let stdout = '';
-      proc.stdout.on('data', (d: Buffer) => { stdout += d.toString(); });
-      proc.on('close', (code: number) => {
-        resolve(stdout.trim() || `(process exited with code ${code})`);
-      });
-      proc.on('error', reject);
-      proc.stdin.write(prompt + '\n');
-      proc.stdin.end();
-    } catch (e: unknown) { reject(e); }
-  });
-}
 import { ProviderPool } from '../provider-pool';
 
 
@@ -533,7 +518,10 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
                 _activePrompts.delete(conv.id);
               }
             } else {
-              // Route to CLI agent via subprocess
+              // Route to CLI agent via ACP (Agent Client Protocol) — spawn the
+              // agent's ACP server over stdio and drive one non-interactive
+              // prompt. Chunks stream through message.stream as they arrive;
+              // the final accumulated text is persisted to the conversation.
               const agentKey = CLI_AGENTS[backend] ? backend : CLI_AGENTS[convType] ? convType : null;
               if (!agentKey) {
                 conv.messages.push({ id: generateId(), role: 'assistant', content: `Unsupported agent type: ${convType}. Please use the built-in Employee #1 agent.`, created_at: Date.now() });
@@ -549,11 +537,50 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
                 ctx.saveConversations();
                 return;
               }
-              setConvStatus(conv, 'running');
-              const reply = await execCLIAgent(agent.cmd, msg.content || '');
-              if (reply) {
-                conv.messages.push({ id: generateId(), role: 'assistant', content: reply, created_at: Date.now() });
+              if (agent.acpArgs.length === 0) {
+                conv.messages.push({ id: generateId(), role: 'assistant', content: `${agent.label} 尚未支持 ACP 对话，请使用内置 1号员工 或切换其他 agent。`, created_at: Date.now() });
                 ctx.saveConversations();
+                return;
+              }
+              setConvStatus(conv, 'running');
+              const { runAcpPrompt } = await import('./acp-client');
+              const result = await runAcpPrompt({
+                cmd: agent.cmd,
+                args: agent.acpArgs,
+                cwd: process.cwd(),
+                prompt: msg.content || '',
+                conversationId: conv.id,
+                msgId: ackMsgId,
+                broadcast: (type: string, payload: unknown) => {
+                  if (Employee1AgentService.wsBroadcast) {
+                    Employee1AgentService.wsBroadcast(type, payload);
+                  }
+                },
+              });
+              if (result.ok) {
+                if (result.text) {
+                  conv.messages.push({ id: generateId(), role: 'assistant', content: result.text, created_at: Date.now() });
+                  ctx.saveConversations();
+                  if (Employee1AgentService.wsBroadcast) {
+                    Employee1AgentService.wsBroadcast('message.stream', {
+                      type: 'content',
+                      conversation_id: conv.id,
+                      msg_id: ackMsgId,
+                      data: result.text,
+                    });
+                  }
+                }
+              } else {
+                conv.messages.push({ id: generateId(), role: 'assistant', content: `对话失败：${result.error || 'ACP 连接错误'}`, created_at: Date.now() });
+                ctx.saveConversations();
+                if (Employee1AgentService.wsBroadcast) {
+                  Employee1AgentService.wsBroadcast('message.stream', {
+                    type: 'error',
+                    conversation_id: conv.id,
+                    msg_id: ackMsgId,
+                    data: `对话失败：${result.error || 'ACP 连接错误'}`,
+                  });
+                }
               }
               setConvStatus(conv, 'done');
             }
