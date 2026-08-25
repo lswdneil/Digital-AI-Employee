@@ -31,6 +31,8 @@ import { ChannelManager } from './channels/channel-plugin';
 import { CronScheduler, type CronSchedule } from './channels/cron-scheduler'
 import { TelegramChannel } from './channels/telegram'
 import { EmailService } from './email-service'
+import { EmailWatcher } from './email-watcher'
+import { loadEmailCredentials } from './email-service'
 import type { SkillRegistryEntry } from './orchestration/team-strategy'
 import { tracer } from './tracing';
 import { guardrails, type GuardrailResult } from './guardrails';
@@ -137,6 +139,9 @@ export class Employee1AgentService {
   skills: Map<string, SkillRegistryEntry> = new Map()
   /** Email assistant MCP client (external npx email-mcp server). */
   email = new EmailService()
+
+  /** Periodic new-mail detector (REQ-004 "cron 兜底"). */
+  emailWatcher: EmailWatcher | null = null
 
   // -----------------------------------------------------------------------
   // Performance Stats
@@ -1085,6 +1090,7 @@ export class Employee1AgentService {
   async dispose(): Promise<void> {
     this.teardownEventForwarding();
     await this.disposeAllPoolEntries();
+    this.stopEmailWatcher();
     await this.email.close().catch(() => {});
 
     // Stop channel plugins to release resources
@@ -1147,6 +1153,48 @@ export class Employee1AgentService {
       return await this.executeTeamTask(task.task)
     })
     this.cronScheduler.startAll()
+  }
+
+  /**
+   * Start the email new-mail watcher (REQ-004). The watcher runs whenever the
+   * service is up; each poll silently skips until credentials are configured
+   * (secure storage), so saving them later starts detection automatically. A
+   * fresh mailbox establishes a silent baseline so the user is not spammed
+   * with pre-existing mail. New mail triggers a WS `email.newMail` event so
+   * the renderer can surface an in-app notification (WeChat push via Heimdallr
+   * ships once the gateway is deployed — the WS event is the APP-side
+   * fallback).
+   */
+  initEmailWatcher(): void {
+    if (this.emailWatcher?.running) return;
+    this.stopEmailWatcher();
+    this.emailWatcher = new EmailWatcher({
+      email: this.email,
+      isConfigured: () => !!loadEmailCredentials(),
+      onNewMails: (mails) => this.onNewEmailsDetected(mails),
+    });
+    this.emailWatcher.start();
+    console.log('[EmailWatcher] started (15 min poll, waits for credentials)');
+  }
+
+  /** Stop the email watcher (idempotent). */
+  stopEmailWatcher(): void {
+    this.emailWatcher?.stop();
+    this.emailWatcher = null;
+  }
+
+  /** New mail detected — notify the renderer (WS event, all clients). */
+  private onNewEmailsDetected(mails: Array<{ uid: number | string; subject: string; from: string; date?: string }>): void {
+    const summary = mails
+      .slice(0, 5)
+      .map((m) => `${m.from}: ${m.subject}`)
+      .join('\n');
+    Employee1AgentService.wsBroadcast('email.newMail', {
+      mails,
+      summary,
+      count: mails.length,
+    });
+    console.log(`[EmailWatcher] ${mails.length} new mail(s) detected`);
   }
 
   /**

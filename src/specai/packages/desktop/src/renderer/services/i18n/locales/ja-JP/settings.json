@@ -1120,5 +1120,7 @@
   "emailAssistantClear": "設定をクリア",
   "emailAssistantSaved": "メールアシスタント設定を保存しました",
   "emailAssistantSaveFailed": "保存に失敗しました。再試行してください",
-  "emailAssistantCleared": "メールアシスタント設定をクリアしました"
+  "emailAssistantCleared": "メールアシスタント設定をクリアしました",
+  "emailNewMailTitle": "新しいメール",
+  "emailNewMailMore": "合計 {{count}} 件の新着メール"
 }

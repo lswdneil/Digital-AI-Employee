@@ -1522,6 +1522,8 @@ export type I18nKey =
   | 'settings.emailAssistantSaveFailed'
   | 'settings.emailAssistantSaved'
   | 'settings.emailAssistantSmtpHost'
+  | 'settings.emailNewMailMore'
+  | 'settings.emailNewMailTitle'
   | 'settings.env'
   | 'settings.envKeyPlaceholder'
   | 'settings.envLabel'

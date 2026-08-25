@@ -1120,5 +1120,7 @@
   "emailAssistantClear": "Очистить",
   "emailAssistantSaved": "Конфигурация почтового ассистента сохранена",
   "emailAssistantSaveFailed": "Не удалось сохранить. Повторите попытку",
-  "emailAssistantCleared": "Конфигурация почтового ассистента удалена"
+  "emailAssistantCleared": "Конфигурация почтового ассистента удалена",
+  "emailNewMailTitle": "Новое письмо",
+  "emailNewMailMore": "Всего {{count}} новых писем"
 }

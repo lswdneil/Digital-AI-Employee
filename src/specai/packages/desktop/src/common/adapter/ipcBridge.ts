@@ -1103,6 +1103,20 @@ export const notification = {
 };
 
 // ---------------------------------------------------------------------------
+// Email assistant — new-mail events pushed from the main process (REQ-004)
+// ---------------------------------------------------------------------------
+
+export type IEmailNewMailEvent = {
+  mails: Array<{ uid: number | string; subject: string; from: string; date?: string }>;
+  summary: string;
+  count: number;
+};
+
+export const email = {
+  newMail: wsEmitter<IEmailNewMailEvent>('email.newMail'),
+};
+
+// ---------------------------------------------------------------------------
 // Task management — stubbed (internal process management)
 // ---------------------------------------------------------------------------
 

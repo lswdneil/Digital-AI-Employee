@@ -135,19 +135,28 @@ export class EmailService {
 
   private async callTool(name: string, args: Record<string, unknown>): Promise<unknown> {
     const client = await this.ensureClient();
-    const result = await client.callTool({ name, arguments: args });
-    const content = result.content as Array<{ type?: string; text?: string }> | undefined;
-    const text = content?.[0]?.text;
-    if (typeof text === 'string') {
-      // The email-mcp server returns a JSON string payload — parse it so
-      // callers can read structured fields (.messages / .total / …).
-      try {
-        return JSON.parse(text);
-      } catch {
-        return text;
+    try {
+      // npx cold-start (package download) + IMAP fetch can take well over the
+      // SDK's 60s default — a generous cap avoids spurious watcher failures.
+      const result = await client.callTool({ name, arguments: args }, undefined, { timeout: 120_000 });
+      const content = result.content as Array<{ type?: string; text?: string }> | undefined;
+      const text = content?.[0]?.text;
+      if (typeof text === 'string') {
+        // The email-mcp server returns a JSON string payload — parse it so
+        // callers can read structured fields (.messages / .total / …).
+        try {
+          return JSON.parse(text);
+        } catch {
+          return text;
+        }
       }
+      return result;
+    } catch (err) {
+      // Self-heal: drop the dead connection so the next call reconnects
+      // (stdio process may have exited, or the request timed out).
+      await this.close().catch(() => {});
+      throw err;
     }
-    return result;
   }
 
   /** Extract the `.messages` array from a list/search tool payload. */

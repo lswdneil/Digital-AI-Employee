@@ -607,6 +607,9 @@ export async function startEmployee1Server(
     cronSchedulerWired = true;
     agentService.initCronScheduler();
     agentService.syncCronJobs(Array.from(cronJobs.values()), persistCronRun);
+    // Email assistant new-mail watcher (REQ-004) — starts only when
+    // credentials are configured; runs on its own 15 min poll.
+    agentService.initEmailWatcher();
   }
 
   if (dispatchHandlers(routeCtx, req, res, pathname, url)) return;

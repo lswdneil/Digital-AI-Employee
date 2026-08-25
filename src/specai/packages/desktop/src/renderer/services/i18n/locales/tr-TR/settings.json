@@ -1118,5 +1118,7 @@
   "emailAssistantClear": "Yapılandırmayı temizle",
   "emailAssistantSaved": "E-posta asistanı yapılandırması kaydedildi",
   "emailAssistantSaveFailed": "Kaydedilemedi, lütfen tekrar deneyin",
-  "emailAssistantCleared": "E-posta asistanı yapılandırması temizlendi"
+  "emailAssistantCleared": "E-posta asistanı yapılandırması temizlendi",
+  "emailNewMailTitle": "Yeni e-posta",
+  "emailNewMailMore": "Toplam {{count}} yeni e-posta"
 }

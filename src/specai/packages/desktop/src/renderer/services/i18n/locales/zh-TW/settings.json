@@ -1126,5 +1126,7 @@
   "emailAssistantClear": "清除設定",
   "emailAssistantSaved": "郵件助理設定已儲存",
   "emailAssistantSaveFailed": "儲存失敗，請重試",
-  "emailAssistantCleared": "已清除郵件助理設定"
+  "emailAssistantCleared": "已清除郵件助理設定",
+  "emailNewMailTitle": "新郵件",
+  "emailNewMailMore": "共 {{count}} 封新郵件"
 }
