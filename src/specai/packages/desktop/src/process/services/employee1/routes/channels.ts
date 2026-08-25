@@ -21,6 +21,7 @@ import { ChannelManager } from '../channels/channel-plugin';
 import { LarkChannel } from '../channels/lark';
 import { WeComChannel } from '../channels/wecom';
 import { TelegramChannel } from '../channels/telegram';
+import { DingTalkChannel } from '../channels/dingtalk';
 import { getDataPath } from '@process/utils/utils';
 import { getMonitorStatus, getBridgeToken, disconnectWeixinAccounts } from '../channels/weixin-bridge';
 import type {
@@ -93,6 +94,7 @@ let _manager: ChannelManager | null = null;
 const _lark = new LarkChannel();
 const _wecom = new WeComChannel();
 const _telegram = new TelegramChannel();
+const _dingtalk = new DingTalkChannel();
 
 interface PluginConfig extends ChannelConfig {
   enabled: boolean;
@@ -132,8 +134,9 @@ function getManager(): ChannelManager {
     _manager.register(_lark);
     _manager.register(_wecom);
     _manager.register(_telegram);
+    _manager.register(_dingtalk);
     const store = readStore();
-    for (const plugin of [_lark, _wecom, _telegram]) {
+    for (const plugin of [_lark, _wecom, _telegram, _dingtalk]) {
       const cfg = store.plugins[plugin.id] || { enabled: false, credentials: {}, extra: {} };
       plugin.initialize(cfg).catch((err: Error) =>
         console.error('[Channels] Failed to init ' + plugin.id + ':', errMsg(err))
@@ -158,6 +161,19 @@ async function applyConfig(pluginId: string, cfg: PluginConfig): Promise<void> {
     const token = String(creds.token || creds.botToken || '');
     cfg = { ...cfg, botToken: token };
   }
+  // DingTalk: frontend posts client_id/client_secret (AppKey/AppSecret) —
+  // normalize aliases so the channel always sees a canonical shape.
+  if (plugin instanceof DingTalkChannel) {
+    const creds = cfg.credentials || {};
+    cfg = {
+      ...cfg,
+      credentials: {
+        ...creds,
+        client_id: creds.client_id || creds.clientId || creds.appKey || '',
+        client_secret: creds.client_secret || creds.clientSecret || creds.appSecret || '',
+      },
+    };
+  }
   if (cfg.enabled) {
     await plugin.initialize(cfg);
     if (!plugin.isRunning()) await plugin.start();
@@ -176,7 +192,9 @@ function buildPluginStatus(plugin: ChannelPlugin): IChannelPluginStatus {
   const running = plugin.isRunning();
   const hasToken = !!cfg.credentials?.app_secret
     || !!cfg.credentials?.webhook_key
-    || !!cfg.credentials?.app_id;
+    || !!cfg.credentials?.app_id
+    || !!cfg.credentials?.client_secret
+    || !!cfg.credentials?.token;
 
   let extensionMeta: IChannelPluginStatus['extensionMeta'];
   if (plugin.id === 'lark') {
@@ -204,11 +222,22 @@ function buildPluginStatus(plugin: ChannelPlugin): IChannelPluginStatus {
         { key: 'callback_config.port', label: 'Callback Port', type: 'number', required: false, default: 0 },
       ],
     };
+  } else if (plugin.id === 'dingtalk') {
+    extensionMeta = {
+      description: 'DingTalk Bot integration (Stream mode)',
+      extensionName: 'DingTalk Channel',
+      credentialFields: [
+        { key: 'client_id', label: 'Client ID (AppKey)', type: 'text', required: true },
+        { key: 'client_secret', label: 'Client Secret (AppSecret)', type: 'password', required: true },
+      ],
+      configFields: [],
+    };
   }
 
   let activeUsers = 0;
   if (plugin instanceof LarkChannel) activeUsers = plugin.getAuthorizedUsers().length;
   else if (plugin instanceof WeComChannel) activeUsers = plugin.getAuthorizedUsers().length;
+  else if (plugin instanceof DingTalkChannel) activeUsers = plugin.getAuthorizedUsers().length;
 
   return {
     id: plugin.id,
@@ -230,7 +259,7 @@ function buildSessions(plugin: ChannelPlugin): IChannelSession[] {
     id: string; platformUserId: string; display_name?: string;
     authorizedAt: number; lastActive?: number; session_id?: string;
   }> = [];
-  if (plugin instanceof LarkChannel || plugin instanceof WeComChannel) {
+  if (plugin instanceof LarkChannel || plugin instanceof WeComChannel || plugin instanceof DingTalkChannel) {
     users = plugin.getAuthorizedUsers();
   }
   return users.map((u): {
@@ -617,7 +646,7 @@ export async function handleChannelRoute(
         const plugin = manager.getPlugin(p.id);
         if (!plugin) continue;
         let pairings: ChannelPairing[] = [];
-        if (plugin instanceof LarkChannel || plugin instanceof WeComChannel) pairings = plugin.getPendingPairings();
+        if (plugin instanceof LarkChannel || plugin instanceof WeComChannel || plugin instanceof DingTalkChannel) pairings = plugin.getPendingPairings();
         for (const p of pairings) {
           allPairings.push({
             code: p.code, platformUserId: p.platformUserId, platformType: p.platformType,
@@ -637,7 +666,7 @@ export async function handleChannelRoute(
       for (const p of manager.getStatuses()) {
         const plugin = manager.getPlugin(p.id);
         if (!plugin) continue;
-        if (plugin instanceof LarkChannel || plugin instanceof WeComChannel) {
+        if (plugin instanceof LarkChannel || plugin instanceof WeComChannel || plugin instanceof DingTalkChannel) {
           const user = plugin.approvePairing(code);
           if (user) {
             const cfg = getPluginConfig(p.id);
@@ -660,7 +689,7 @@ export async function handleChannelRoute(
       for (const p of manager.getStatuses()) {
         const plugin = manager.getPlugin(p.id);
         if (!plugin) continue;
-        if ((plugin instanceof LarkChannel || plugin instanceof WeComChannel) && plugin.rejectPairing(code)) {
+        if ((plugin instanceof LarkChannel || plugin instanceof WeComChannel || plugin instanceof DingTalkChannel) && plugin.rejectPairing(code)) {
           json(res, { rejected: true }); return true;
         }
       }
@@ -675,7 +704,7 @@ export async function handleChannelRoute(
         const plugin = manager.getPlugin(p.id);
         if (!plugin) continue;
         let users: ChannelUser[] = [];
-        if (plugin instanceof LarkChannel || plugin instanceof WeComChannel) users = plugin.getAuthorizedUsers();
+        if (plugin instanceof LarkChannel || plugin instanceof WeComChannel || plugin instanceof DingTalkChannel) users = plugin.getAuthorizedUsers();
         for (const u of users) {
           allUsers.push({
             id: u.id, platformUserId: u.platformUserId, platformType: u.platformType,
@@ -696,7 +725,7 @@ export async function handleChannelRoute(
       for (const p of manager.getStatuses()) {
         const plugin = manager.getPlugin(p.id);
         if (!plugin) continue;
-        if (plugin instanceof LarkChannel || plugin instanceof WeComChannel) {
+        if (plugin instanceof LarkChannel || plugin instanceof WeComChannel || plugin instanceof DingTalkChannel) {
           if (plugin.revokeUser(userId)) {
             const cfg = getPluginConfig(p.id);
             const newCfg: PluginConfig = { ...cfg, extra: { ...cfg.extra, authorizedUsers: plugin.getAuthorizedUsers() } };
@@ -878,7 +907,7 @@ let _channelReplyHandler: ChannelReplyHandler | null = null;
 export function initChannelMessageHandlers(handler: ChannelReplyHandler): void {
   _channelReplyHandler = handler;
   const manager = getManager();
-  for (const plugin of [_lark, _wecom, _telegram]) {
+  for (const plugin of [_lark, _wecom, _telegram, _dingtalk]) {
     const p = plugin as unknown as { setMessageHandler?: (h: (msg: ChannelMessage) => Promise<string>) => void };
     if (typeof p.setMessageHandler === 'function') {
       p.setMessageHandler(async (msg) => {
