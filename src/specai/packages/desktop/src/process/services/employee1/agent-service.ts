@@ -38,6 +38,10 @@ import { tracer } from './tracing';
 import { guardrails, type GuardrailResult } from './guardrails';
 
 // ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
@@ -175,7 +179,7 @@ export class Employee1AgentService {
 
   /** Custom tool names that must be active on every session (Pi SDK only
    * activates tools listed in `tools`). Names match buildEmailTools(). */
-  private static readonly EMAIL_TOOL_NAMES = ['email_list_recent', 'email_search', 'email_get'];
+  private static readonly EMAIL_TOOL_NAMES = ['email_list_recent', 'email_search', 'email_get', 'email_triage'];
 
   /** Per-prompt state of the MAIN session (channels / default / health). */
   private mainRunState: PromptRunState = {
@@ -1182,7 +1186,7 @@ export class Employee1AgentService {
     this.emailWatcher = null;
   }
 
-  /** New mail detected — notify the renderer (WS event) + push to WeChat. */
+  /** New mail detected — record tasks, notify the renderer (WS) + WeChat. */
   private onNewEmailsDetected(
     accountId: string,
     mails: Array<{ uid: number | string; subject: string; from: string; date?: string }>,
@@ -1191,17 +1195,43 @@ export class Employee1AgentService {
       .slice(0, 5)
       .map((m) => `${m.from}: ${m.subject}`)
       .join('\n');
-    Employee1AgentService.wsBroadcast('email.newMail', {
-      account_id: accountId,
-      mails,
-      summary,
-      count: mails.length,
-    });
-    console.log(`[EmailWatcher] ${mails.length} new mail(s) detected for ${accountId}`);
-    // Push to the user's personal WeChat via the weixin-bridge (best-effort;
-    // the bridge account carries the bound userId so this is a true outbound
-    // push — no incoming message required).
-    void this.pushNewMailsToWechat(accountId, mails, summary);
+    // Every new mail becomes a tracked task (事务状态机). Rule-based silent
+    // handling: obvious junk/subscription domains are auto-ignored so they
+    // never disturb the user; everything else is left 'new' for the employee
+    // to triage (agent decides on demand) or for the user to see.
+    const visible: typeof mails = [];
+    void (async () => {
+      const { upsertEmailTask, setEmailTaskCategory, getEmailTasks, classifyByRule } = await import('./routes/email-task-store');
+      const base = getDataPath();
+      for (const m of mails) {
+        upsertEmailTask(base, accountId, {
+          uid: m.uid,
+          subject: m.subject,
+          from: m.from,
+          date: m.date,
+        });
+        const cat = classifyByRule(m);
+        if (cat) {
+          setEmailTaskCategory(base, accountId, m.uid, cat);
+          if (cat === 'junk' || cat === 'subscription') continue; // silent
+        }
+        visible.push(m);
+      }
+      // Re-read so the WS payload reflects current states
+      const tasks = getEmailTasks(base, accountId);
+      const visibleTasks = tasks.filter((t) => visible.some((v) => String(v.uid) === String(t.uid)));
+      Employee1AgentService.wsBroadcast('email.newMail', {
+        account_id: accountId,
+        mails,
+        summary,
+        count: mails.length,
+        tasks: visibleTasks,
+      });
+      console.log(`[EmailWatcher] ${mails.length} new mail(s) detected for ${accountId} (${visibleTasks.length} visible)`);
+      if (visible.length > 0) {
+        void this.pushNewMailsToWechat(accountId, visible, summary);
+      }
+    })();
   }
 
   /** Best-effort WeChat push of new-mail summaries (never throws). */
@@ -1588,6 +1618,53 @@ Complete this task and provide your result below.
           const uid = String(args.uid ?? '');
           const detail = await this.email.getMessage(account, uid);
           return textResult(JSON.stringify(detail ?? { error: 'not found' }));
+        },
+      },
+      {
+        name: 'email_triage',
+        label: 'Triage Email (Employee Judgment)',
+        description:
+          'Record your judgment on an email from the user\'s interest standpoint: classify it (transactional/relational/informational/opportunity/risk/junk/subscription), summarize what it means for the user, recommend an action, and state your reasoning. Use AFTER reading an email with email_get. Junk/subscription are auto-marked ignored. Returns the updated task.',
+        parameters: {
+          type: 'object',
+          properties: {
+            account: { type: 'string', description: 'Account id, email, or 1-based index (default first account)' },
+            uid: { type: 'string', description: 'Email uid being judged' },
+            subject: { type: 'string', description: 'Email subject (for the task record)' },
+            from: { type: 'string', description: 'Sender address' },
+            date: { type: 'string', description: 'Optional ISO date of the mail' },
+            category: {
+              type: 'string',
+              description: 'transactional | relational | informational | opportunity | risk | junk | subscription',
+            },
+            summary: { type: 'string', description: '判断摘要 — 这封邮件对用户意味着什么、涉及什么利益' },
+            suggestedAction: { type: 'string', description: '建议动作 — 需要用户做什么，或员工打算做什么' },
+            reason: { type: 'string', description: '理由 — 为什么这样判断' },
+            handled: { type: 'boolean', description: '是否已由员工代为处理（自动归档/归类等），默认 false' },
+          },
+          required: ['uid', 'category', 'summary', 'suggestedAction'],
+        },
+        execute: async (args: Record<string, unknown>) => {
+          const account = resolveAccount(args);
+          const uid = String(args.uid ?? '');
+          const category = String(args.category || 'unknown') as 'transactional' | 'relational' | 'informational' | 'opportunity' | 'risk' | 'junk' | 'subscription' | 'unknown';
+          const { upsertEmailTask, setEmailTaskCategory, recordEmailTaskDecision } = await import('./routes/email-task-store');
+          const base = getDataPath();
+          upsertEmailTask(base, account ?? 'default', {
+            uid,
+            subject: String(args.subject ?? ''),
+            from: String(args.from ?? ''),
+            date: args.date ? String(args.date) : undefined,
+          });
+          setEmailTaskCategory(base, account ?? 'default', uid, category);
+          const task = recordEmailTaskDecision(base, account ?? 'default', uid, {
+            summary: String(args.summary ?? ''),
+            suggestedAction: String(args.suggestedAction ?? ''),
+            reason: String(args.reason ?? ''),
+            handled: args.handled === true,
+            source: 'agent',
+          });
+          return textResult(JSON.stringify(task ?? { ok: true }));
         },
       },
     ];

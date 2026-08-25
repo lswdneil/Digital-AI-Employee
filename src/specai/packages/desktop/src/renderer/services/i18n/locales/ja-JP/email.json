@@ -27,5 +27,16 @@
   "composeCancel": "キャンセル",
   "composeConfirmSend": "確認して送信",
   "composeSent": "メールを送信しました",
-  "composeFailed": "送信に失敗しました"
+  "composeFailed": "送信に失敗しました",
+  "pageTabTasks": "タスク",
+  "taskNeedsMe": "対応が必要",
+  "taskHandled": "処理済み",
+  "taskAll": "すべて",
+  "taskEmpty": "対応が必要なものはありません",
+  "taskDecision": "従業員の判断",
+  "taskSuggested": "提案",
+  "taskMarkPending": "保留にマーク",
+  "taskMarkHandled": "処理済みに",
+  "taskMarkIgnored": "無視",
+  "chatTriage": "🧠 従業員が仕分け"
 }

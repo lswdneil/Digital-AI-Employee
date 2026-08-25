@@ -27,5 +27,16 @@
   "composeCancel": "취소",
   "composeConfirmSend": "확인 후 보내기",
   "composeSent": "메일이 전송되었습니다",
-  "composeFailed": "전송에 실패했습니다"
+  "composeFailed": "전송에 실패했습니다",
+  "pageTabTasks": "작업",
+  "taskNeedsMe": "처리 필요",
+  "taskHandled": "처리됨",
+  "taskAll": "전체",
+  "taskEmpty": "처리가 필요한 항목이 없습니다",
+  "taskDecision": "직원 판단",
+  "taskSuggested": "제안",
+  "taskMarkPending": "대기로 표시",
+  "taskMarkHandled": "처리됨으로 표시",
+  "taskMarkIgnored": "무시",
+  "chatTriage": "🧠 직원 분류"
 }

@@ -27,5 +27,16 @@
   "composeCancel": "取消",
   "composeConfirmSend": "確認傳送",
   "composeSent": "郵件已傳送",
-  "composeFailed": "傳送失敗"
+  "composeFailed": "傳送失敗",
+  "pageTabTasks": "事務",
+  "taskNeedsMe": "待你處理",
+  "taskHandled": "已處理",
+  "taskAll": "全部",
+  "taskEmpty": "暫無待處理事項",
+  "taskDecision": "員工判斷",
+  "taskSuggested": "建議",
+  "taskMarkPending": "標記待處理",
+  "taskMarkHandled": "標記已處理",
+  "taskMarkIgnored": "忽略",
+  "chatTriage": "🧠 員工篩選"
 }

@@ -27,5 +27,16 @@
   "composeCancel": "Cancel",
   "composeConfirmSend": "Confirm & Send",
   "composeSent": "Email sent",
-  "composeFailed": "Send failed"
+  "composeFailed": "Send failed",
+  "pageTabTasks": "Tasks",
+  "taskNeedsMe": "Needs me",
+  "taskHandled": "Handled",
+  "taskAll": "All",
+  "taskEmpty": "Nothing needs your attention",
+  "taskDecision": "Employee judgment",
+  "taskSuggested": "Suggestion",
+  "taskMarkPending": "Mark pending",
+  "taskMarkHandled": "Mark handled",
+  "taskMarkIgnored": "Ignore",
+  "chatTriage": "🧠 Employee triage"
 }

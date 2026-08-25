@@ -27,5 +27,16 @@
   "composeCancel": "Отмена",
   "composeConfirmSend": "Подтвердить и отправить",
   "composeSent": "Письмо отправлено",
-  "composeFailed": "Ошибка отправки"
+  "composeFailed": "Ошибка отправки",
+  "pageTabTasks": "Задачи",
+  "taskNeedsMe": "Нужны мне",
+  "taskHandled": "Обработано",
+  "taskAll": "Все",
+  "taskEmpty": "Нет задач, требующих внимания",
+  "taskDecision": "Решение сотрудника",
+  "taskSuggested": "Рекомендация",
+  "taskMarkPending": "Отметить ожидающим",
+  "taskMarkHandled": "Отметить обработанным",
+  "taskMarkIgnored": "Игнорировать",
+  "chatTriage": "🧠 Разбор сотрудником"
 }

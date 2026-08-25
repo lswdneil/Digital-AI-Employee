@@ -70,9 +70,15 @@ const EmailSiderSection: React.FC<EmailSiderSectionProps> = ({
         <>
           <SiderItem
             icon={null}
-            name={t('sider.emailChat', { defaultValue: '邮件对话' })}
-            selected={pathname === '/email/inbox'}
+            name={t('sider.emailTasks', { defaultValue: '事务' })}
+            selected={pathname === '/email/inbox' || pathname === '/email/inbox'}
             onClick={() => handleEmailClick('/email/inbox')}
+          />
+          <SiderItem
+            icon={null}
+            name={t('sider.emailChat', { defaultValue: '邮件对话' })}
+            selected={pathname === '/email/chat'}
+            onClick={() => handleEmailClick('/email/chat')}
           />
           <SiderItem
             icon={null}

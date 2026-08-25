@@ -1141,6 +1141,30 @@ export type IEmailActivity = {
   created_at: number;
 };
 
+export type IEmailTaskCategory =
+  | 'transactional' | 'relational' | 'informational'
+  | 'opportunity' | 'risk' | 'junk' | 'subscription' | 'unknown';
+
+export type IEmailTaskState = 'new' | 'pending' | 'handled' | 'ignored' | 'escalated';
+
+export type IEmailTask = {
+  uid: string | number;
+  subject: string;
+  from: string;
+  date?: string;
+  category: IEmailTaskCategory;
+  state: IEmailTaskState;
+  decision?: {
+    summary: string;
+    suggestedAction: string;
+    reason: string;
+    handled?: boolean;
+    source?: 'agent' | 'rule' | 'user';
+  };
+  updated_at: number;
+  created_at: number;
+};
+
 export type IEmailNewMailEvent = {
   account_id?: string;
   mails: Array<{ uid: number | string; subject: string; from: string; date?: string }>;
@@ -1190,6 +1214,37 @@ export const email = {
     { conversation_id: string; messages: Array<{ id: string; role: string; content: unknown; created_at: number }> },
     { accountId: string }
   >((p) => `/api/email/${encodeURIComponent(p.accountId)}/chat`),
+  // ── Task state machine (事务状态机) ──
+  listTasks: httpGet<IEmailTask[], { accountId: string }>(
+    (p) => `/api/email/${encodeURIComponent(p.accountId)}/tasks`
+  ),
+  syncTasks: httpPost<
+    IEmailTask[],
+    { accountId: string; mails: Array<{ uid: string | number; subject: string; from: string; date?: string }> }
+  >((p) => `/api/email/${encodeURIComponent(p.accountId)}/tasks/sync`),
+  setTaskState: httpPost<
+    IEmailTask,
+    { accountId: string; uid: string | number; state: IEmailTaskState }
+  >((p) => `/api/email/${encodeURIComponent(p.accountId)}/tasks/${encodeURIComponent(String(p.uid))}/state`),
+  setTaskCategory: httpPost<
+    IEmailTask,
+    { accountId: string; uid: string | number; category: IEmailTaskCategory }
+  >((p) => `/api/email/${encodeURIComponent(p.accountId)}/tasks/${encodeURIComponent(String(p.uid))}/category`),
+  recordTaskDecision: httpPost<
+    IEmailTask,
+    {
+      accountId: string;
+      uid: string | number;
+      summary: string;
+      suggestedAction: string;
+      reason?: string;
+      handled?: boolean;
+      source?: 'agent' | 'rule' | 'user';
+    }
+  >((p) => `/api/email/${encodeURIComponent(p.accountId)}/tasks/${encodeURIComponent(String(p.uid))}/decision`),
+  removeTask: httpDelete<void, { accountId: string; uid: string | number }>(
+    (p) => `/api/email/${encodeURIComponent(p.accountId)}/tasks/${encodeURIComponent(String(p.uid))}`
+  ),
 };
 
 // ---------------------------------------------------------------------------

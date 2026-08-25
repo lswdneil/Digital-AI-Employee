@@ -24,6 +24,16 @@ import { collectBody } from '../utils';
 // on window.electronAPI and returns null in the main process).
 import type { EmailCredentials } from '../../../../common/specai/emailCredentials';
 import { loadAccountsMain, saveEmailAccountMain, removeEmailAccountMain } from './email-account-store';
+import {
+  getEmailTasks,
+  upsertEmailTask,
+  setEmailTaskCategory,
+  recordEmailTaskDecision,
+  setEmailTaskState,
+  removeEmailTask,
+  type EmailTaskCategory,
+  type EmailTaskState,
+} from './email-task-store';
 
 const ACTIVITIES_DIR = 'employee1-email-activities';
 
@@ -269,6 +279,117 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
       .getMessage(accountId, uid)
       .then((detail) => (detail ? send(200, { ok: true, data: detail }) : send(404, { ok: false, error: '邮件不存在' })))
       .catch((e: unknown) => send(500, { ok: false, error: errMsg(e) }));
+    return true;
+  }
+
+  // ── Task state machine (事务状态机) ──────────────────────────────────
+  // GET /api/email/:accountId/tasks — all tasks for the account
+  const tasksMatch = pathname.match(/^\/api\/email\/([^/]+)\/tasks$/);
+  if (tasksMatch && req.method === 'GET') {
+    const accountId = decodeURIComponent(tasksMatch[1]);
+    send(200, { ok: true, data: getEmailTasks(getDataPath(), accountId) });
+    return true;
+  }
+
+  // POST /api/email/:accountId/tasks/sync — upsert current mailbox into the
+  // task store (called by the page on load, so every mail becomes a task).
+  const tasksSyncMatch = pathname.match(/^\/api\/email\/([^/]+)\/tasks\/sync$/);
+  if (tasksSyncMatch && req.method === 'POST') {
+    const accountId = decodeURIComponent(tasksSyncMatch[1]);
+    collectBody(req, res, (body: string) => {
+      try {
+        const input = JSON.parse(body) as { mails?: Array<{ uid: string | number; subject: string; from: string; date?: string }> };
+        const mails = Array.isArray(input.mails) ? input.mails : [];
+        const synced = mails.map((m) => upsertEmailTask(getDataPath(), accountId, {
+          uid: m.uid,
+          subject: String(m.subject ?? ''),
+          from: String(m.from ?? ''),
+          date: m.date,
+        }));
+        send(200, { ok: true, data: synced });
+      } catch (e) {
+        send(400, { ok: false, error: errMsg(e) });
+      }
+    });
+    return true;
+  }
+
+  // POST /api/email/:accountId/tasks/:uid/state — user/agent state change
+  const taskStateMatch = pathname.match(/^\/api\/email\/([^/]+)\/tasks\/([^/]+)\/state$/);
+  if (taskStateMatch && req.method === 'POST') {
+    const accountId = decodeURIComponent(taskStateMatch[1]);
+    const uid = decodeURIComponent(taskStateMatch[2]);
+    collectBody(req, res, (body: string) => {
+      try {
+        const input = JSON.parse(body) as { state?: EmailTaskState };
+        if (!input.state) { send(400, { ok: false, error: 'state 必填' }); return; }
+        const task = setEmailTaskState(getDataPath(), accountId, uid, input.state);
+        if (!task) { send(404, { ok: false, error: '任务不存在' }); return; }
+        send(200, { ok: true, data: task });
+      } catch (e) {
+        send(400, { ok: false, error: errMsg(e) });
+      }
+    });
+    return true;
+  }
+
+  // POST /api/email/:accountId/tasks/:uid/category — agent/rule triage
+  const taskCatMatch = pathname.match(/^\/api\/email\/([^/]+)\/tasks\/([^/]+)\/category$/);
+  if (taskCatMatch && req.method === 'POST') {
+    const accountId = decodeURIComponent(taskCatMatch[1]);
+    const uid = decodeURIComponent(taskCatMatch[2]);
+    collectBody(req, res, (body: string) => {
+      try {
+        const input = JSON.parse(body) as { category?: EmailTaskCategory };
+        if (!input.category) { send(400, { ok: false, error: 'category 必填' }); return; }
+        const task = setEmailTaskCategory(getDataPath(), accountId, uid, input.category);
+        if (!task) { send(404, { ok: false, error: '任务不存在' }); return; }
+        send(200, { ok: true, data: task });
+      } catch (e) {
+        send(400, { ok: false, error: errMsg(e) });
+      }
+    });
+    return true;
+  }
+
+  // POST /api/email/:accountId/tasks/:uid/decision — employee judgment
+  const taskDecisionMatch = pathname.match(/^\/api\/email\/([^/]+)\/tasks\/([^/]+)\/decision$/);
+  if (taskDecisionMatch && req.method === 'POST') {
+    const accountId = decodeURIComponent(taskDecisionMatch[1]);
+    const uid = decodeURIComponent(taskDecisionMatch[2]);
+    collectBody(req, res, (body: string) => {
+      try {
+        const input = JSON.parse(body) as {
+          summary?: string; suggestedAction?: string; reason?: string;
+          handled?: boolean; source?: 'agent' | 'rule' | 'user';
+        };
+        if (!input.summary && !input.suggestedAction) {
+          send(400, { ok: false, error: 'summary 或 suggestedAction 必填' });
+          return;
+        }
+        const task = recordEmailTaskDecision(getDataPath(), accountId, uid, {
+          summary: String(input.summary ?? ''),
+          suggestedAction: String(input.suggestedAction ?? ''),
+          reason: String(input.reason ?? ''),
+          handled: input.handled,
+          source: input.source,
+        });
+        if (!task) { send(404, { ok: false, error: '任务不存在' }); return; }
+        send(200, { ok: true, data: task });
+      } catch (e) {
+        send(400, { ok: false, error: errMsg(e) });
+      }
+    });
+    return true;
+  }
+
+  // DELETE /api/email/:accountId/tasks/:uid
+  const taskDelMatch = pathname.match(/^\/api\/email\/([^/]+)\/tasks\/([^/]+)$/);
+  if (taskDelMatch && req.method === 'DELETE') {
+    const accountId = decodeURIComponent(taskDelMatch[1]);
+    const uid = decodeURIComponent(taskDelMatch[2]);
+    removeEmailTask(getDataPath(), accountId, uid);
+    send(200, { ok: true });
     return true;
   }
 

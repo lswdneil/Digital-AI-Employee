@@ -27,5 +27,16 @@
   "composeCancel": "İptal",
   "composeConfirmSend": "Onayla ve Gönder",
   "composeSent": "E-posta gönderildi",
-  "composeFailed": "Gönderilemedi"
+  "composeFailed": "Gönderilemedi",
+  "pageTabTasks": "Görevler",
+  "taskNeedsMe": "Beni gerektirir",
+  "taskHandled": "İşlendi",
+  "taskAll": "Tümü",
+  "taskEmpty": "İlginizi gerektiren bir şey yok",
+  "taskDecision": "Çalışan değerlendirmesi",
+  "taskSuggested": "Öneri",
+  "taskMarkPending": "Bekliyor işaretle",
+  "taskMarkHandled": "İşlendi işaretle",
+  "taskMarkIgnored": "Yoksay",
+  "chatTriage": "🧠 Çalışan sınıflaması"
 }

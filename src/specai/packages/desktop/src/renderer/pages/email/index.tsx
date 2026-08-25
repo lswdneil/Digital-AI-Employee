@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { ipcBridge } from '@/common';
 import type { IEmailAccountPublic } from '@/common/adapter/ipcBridge';
 import { useSettingsModal } from '@/renderer/components/settings/SettingsModal/useSettingsModal';
+import TaskPanel from './components/TaskPanel';
 import EmailChatPanel from './components/EmailChatPanel';
 import ReviewTimeline from './components/ReviewTimeline';
 import { isElectronDesktop } from '@/renderer/utils/platform';
@@ -188,10 +189,15 @@ const EmailPage: React.FC = () => {
       <div className='flex-1 min-h-0'>
         <Tabs
           className='h-full'
-          activeTab={tab === 'review' ? 'review' : 'inbox'}
+          activeTab={tab === 'review' ? 'review' : tab === 'chat' ? 'chat' : 'inbox'}
           onChange={(key) => navigate(`/email/${key}`)}
         >
-          <Tabs.TabPane key='inbox' title={t('email.pageTabChat', { defaultValue: '邮件对话' })}>
+          <Tabs.TabPane key='inbox' title={t('email.pageTabTasks', { defaultValue: '事务' })}>
+            <div className='h-full'>
+              <TaskPanel accountId={activeAccountId} />
+            </div>
+          </Tabs.TabPane>
+          <Tabs.TabPane key='chat' title={t('email.pageTabChat', { defaultValue: '邮件对话' })}>
             <div className='h-full'>
               <EmailChatPanel accountId={activeAccountId} />
             </div>

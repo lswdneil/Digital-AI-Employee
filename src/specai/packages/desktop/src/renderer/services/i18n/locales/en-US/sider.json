@@ -4,6 +4,7 @@
   "emailInbox": "Inbox",
   "emailCompose": "Compose",
   "emailChat": "Chat",
+  "emailTasks": "Tasks",
   "emailReview": "Review",
   "multiAgent": "Multi-Agent",
   "multiAgentOrchestrate": "Orchestrate Workflow",

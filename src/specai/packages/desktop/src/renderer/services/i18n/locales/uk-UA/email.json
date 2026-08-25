@@ -27,5 +27,16 @@
   "composeCancel": "Скасувати",
   "composeConfirmSend": "Підтвердити й надіслати",
   "composeSent": "Лист надіслано",
-  "composeFailed": "Помилка надсилання"
+  "composeFailed": "Помилка надсилання",
+  "pageTabTasks": "Завдання",
+  "taskNeedsMe": "Потребують мене",
+  "taskHandled": "Оброблено",
+  "taskAll": "Усі",
+  "taskEmpty": "Немає завдань, що потребують уваги",
+  "taskDecision": "Рішення співробітника",
+  "taskSuggested": "Рекомендація",
+  "taskMarkPending": "Позначити очікуючим",
+  "taskMarkHandled": "Позначити обробленим",
+  "taskMarkIgnored": "Ігнорувати",
+  "chatTriage": "🧠 Розбір співробітником"
 }
