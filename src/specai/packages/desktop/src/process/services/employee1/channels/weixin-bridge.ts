@@ -192,11 +192,21 @@ function headers(token?: string) {
 }
 
 // ── HTTP Client ───────────────────────────────────────────────────────
-async function wxPost(baseUrl: string, ep: string, body: any, token?: string, timeout = DEFAULT_API_TIMEOUT, validate?: (data: any) => string | null) {
+/** True for AbortSignal.timeout() timeouts (normal long-poll idle, not a failure). */
+function isTimeoutError(e: unknown): boolean {
+  return e instanceof DOMException && e.name === 'TimeoutError';
+}
+
+async function wxPost(baseUrl: string, ep: string, body: any, token?: string, timeout = DEFAULT_API_TIMEOUT, validate?: (data: any) => string | null, externalSignal?: AbortSignal) {
   const url = new URL(ep, baseUrl.endsWith('/') ? baseUrl : baseUrl + '/');
+  // Combine the caller's abort signal with our own timeout so a stop() can
+  // cancel an in-flight long-poll immediately (DeepSeek-GUI requestSignal).
+  const signals: AbortSignal[] = [AbortSignal.timeout(timeout)];
+  if (externalSignal) signals.push(externalSignal);
+  const signal = signals.length === 1 ? signals[0] : AbortSignal.any(signals);
   const res = await fetch(url.toString(), {
     method: 'POST', headers: headers(token), body: JSON.stringify(body),
-    signal: AbortSignal.timeout(timeout),
+    signal,
   });
   const t = await res.text();
   let parsed: any;
@@ -305,7 +315,7 @@ function clearStaleAccountsForUserId(currentAccountId: string, userId: string): 
     if (id === currentAccountId) continue;
     try {
       const data: AccountData = JSON.parse(fs.readFileSync(accountPath(id), 'utf-8'));
-      if (data.userId?.trim() === userId) stopAccountMonitor(id);
+      if (data.userId?.trim() === userId) void stopAccountMonitor(id);
     } catch { /* file gone — nothing to inspect */ }
   }
   for (const id of listAccountIds()) {
@@ -345,16 +355,20 @@ interface DispatchMessage {
   text: string;
   ctxToken?: string;
   msgId: string;
+  /** Monitor abort signal — when aborted the reply is dropped (no zombie sends after stop). */
+  signal?: AbortSignal;
 }
 
 function dispatchToSender(dm: DispatchMessage): void {
   const task = async (): Promise<void> => {
     try {
+      if (dm.signal?.aborted) return;
       if (!_messageHandler) return;
       const reply = await _messageHandler(dm.text, dm.from);
+      if (dm.signal?.aborted) return;
       if (reply) {
         const savedCtx = dm.ctxToken || getContextToken(dm.accountId, dm.from);
-        await sendWeixinMessage(dm.baseUrl, dm.token, dm.from, reply, savedCtx);
+        await sendWeixinMessage(dm.baseUrl, dm.token, dm.from, reply, savedCtx, dm.signal);
         appendChannelMessage('weixin', {
           id: crypto.randomUUID().slice(0, 8),
           role: 'assistant', content: reply,
@@ -367,7 +381,7 @@ function dispatchToSender(dm: DispatchMessage): void {
       // messages. Rebuild the monitor connection to recover (DeepSeek-GUI
       // surfaced this with validateWeixinBusinessOk; we also self-heal).
       console.warn('[WeChatBridge] dispatch failed:', error instanceof Error ? error.message : String(error));
-      try { startAccountMonitor(dm.accountId); } catch { /* best-effort */ }
+      try { void startAccountMonitor(dm.accountId); } catch { /* best-effort */ }
     } finally {
       if (dm.msgId) processingMessages.delete(dm.msgId);
     }
@@ -432,7 +446,7 @@ function getContextToken(accountId: string, userId: string): string | undefined 
 }
 
 // ── Send message to WeChat (matches DeepSeek-GUI sendMessageWeixin) ─────
-async function sendWeixinMessage(baseUrl: string, token: string, toUserId: string, text: string, contextToken?: string): Promise<void> {
+async function sendWeixinMessage(baseUrl: string, token: string, toUserId: string, text: string, contextToken?: string, signal?: AbortSignal): Promise<void> {
   const msgId = 'e1-weixin-' + crypto.randomUUID();
   const body: any = {
     msg: {
@@ -446,7 +460,7 @@ async function sendWeixinMessage(baseUrl: string, token: string, toUserId: strin
     base_info: baseInfo(),
   };
   if (contextToken) body.msg.context_token = contextToken;
-  await wxPost(baseUrl, 'ilink/bot/sendmessage', body, token, DEFAULT_API_TIMEOUT, validateWeixinBusinessOk);
+  await wxPost(baseUrl, 'ilink/bot/sendmessage', body, token, DEFAULT_API_TIMEOUT, validateWeixinBusinessOk, signal);
 }
 
 /**
@@ -541,7 +555,7 @@ async function monitorAccount(accountId: string, signal: AbortSignal): Promise<v
     loopCount++;
     try {
       const resp = await wxPost(baseUrl, 'ilink/bot/getupdates',
-        { get_updates_buf: buf, base_info: baseInfo() }, token, timeout);
+        { get_updates_buf: buf, base_info: baseInfo() }, token, timeout, undefined, signal);
       if (loopCount === 1 || loopCount % 10 === 0) {
         flog('[WeChatBridge] getUpdates loop=' + loopCount + ' timeout=' + timeout);
       }
@@ -572,7 +586,7 @@ async function monitorAccount(accountId: string, signal: AbortSignal): Promise<v
       const msgs: WeixinMessage[] = Array.isArray(resp.msgs) ? resp.msgs : [];
       if (msgs.length > 0) console.log('[WeChatBridge] getUpdates: received ' + msgs.length + ' messages');
       for (const m of msgs) {
-        if (signal.aborted) return;
+        if (signal.aborted) break;
         if (m.message_type === MessageType.BOT) continue;
         const from = m.from_user_id || '';
         if (!from) continue;
@@ -592,12 +606,18 @@ async function monitorAccount(accountId: string, signal: AbortSignal): Promise<v
         const msgId = m.message_id || '';
         if (msgId && processingMessages.has(msgId)) continue;
         if (msgId) processingMessages.add(msgId);
-        dispatchToSender({ accountId, baseUrl, token, from, text, ctxToken, msgId });
+        dispatchToSender({ accountId, baseUrl, token, from, text, ctxToken, msgId, signal });
       }
 
     }
     } catch (e: unknown) {
-      if (signal.aborted) return;
+      if (signal.aborted) break;
+      // A long-poll timeout is normal idle behavior, not a failure — continue
+      // polling immediately instead of counting it against the backoff.
+      if (isTimeoutError(e)) {
+        flog('[WeChatBridge] getUpdates timeout (normal idle), continuing');
+        continue;
+      }
       flog('[WeChatBridge] getUpdates exception loop=' + loopCount + ': ' + (errMsg(e) || 'unknown'));
       _lastMonitorError = errMsg(e) || 'unknown error';
       failures++;
@@ -606,19 +626,28 @@ async function monitorAccount(accountId: string, signal: AbortSignal): Promise<v
     }
   }
 
-  // notifyStop on exit
-  try { await wxPost(baseUrl, 'ilink/bot/msg/notifystop', { base_info: baseInfo() }, token, 10_000); } catch {}
+  // Drain in-flight per-sender replies so the notifyStop does not race them
+  // (DeepSeek-GUI awaits Promise.allSettled before notifyStop).
+  await Promise.allSettled([...senderChains.values()]);
+
+  // notifyStop on exit — reached on BOTH normal loop end and abort (break),
+  // so the server never keeps a ghost session pushing to nobody.
+  try { await wxPost(baseUrl, 'ilink/bot/msg/notifystop', { base_info: baseInfo() }, token, 10_000, undefined, signal); } catch {}
 }
 
 function sleep(ms: number): Promise<void> { return new Promise(r => setTimeout(r, ms)); }
 
-function startAccountMonitor(accountId: string): void {
+async function startAccountMonitor(accountId: string): Promise<void> {
   // Don't abort a healthy running monitor — avoid unnecessary notifyStop/notifyStart
   const existing = monitors.get(accountId);
   if (existing && !existing.controller.signal.aborted) return;
+  // Wait for the old monitor to fully exit (incl. its notifyStop + in-flight
+  // sends) before opening a new long-poll — otherwise two monitors share the
+  // account's getupdates stream and steal each other's messages (DeepSeek-GUI
+  // awaits existing.promise in startAccountMonitor).
   if (existing) {
     existing.controller.abort();
-    monitors.delete(accountId);
+    await existing.promise;
   }
   const controller = new AbortController();
   const promise = monitorAccount(accountId, controller.signal).catch(() => {}).finally(() => {
@@ -627,22 +656,28 @@ function startAccountMonitor(accountId: string): void {
   monitors.set(accountId, { accountId, controller, promise });
 }
 
-function stopAccountMonitor(accountId: string): void {
-  monitors.get(accountId)?.controller.abort();
-  monitors.delete(accountId);
+async function stopAccountMonitor(accountId: string): Promise<void> {
+  const monitor = monitors.get(accountId);
+  if (!monitor) return;
+  monitor.controller.abort();
+  await monitor.promise;
 }
 
-export function startWeixinChannels(accountId?: string): string[] {
+export async function startWeixinChannels(accountId?: string): Promise<string[]> {
   const allIds = accountId ? [accountId] : listAccountIds().filter(id => loadAccount(id)?.token);
   // Skip legacy 'weixin' alias when a real account also exists
   const ids = allIds.length > 1 ? allIds.filter(id => id !== 'weixin') : allIds;
-  for (const id of ids) startAccountMonitor(id);
+  // Start sequentially so each monitor fully exits before the next opens
+  // (parallel starts on the same account would double-connect).
+  for (const id of ids) await startAccountMonitor(id);
   return ids;
 }
 
-export function stopWeixinChannels(accountId?: string): string[] {
+export async function stopWeixinChannels(accountId?: string): Promise<string[]> {
   const ids = accountId ? [accountId] : [...monitors.keys()];
-  for (const id of ids) stopAccountMonitor(id);
+  // Wait for every monitor (incl. its notifyStop + in-flight sends) so
+  // "stopped" actually means stopped — DeepSeek-GUI awaits allSettled.
+  await Promise.all(ids.map((id) => stopAccountMonitor(id)));
   return ids;
 }
 
@@ -653,8 +688,8 @@ export function stopWeixinChannels(accountId?: string): string[] {
  * and is intentionally NOT deleted — re-scanning with the same account
  * restores the old conversation.
  */
-export function disconnectWeixinAccounts(): string[] {
-  const stopped = stopWeixinChannels();
+export async function disconnectWeixinAccounts(): Promise<string[]> {
+  const stopped = await stopWeixinChannels();
   const removed: string[] = [];
   for (const id of listAccountIds()) {
     try {
@@ -664,7 +699,8 @@ export function disconnectWeixinAccounts(): string[] {
       removed.push(id);
     } catch { /* keep going */ }
   }
-  return stopped;
+  // Report what was actually removed (DeepSeek-GUI semantic mismatch fixed).
+  return removed.length > 0 ? removed : stopped;
 }
 
 // ── Monitor + account status diagnostics ────────────────────────────────
@@ -813,8 +849,8 @@ async function startServer(): Promise<string> {
           switch (rpc.method) {
             case 'web.login.start': ok(await handleLoginStart()); break;
             case 'web.login.wait': ok(await handleLoginWait(rpc.params || {})); break;
-            case 'channels.start': ok({ started: startWeixinChannels(rpc.params?.accountId) }); break;
-            case 'channels.stop': ok({ stopped: stopWeixinChannels(rpc.params?.accountId) }); break;
+            case 'channels.start': ok({ started: await startWeixinChannels(rpc.params?.accountId) }); break;
+            case 'channels.stop': ok({ stopped: await stopWeixinChannels(rpc.params?.accountId) }); break;
             case 'accounts.list': ok({ accounts: listAccountIds() }); break;
             default: fail('Unknown method: ' + rpc.method);
           }
@@ -829,8 +865,9 @@ async function startServer(): Promise<string> {
       activeBridgePort = port;
       flog('[WeChatBridge] Started on port ' + port);
       // Auto-start monitors for ALL saved accounts (like DeepSeek-GUI)
-      const restored = startWeixinChannels();
-      if (restored.length > 0) console.log('[WeChatBridge] Restored ' + restored.length + ' account monitors');
+      void startWeixinChannels().then((restored) => {
+        if (restored.length > 0) console.log('[WeChatBridge] Restored ' + restored.length + ' account monitors');
+      });
       resolve('http://127.0.0.1:' + port);
     });
     server.on('error', (err: any) => {
