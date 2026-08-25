@@ -36,6 +36,40 @@ function errMsg(e: unknown): string {
 }
 
 /**
+ * Lark/Feishu device-flow accounts hosts. The QR must ALWAYS be minted on
+ * accounts.feishu.cn — minting on accounts.larksuite.com yields an
+ * open.larksuite.com launcher link that the Lark app rejects as "链接已失效"
+ * / "Link expired" (same issue DeepSeek-GUI fixed). The poll switches to
+ * accounts.larksuite.com only once tenant_brand reveals a Lark tenant.
+ */
+const FEISHU_ACCOUNTS_URL = 'https://accounts.feishu.cn';
+const LARK_ACCOUNTS_URL = 'https://accounts.larksuite.com';
+type FeishuRegistrationDomain = 'feishu' | 'lark';
+
+/** Per device_code: which accounts host to poll (switches feishu -> lark once the tenant brand is known). */
+const feishuInstallDomains = new Map<string, FeishuRegistrationDomain>();
+const MAX_FEISHU_INSTALL_TARGETS = 64;
+
+function feishuAccountsBaseUrl(domain: FeishuRegistrationDomain): string {
+  return domain === 'lark' ? LARK_ACCOUNTS_URL : FEISHU_ACCOUNTS_URL;
+}
+
+function rememberFeishuInstallDomain(deviceCode: string, domain: FeishuRegistrationDomain): void {
+  feishuInstallDomains.delete(deviceCode);
+  feishuInstallDomains.set(deviceCode, domain);
+  while (feishuInstallDomains.size > MAX_FEISHU_INSTALL_TARGETS) {
+    const oldest = feishuInstallDomains.keys().next().value;
+    if (oldest !== undefined) feishuInstallDomains.delete(oldest);
+  }
+}
+
+function resolveFeishuInstallDomain(deviceCode: string): FeishuRegistrationDomain {
+  // Default feishu: minted on feishu.cn; the domain switches once
+  // tenant_brand reveals a Lark tenant.
+  return feishuInstallDomains.get(deviceCode) ?? 'feishu';
+}
+
+/**
  * The WeChat bridge is a local process; only allow loopback URLs so a caller
  * cannot turn httpPostJson into an SSRF probe against internal services.
  */
@@ -64,6 +98,7 @@ interface LarkOAuthResult {
   error?: string;
   client_id?: string;
   client_secret?: string;
+  user_info?: { tenant_brand?: string; open_id?: string };
 }
 
 /** A pending pairing request surfaced from a Lark/WeCom channel. */
@@ -462,10 +497,18 @@ export async function handleChannelRoute(
 
       try {
         if (provider === 'feishu' || provider === 'lark') {
-          const baseUrl = isLark ? 'https://accounts.larksuite.com' : 'https://accounts.feishu.cn';
+          // Always begin on Feishu — even for Lark. The official Lark CLI and
+          // the larksuite SDK both mint the QR on accounts.feishu.cn (so the
+          // user scans an open.feishu.cn launcher link) and only switch to
+          // Lark while polling once tenant_brand comes back "lark". Minting on
+          // accounts.larksuite.com yields an open.larksuite.com link that the
+          // Lark app rejects as "链接已失效" / "Link expired".
+          const baseUrl = FEISHU_ACCOUNTS_URL;
           const https = require('https');
           const result = await new Promise<LarkOAuthResult>((resolve, reject) => {
-            const body1 = 'action=begin&archetype=PersonalAgent&auth_method=client_secret&request_user_info=open_id';
+            // request_user_info includes tenant_brand so polling can detect a
+            // Lark tenant and switch the accounts host accordingly.
+            const body1 = 'action=begin&archetype=PersonalAgent&auth_method=client_secret&request_user_info=open_id%20tenant_brand';
             const req2 = https.request(baseUrl + '/oauth/v1/app/registration', {
               method: 'POST',
               headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -488,6 +531,7 @@ export async function handleChannelRoute(
             json(res, { ok: false, message: result.error_description || 'Failed to get QR code' });
             return true;
           }
+          rememberFeishuInstallDomain(deviceCode, 'feishu');
           json(res, {
             ok: true,
             url,
@@ -546,29 +590,47 @@ export async function handleChannelRoute(
       const body = await parseBody(req) as Record<string, unknown> | null;
       const provider = (body?.provider as string) || '';
       const deviceCode = (body?.deviceCode as string) || '';
-      const isLark = body?.isLark === true;
 
       try {
         if (provider === 'feishu' || provider === 'lark') {
-          const baseUrl = isLark ? 'https://accounts.larksuite.com' : 'https://accounts.feishu.cn';
+          let domain = resolveFeishuInstallDomain(deviceCode);
           const https = require('https');
-          const result = await new Promise<LarkOAuthResult>((resolve, reject) => {
-            const body2 = 'action=poll&device_code=' + encodeURIComponent(deviceCode);
-            const req2 = https.request(baseUrl + '/oauth/v1/app/registration', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            }, (res2: http.IncomingMessage) => {
-              let d = '';
-              res2.on('data', (c: string) => d += c);
-              res2.on('end', () => {
-                try { const j = JSON.parse(d); resolve(j); }
-                catch { reject(new Error(d)); }
+          const pollOnce = async (pollDomain: FeishuRegistrationDomain): Promise<LarkOAuthResult> => {
+            const baseUrl = feishuAccountsBaseUrl(pollDomain);
+            return new Promise<LarkOAuthResult>((resolve, reject) => {
+              const body2 = 'action=poll&device_code=' + encodeURIComponent(deviceCode);
+              const req2 = https.request(baseUrl + '/oauth/v1/app/registration', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+              }, (res2: http.IncomingMessage) => {
+                let d = '';
+                res2.on('data', (c: string) => d += c);
+                res2.on('end', () => {
+                  try { const j = JSON.parse(d); resolve(j); }
+                  catch { reject(new Error(d)); }
+                });
               });
+              req2.on('error', reject);
+              req2.write(body2);
+              req2.end();
             });
-            req2.on('error', reject);
-            req2.write(body2);
-            req2.end();
-          });
+          };
+
+          let result = await pollOnce(domain);
+          // Once the scanning user is identified as a Lark tenant, the
+          // credentials are issued by accounts.larksuite.com — switch there
+          // and re-poll immediately, then persist the switch for subsequent
+          // polls (matches the official CLI/SDK). The Feishu poll returns
+          // tenant_brand="lark" with no secret yet.
+          if (domain === 'feishu') {
+            const tenantBrand = result.user_info?.tenant_brand ?? '';
+            const hasSecret = Boolean(result.client_secret);
+            if (tenantBrand === 'lark' && !hasSecret) {
+              domain = 'lark';
+              rememberFeishuInstallDomain(deviceCode, 'lark');
+              result = await pollOnce(domain);
+            }
+          }
 
           const error = result.error || '';
           if (error === 'authorization_pending' || error === 'slow_down') {
@@ -576,6 +638,7 @@ export async function handleChannelRoute(
             return true;
           }
           if (error) {
+            feishuInstallDomains.delete(deviceCode);
             json(res, { done: false, error: result.error_description || error });
             return true;
           }
@@ -583,7 +646,7 @@ export async function handleChannelRoute(
           const appId = result.client_id || '';
           const appSecret = result.client_secret || '';
           if (appId && appSecret) {
-            const domain = isLark ? 'lark' : 'feishu';
+            feishuInstallDomains.delete(deviceCode);
             json(res, {
               done: true,
               kind: 'feishu',
