@@ -96,9 +96,61 @@ interface LarkOAuthResult {
   expire_in?: string | number;
   expires_in?: string | number;
   error?: string;
+  message?: string;
   client_id?: string;
   client_secret?: string;
   user_info?: { tenant_brand?: string; open_id?: string };
+}
+
+/**
+ * POST a form body to the Feishu/Lark device-flow endpoint with a hard
+ * timeout and HTTP status check (mirrors DeepSeek-GUI's postForm/postFormResult
+ * which use AbortSignal.timeout(10_000)). Without this, a hanging upstream
+ * keeps the QR handler's promise unsettled forever, accumulating sockets.
+ */
+function feishuDeviceFlowPost(
+  baseUrl: string,
+  formBody: string,
+  timeoutMs = 10_000
+): Promise<{ ok: boolean; status: number; data: LarkOAuthResult }> {
+  const https = require('https');
+  return new Promise((resolve, reject) => {
+    const req2 = https.request(baseUrl + '/oauth/v1/app/registration', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Content-Length': Buffer.byteLength(formBody),
+      },
+    }, (res2: http.IncomingMessage) => {
+      let d = '';
+      res2.on('data', (c: string) => d += c);
+      res2.on('end', () => {
+        let parsed: LarkOAuthResult;
+        try {
+          parsed = JSON.parse(d);
+        } catch {
+          // Non-JSON (e.g. an HTML error page from a gateway) — surface the
+          // status and a sanitized snippet instead of leaking raw HTML.
+          const status = res2.statusCode ?? 0;
+          reject(new Error(`Feishu request HTTP ${status}: ${d.trim().slice(0, 200) || 'non-JSON response'}`));
+          return;
+        }
+        const status = res2.statusCode ?? 0;
+        resolve({ ok: status >= 200 && status < 300, status, data: parsed });
+      });
+    });
+    req2.setTimeout(timeoutMs, () => {
+      req2.destroy(new Error(`Feishu request timed out after ${timeoutMs}ms`));
+    });
+    req2.on('error', reject);
+    req2.write(formBody);
+    req2.end();
+  });
+}
+
+/** Extract a safe error message from a device-flow response (DeepSeek-GUI chain). */
+function feishuFlowError(data: LarkOAuthResult, status: number): string {
+  return data.error_description || data.message || (status ? `HTTP ${status}` : 'Feishu request failed');
 }
 
 /** A pending pairing request surfaced from a Lark/WeCom channel. */
@@ -517,31 +569,19 @@ export async function handleChannelRoute(
           // accounts.larksuite.com yields an open.larksuite.com link that the
           // Lark app rejects as "链接已失效" / "Link expired".
           const baseUrl = FEISHU_ACCOUNTS_URL;
-          const https = require('https');
-          const result = await new Promise<LarkOAuthResult>((resolve, reject) => {
-            // request_user_info includes tenant_brand so polling can detect a
-            // Lark tenant and switch the accounts host accordingly.
-            const body1 = 'action=begin&archetype=PersonalAgent&auth_method=client_secret&request_user_info=open_id%20tenant_brand';
-            const req2 = https.request(baseUrl + '/oauth/v1/app/registration', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            }, (res2: http.IncomingMessage) => {
-              let d = '';
-              res2.on('data', (c: string) => d += c);
-              res2.on('end', () => {
-                try { const j = JSON.parse(d); resolve(j); }
-                catch { reject(new Error(d)); }
-              });
-            });
-            req2.on('error', reject);
-            req2.write(body1);
-            req2.end();
-          });
-
+          // request_user_info includes tenant_brand so polling can detect a
+          // Lark tenant and switch the accounts host accordingly.
+          const body1 = 'action=begin&archetype=PersonalAgent&auth_method=client_secret&request_user_info=open_id%20tenant_brand';
+          const flow = await feishuDeviceFlowPost(baseUrl, body1);
+          if (!flow.ok) {
+            json(res, { ok: false, message: feishuFlowError(flow.data, flow.status) });
+            return true;
+          }
+          const result = flow.data;
           const url = result.verification_uri_complete || '';
           const deviceCode = result.device_code || '';
           if (!url || !deviceCode) {
-            json(res, { ok: false, message: result.error_description || 'Failed to get QR code' });
+            json(res, { ok: false, message: result.error_description || result.message || 'Failed to get QR code' });
             return true;
           }
           rememberFeishuInstallDomain(deviceCode, 'feishu');
@@ -551,7 +591,7 @@ export async function handleChannelRoute(
             deviceCode,
             userCode: result.user_code || '',
             interval: Math.max(3, Math.floor(Number(result.interval) || 5)),
-            expireIn: Math.floor(Number(result.expire_in ?? result.expires_in) || 300),
+            expireIn: Math.max(3, Math.floor(Number(result.expire_in ?? result.expires_in) || 300)),
             provider,
             isLark,
           });
@@ -607,42 +647,40 @@ export async function handleChannelRoute(
       try {
         if (provider === 'feishu' || provider === 'lark') {
           let domain = resolveFeishuInstallDomain(deviceCode);
-          const https = require('https');
           const pollOnce = async (pollDomain: FeishuRegistrationDomain): Promise<LarkOAuthResult> => {
             const baseUrl = feishuAccountsBaseUrl(pollDomain);
-            return new Promise<LarkOAuthResult>((resolve, reject) => {
-              const body2 = 'action=poll&device_code=' + encodeURIComponent(deviceCode);
-              const req2 = https.request(baseUrl + '/oauth/v1/app/registration', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-              }, (res2: http.IncomingMessage) => {
-                let d = '';
-                res2.on('data', (c: string) => d += c);
-                res2.on('end', () => {
-                  try { const j = JSON.parse(d); resolve(j); }
-                  catch { reject(new Error(d)); }
-                });
-              });
-              req2.on('error', reject);
-              req2.write(body2);
-              req2.end();
-            });
+            const body2 = 'action=poll&device_code=' + encodeURIComponent(deviceCode);
+            const flow = await feishuDeviceFlowPost(baseUrl, body2);
+            if (!flow.ok) {
+              throw new Error(feishuFlowError(flow.data, flow.status));
+            }
+            return flow.data;
           };
 
-          let result = await pollOnce(domain);
-          // Once the scanning user is identified as a Lark tenant, the
-          // credentials are issued by accounts.larksuite.com — switch there
-          // and re-poll immediately, then persist the switch for subsequent
-          // polls (matches the official CLI/SDK). The Feishu poll returns
-          // tenant_brand="lark" with no secret yet.
-          if (domain === 'feishu') {
-            const tenantBrand = result.user_info?.tenant_brand ?? '';
-            const hasSecret = Boolean(result.client_secret);
-            if (tenantBrand === 'lark' && !hasSecret) {
-              domain = 'lark';
-              rememberFeishuInstallDomain(deviceCode, 'lark');
-              result = await pollOnce(domain);
+          let result: LarkOAuthResult;
+          try {
+            result = await pollOnce(domain);
+            // Once the scanning user is identified as a Lark tenant, the
+            // credentials are issued by accounts.larksuite.com — switch there
+            // and re-poll immediately, then persist the switch for subsequent
+            // polls (matches the official CLI/SDK). The Feishu poll returns
+            // tenant_brand="lark" with no secret yet.
+            if (domain === 'feishu') {
+              const tenantBrand = result.user_info?.tenant_brand ?? '';
+              const hasSecret = typeof result.client_secret === 'string' && result.client_secret.trim() !== '';
+              if (tenantBrand === 'lark' && !hasSecret) {
+                domain = 'lark';
+                rememberFeishuInstallDomain(deviceCode, 'lark');
+                result = await pollOnce(domain);
+              }
             }
+          } catch (err: unknown) {
+            // Network error / timeout / HTTP failure — drop the domain entry
+            // so a retry starts from the default host (DeepSeek-GUI deletes
+            // on every failure path too).
+            feishuInstallDomains.delete(deviceCode);
+            json(res, { done: false, error: errMsg(err) });
+            return true;
           }
 
           const error = result.error || '';
@@ -856,7 +894,7 @@ export async function handleChannelRoute(
     // history is kept (separate storage file) and restored on re-login.
     if (req.method === 'POST' && pathname === '/api/channel/weixin/stop') {
       try {
-        const stopped = disconnectWeixinAccounts();
+        const stopped = await disconnectWeixinAccounts();
         json(res, { stopped });
       } catch { json(res, { stopped: [] }); }
       return true;

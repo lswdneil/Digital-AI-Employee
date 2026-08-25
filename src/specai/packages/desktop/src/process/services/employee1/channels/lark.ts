@@ -101,6 +101,15 @@ export class LarkChannel implements ChannelPlugin {
   private bridge: LarkSdkChannel | null = null
   private unsubscribeMessage: (() => void) | null = null
   private unsubscribeError: (() => void) | null = null
+  private unsubscribeReject: (() => void) | null = null
+  private unsubscribeReconnecting: (() => void) | null = null
+  private unsubscribeReconnected: (() => void) | null = null
+  /** In-flight start() promise (dedupes concurrent starts). */
+  private startPromise: Promise<void> | null = null
+  /** Incremented by stop() to invalidate an in-flight connect (stale-gen guard). */
+  private generation = 0
+  /** For frontend diagnostics: connected / reconnecting / stopped. */
+  private connectionState: 'connected' | 'reconnecting' | 'stopped' = 'stopped'
 
   /** Callback set by the consumer (agent-service) to process incoming messages. */
   private messageHandler: ((msg: ChannelMessage) => Promise<string>) | null = null
@@ -168,57 +177,109 @@ export class LarkChannel implements ChannelPlugin {
   }
 
   async start(): Promise<void> {
-    if (this.running) return
+    // Guard against concurrent starts creating two WebSocket connections
+    // (each would process every message twice). Generation counter lets a
+    // stop() invalidate an in-flight connect so the stale connection is
+    // discarded the moment it finishes.
+    if (this.startPromise) return this.startPromise
     if (!this.appId || !this.appSecret) {
       console.warn('[LarkChannel] No Lark credentials configured (missing appId/appSecret)')
       return
     }
 
-    // Build the official WebSocket long-connection channel (same pattern as
-    // DeepSeek-GUI's feishu-transport-adapter). dmMode 'pair' keeps the
-    // existing pairing UX; requireMention makes the bot respond to group
-    // mentions (and @all) without spamming the group.
-    const bridge = createLarkChannel({
-      appId: this.appId,
-      appSecret: this.appSecret,
-      domain: this.domain === 'lark' ? Domain.Lark : Domain.Feishu,
-      transport: 'websocket',
-      source: 'specai-employee1',
-      loggerLevel: LoggerLevel.warn,
-      policy: {
-        dmMode: 'pair',
-        requireMention: true,
-        respondToMentionAll: true,
-      },
+    const generation = ++this.generation
+    this.startPromise = (async () => {
+      // Build the official WebSocket long-connection channel (same pattern as
+      // DeepSeek-GUI's feishu-transport-adapter). dmMode 'pair' keeps the
+      // existing pairing UX; requireMention makes the bot respond to group
+      // mentions (and @all) without spamming the group.
+      const bridge = createLarkChannel({
+        appId: this.appId,
+        appSecret: this.appSecret,
+        domain: this.domain === 'lark' ? Domain.Lark : Domain.Feishu,
+        transport: 'websocket',
+        source: 'specai-employee1',
+        loggerLevel: LoggerLevel.warn,
+        policy: {
+          dmMode: 'pair',
+          requireMention: true,
+          respondToMentionAll: true,
+        },
+      })
+
+      const unsubMessage = bridge.on('message', (message) => {
+        // A stale connection (from a stop() that happened mid-connect) must
+        // not process or reply to anything.
+        if (generation !== this.generation) return
+        void this.handleInboundMessage(message)
+      })
+      const unsubError = bridge.on('error', (error) => {
+        console.error('[LarkChannel] bridge error:', error?.message ?? String(error), 'code:', (error as { code?: string })?.code)
+      })
+      const unsubReject = bridge.on('reject', (evt) => {
+        console.warn('[LarkChannel] message rejected by policy:', evt.reason, 'from', evt.senderId)
+      })
+      // Surface reconnection lifecycle so a permanently dead channel is not
+      // reported as "connected" forever (DeepSeek-GUI registers all of these).
+      const unsubReconnecting = bridge.on('reconnecting', () => {
+        console.warn('[LarkChannel] reconnecting...')
+        this.connectionState = 'reconnecting'
+      })
+      const unsubReconnected = bridge.on('reconnected', () => {
+        console.log('[LarkChannel] reconnected')
+        this.connectionState = 'connected'
+      })
+
+      try {
+        await bridge.connect()
+      } catch (err) {
+        console.error('[LarkChannel] connect failed:', errMsg(err))
+        unsubMessage()
+        unsubError()
+        unsubReject()
+        unsubReconnecting()
+        unsubReconnected()
+        // A stop() raced this connect — keep this.startPromise cleared but do
+        // not mark running.
+        return
+      }
+      // A stop() happened while we were connecting — tear the new bridge down.
+      if (generation !== this.generation) {
+        await bridge.disconnect().catch(() => undefined)
+        unsubMessage()
+        unsubError()
+        unsubReject()
+        unsubReconnecting()
+        unsubReconnected()
+        return
+      }
+
+      this.bridge = bridge
+      this.unsubscribeMessage = unsubMessage
+      this.unsubscribeError = unsubError
+      this.unsubscribeReject = unsubReject
+      this.unsubscribeReconnecting = unsubReconnecting
+      this.unsubscribeReconnected = unsubReconnected
+      this.running = true
+      this.connectionState = 'connected'
+
+      // Start periodic cleanup of expired pairings
+      this.cleanupTimer = setInterval(() => this.cleanupExpiredPairings(), 60_000)
+
+      console.log('[LarkChannel] Started (WebSocket long-connection)')
+    })().finally(() => {
+      this.startPromise = null
     })
 
-    this.unsubscribeMessage = bridge.on('message', (message) => {
-      void this.handleInboundMessage(message)
-    })
-    this.unsubscribeError = bridge.on('error', (error) => {
-      console.error('[LarkChannel] bridge error:', error?.message ?? String(error), 'code:', (error as { code?: string })?.code)
-    })
-
-    try {
-      await bridge.connect()
-    } catch (err) {
-      console.error('[LarkChannel] connect failed:', errMsg(err))
-      this.unsubscribeMessage?.()
-      this.unsubscribeError?.()
-      return
-    }
-
-    this.bridge = bridge
-    this.running = true
-
-    // Start periodic cleanup of expired pairings
-    this.cleanupTimer = setInterval(() => this.cleanupExpiredPairings(), 60_000)
-
-    console.log('[LarkChannel] Started (WebSocket long-connection)')
+    return this.startPromise
   }
 
   async stop(): Promise<void> {
+    // Invalidate any in-flight start so its connection is discarded on
+    // completion instead of being kept (prevents zombie connections).
+    this.generation++
     this.running = false
+    this.connectionState = 'stopped'
 
     // Stop cleanup timer
     if (this.cleanupTimer) {
@@ -239,12 +300,23 @@ export class LarkChannel implements ChannelPlugin {
     this.unsubscribeMessage = null
     this.unsubscribeError?.()
     this.unsubscribeError = null
+    this.unsubscribeReject?.()
+    this.unsubscribeReject = null
+    this.unsubscribeReconnecting?.()
+    this.unsubscribeReconnecting = null
+    this.unsubscribeReconnected?.()
+    this.unsubscribeReconnected = null
 
     console.log('[LarkChannel] Stopped')
   }
 
   isRunning(): boolean {
     return this.running
+  }
+
+  /** Connection lifecycle state for diagnostics (connected / reconnecting / stopped). */
+  getConnectionState(): 'connected' | 'reconnecting' | 'stopped' {
+    return this.connectionState
   }
 
   /**

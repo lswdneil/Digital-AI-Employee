@@ -27,12 +27,20 @@ describe('Feishu/Lark QR domain fix', () => {
     // isLark — the code comment documents why.
     expect(src).toContain('const baseUrl = FEISHU_ACCOUNTS_URL;');
     // The begin branch mints on FEISHU_ACCOUNTS_URL (larksuite.com appears
-    // only inside the explanatory comment, which is fine).
+    // only inside the explanatory comment, which is fine) and goes through
+    // the timeout-guarded feishuDeviceFlowPost helper.
     const beginStart = src.indexOf("provider === 'feishu' || provider === 'lark'");
     const weixinStart = src.indexOf('} else if (provider === \'weixin\') {', beginStart);
     const beginSection = src.slice(beginStart, weixinStart);
     expect(beginSection).toContain('const baseUrl = FEISHU_ACCOUNTS_URL;');
-    expect(beginSection).toContain("https.request(baseUrl + '/oauth/v1/app/registration'");
+    expect(beginSection).toContain('feishuDeviceFlowPost(baseUrl, body1)');
+  });
+
+  it('device-flow requests have a hard timeout and status check (no hang)', () => {
+    expect(src).toContain('req2.setTimeout(timeoutMs');
+    expect(src).toContain("req2.destroy(new Error(`Feishu request timed out after ${timeoutMs}ms`))");
+    expect(src).toContain("'Content-Length': Buffer.byteLength(formBody)");
+    expect(src).toContain('resolve({ ok: status >= 200 && status < 300');
   });
 
   it('requests tenant_brand so polling can detect a Lark tenant', () => {
