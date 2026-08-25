@@ -28,6 +28,7 @@ export type SpecAiGateFeature =
   | 'hardware'
   | 'handsFree'
   | 'teamChannels'
+  | 'email'
   | 'storage'
   | 'prioritySupport';
 
@@ -40,6 +41,8 @@ export interface Entitlements {
   storageGb: number;
   handsFree: boolean;
   teamChannels: boolean;
+  /** Email assistant (MCP-based mail automation). Pro-only for now. */
+  email: boolean;
 }
 
 export interface ResolveEntitlementsInput {
@@ -71,6 +74,7 @@ const FREE_FALLBACK: Entitlements = {
   storageGb: 2,
   handsFree: false,
   teamChannels: false,
+  email: false,
 };
 
 const PAID_FALLBACK: Entitlements = {
@@ -81,6 +85,7 @@ const PAID_FALLBACK: Entitlements = {
   storageGb: 100,
   handsFree: true,
   teamChannels: true,
+  email: true,
 };
 
 const DEVELOPER_ENTITLEMENTS: Entitlements = {
@@ -91,6 +96,7 @@ const DEVELOPER_ENTITLEMENTS: Entitlements = {
   storageGb: 500,
   handsFree: true,
   teamChannels: true,
+  email: true,
 };
 
 /** A plan id that grants paid-tier access (any non-free tier). */
@@ -123,6 +129,9 @@ export function resolveEntitlements(input: ResolveEntitlementsInput): Entitlemen
       storageGb: features.storageGb,
       handsFree: paid,
       teamChannels: paid,
+      // Email assistant has no cloud field yet (like handsFree/teamChannels) —
+      // derived from the paid plan until REQ-001 ships a field for it.
+      email: paid,
     };
   }
 
@@ -142,6 +151,8 @@ export function canUseFeature(entitlements: Entitlements, feature: SpecAiGateFea
       return entitlements.handsFree;
     case 'teamChannels':
       return entitlements.teamChannels;
+    case 'email':
+      return entitlements.email;
     case 'storage':
       return entitlements.storageGb >= 1;
     case 'prioritySupport':

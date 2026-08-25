@@ -1106,5 +1106,20 @@
   "deviceIdCopied": "已复制",
   "deviceIdUnavailable": "不可用",
   "deviceIdHint": "与本机可上网网卡关联，用于云端设备统计",
-  "phoneWorkspaceHint": "请输入工作目录路径"
+  "phoneWorkspaceHint": "请输入工作目录路径",
+  "emailAssistant": "邮件助理",
+  "emailAssistantProOnly": "升级 Pro 解锁邮件助理",
+  "emailAssistantNotConfigured": "未配置",
+  "emailAssistantHint": "配置 1号员工的独立邮箱（IMAP/SMTP）。授权码通过系统安全存储加密保存。",
+  "emailAssistantEmail": "邮箱地址",
+  "emailAssistantPassword": "密码 / 授权码",
+  "emailAssistantImapHost": "IMAP 服务器",
+  "emailAssistantSmtpHost": "SMTP 服务器",
+  "emailAssistantFullName": "发件人名称（可选）",
+  "emailAssistantFullNamePlaceholder": "如：1号员工",
+  "emailAssistantSave": "保存",
+  "emailAssistantClear": "清除配置",
+  "emailAssistantSaved": "邮件助理配置已保存",
+  "emailAssistantSaveFailed": "保存失败，请重试",
+  "emailAssistantCleared": "已清除邮件助理配置"
 }

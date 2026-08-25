@@ -1105,5 +1105,20 @@
   "deviceIdCopied": "コピーしました",
   "deviceIdUnavailable": "利用不可",
   "deviceIdHint": "このPCのオンラインネットワークアダプターに関連付けられ、クラウドのデバイス統計に使用されます",
-  "phoneWorkspaceHint": "作業ディレクトリのパスを入力してください"
+  "phoneWorkspaceHint": "作業ディレクトリのパスを入力してください",
+  "emailAssistant": "メールアシスタント",
+  "emailAssistantProOnly": "Pro にアップグレードするとメールアシスタントを利用できます",
+  "emailAssistantNotConfigured": "未設定",
+  "emailAssistantHint": "従業員エージェント専用のメールボックス（IMAP/SMTP）を設定します。アプリパスワードはシステムのセキュアストレージで暗号化されます。",
+  "emailAssistantEmail": "メールアドレス",
+  "emailAssistantPassword": "パスワード / アプリパスワード",
+  "emailAssistantImapHost": "IMAP サーバー",
+  "emailAssistantSmtpHost": "SMTP サーバー",
+  "emailAssistantFullName": "送信者名（任意）",
+  "emailAssistantFullNamePlaceholder": "例：従業員 1 号",
+  "emailAssistantSave": "保存",
+  "emailAssistantClear": "設定をクリア",
+  "emailAssistantSaved": "メールアシスタント設定を保存しました",
+  "emailAssistantSaveFailed": "保存に失敗しました。再試行してください",
+  "emailAssistantCleared": "メールアシスタント設定をクリアしました"
 }

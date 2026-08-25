@@ -1103,5 +1103,20 @@
   "deviceIdCopied": "Kopyalandı",
   "deviceIdUnavailable": "Kullanılamıyor",
   "deviceIdHint": "Bu bilgisayarın çevrimiçi ağ bağdaştırıcısına bağlıdır; bulut cihaz istatistikleri için kullanılır",
-  "phoneWorkspaceHint": "Lütfen çalışma dizini yolunu girin"
+  "phoneWorkspaceHint": "Lütfen çalışma dizini yolunu girin",
+  "emailAssistant": "E-posta Asistanı",
+  "emailAssistantProOnly": "E-posta asistanının kilidini açmak için Pro’ya yükseltin",
+  "emailAssistantNotConfigured": "Yapılandırılmadı",
+  "emailAssistantHint": "Çalışan aracının kendi posta kutusunu (IMAP/SMTP) yapılandırın. Uygulama şifresi sistem güvenli deposuyla şifrelenir.",
+  "emailAssistantEmail": "E-posta adresi",
+  "emailAssistantPassword": "Şifre / uygulama şifresi",
+  "emailAssistantImapHost": "IMAP sunucusu",
+  "emailAssistantSmtpHost": "SMTP sunucusu",
+  "emailAssistantFullName": "Gönderen adı (isteğe bağlı)",
+  "emailAssistantFullNamePlaceholder": "örn. Employee #1",
+  "emailAssistantSave": "Kaydet",
+  "emailAssistantClear": "Yapılandırmayı temizle",
+  "emailAssistantSaved": "E-posta asistanı yapılandırması kaydedildi",
+  "emailAssistantSaveFailed": "Kaydedilemedi, lütfen tekrar deneyin",
+  "emailAssistantCleared": "E-posta asistanı yapılandırması temizlendi"
 }

@@ -1105,5 +1105,20 @@
   "deviceIdCopied": "Скопировано",
   "deviceIdUnavailable": "Недоступно",
   "deviceIdHint": "Привязан к сетевому адаптеру этого ПК для облачной статистики устройств",
-  "phoneWorkspaceHint": "Введите путь к рабочему каталогу"
+  "phoneWorkspaceHint": "Введите путь к рабочему каталогу",
+  "emailAssistant": "Почтовый ассистент",
+  "emailAssistantProOnly": "Обновите до Pro, чтобы разблокировать почтовый ассистент",
+  "emailAssistantNotConfigured": "Не настроено",
+  "emailAssistantHint": "Настройте собственную почту агента (IMAP/SMTP). Пароль приложения шифруется системным хранилищем.",
+  "emailAssistantEmail": "Адрес эл. почты",
+  "emailAssistantPassword": "Пароль / пароль приложения",
+  "emailAssistantImapHost": "IMAP-сервер",
+  "emailAssistantSmtpHost": "SMTP-сервер",
+  "emailAssistantFullName": "Имя отправителя (необязательно)",
+  "emailAssistantFullNamePlaceholder": "напр. Employee #1",
+  "emailAssistantSave": "Сохранить",
+  "emailAssistantClear": "Очистить",
+  "emailAssistantSaved": "Конфигурация почтового ассистента сохранена",
+  "emailAssistantSaveFailed": "Не удалось сохранить. Повторите попытку",
+  "emailAssistantCleared": "Конфигурация почтового ассистента удалена"
 }

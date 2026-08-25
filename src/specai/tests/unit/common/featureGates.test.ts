@@ -18,6 +18,7 @@ const FREE_FEATURES = {
   hardwareAccess: false,
   prioritySupport: false,
   storageGb: 2,
+  email: false,
 };
 
 const PRO_FEATURES = {
@@ -26,6 +27,7 @@ const PRO_FEATURES = {
   hardwareAccess: true,
   prioritySupport: true,
   storageGb: 100,
+  email: true,
 };
 
 describe('resolveEntitlements', () => {
@@ -43,9 +45,10 @@ describe('resolveEntitlements', () => {
     expect(e.maxParallelTasks).toBe(1);
     expect(e.storageGb).toBe(2);
     expect(e.hardwareAccess).toBe(false);
-    // handsFree/teamChannels are paid-only until the cloud ships fields
+    // handsFree/teamChannels/email are paid-only until the cloud ships fields
     expect(e.handsFree).toBe(false);
     expect(e.teamChannels).toBe(false);
+    expect(e.email).toBe(false);
   });
 
   it('uses cloud features for a paid online account', () => {
@@ -55,6 +58,7 @@ describe('resolveEntitlements', () => {
     expect(e.hardwareAccess).toBe(true);
     expect(e.handsFree).toBe(true);
     expect(e.teamChannels).toBe(true);
+    expect(e.email).toBe(true);
   });
 
   it('falls back to the free baseline when cloud features are missing', () => {
@@ -67,6 +71,7 @@ describe('resolveEntitlements', () => {
       storageGb: 2,
       handsFree: false,
       teamChannels: false,
+      email: false,
     });
   });
 
@@ -102,12 +107,14 @@ describe('canUseFeature', () => {
     expect(canUseFeature(free, 'hardware')).toBe(false);
     expect(canUseFeature(free, 'handsFree')).toBe(false);
     expect(canUseFeature(free, 'teamChannels')).toBe(false);
+    expect(canUseFeature(free, 'email')).toBe(false);
     expect(canUseFeature(free, 'prioritySupport')).toBe(false);
 
     const pro: Entitlements = { ...PRO_FEATURES, handsFree: true, teamChannels: true };
     expect(canUseFeature(pro, 'hardware')).toBe(true);
     expect(canUseFeature(pro, 'handsFree')).toBe(true);
     expect(canUseFeature(pro, 'teamChannels')).toBe(true);
+    expect(canUseFeature(pro, 'email')).toBe(true);
   });
 
   it('treats parallelTasks as usable when limit >= 1', () => {

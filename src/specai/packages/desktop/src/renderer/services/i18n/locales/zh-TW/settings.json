@@ -1111,5 +1111,20 @@
   "deviceIdCopied": "已複製",
   "deviceIdUnavailable": "不可用",
   "deviceIdHint": "與本機可上網網卡關聯，用於雲端設備統計",
-  "phoneWorkspaceHint": "請輸入工作目錄路徑"
+  "phoneWorkspaceHint": "請輸入工作目錄路徑",
+  "emailAssistant": "郵件助理",
+  "emailAssistantProOnly": "升級 Pro 解鎖郵件助理",
+  "emailAssistantNotConfigured": "未配置",
+  "emailAssistantHint": "設定 1 號員工的獨立郵箱（IMAP/SMTP）。授權碼透過系統安全儲存加密保存。",
+  "emailAssistantEmail": "郵箱地址",
+  "emailAssistantPassword": "密碼 / 授權碼",
+  "emailAssistantImapHost": "IMAP 伺服器",
+  "emailAssistantSmtpHost": "SMTP 伺服器",
+  "emailAssistantFullName": "寄件人名稱（選填）",
+  "emailAssistantFullNamePlaceholder": "例如：1 號員工",
+  "emailAssistantSave": "儲存",
+  "emailAssistantClear": "清除設定",
+  "emailAssistantSaved": "郵件助理設定已儲存",
+  "emailAssistantSaveFailed": "儲存失敗，請重試",
+  "emailAssistantCleared": "已清除郵件助理設定"
 }

@@ -1103,5 +1103,20 @@
   "deviceIdCopied": "Copied",
   "deviceIdUnavailable": "Unavailable",
   "deviceIdHint": "Tied to this computer's online network adapter for cloud device statistics",
-  "phoneWorkspaceHint": "Please enter the workspace directory path"
+  "phoneWorkspaceHint": "Please enter the workspace directory path",
+  "emailAssistant": "Email Assistant",
+  "emailAssistantProOnly": "Upgrade to Pro to unlock the email assistant",
+  "emailAssistantNotConfigured": "Not configured",
+  "emailAssistantHint": "Configure the employee agent’s own mailbox (IMAP/SMTP). The app password is encrypted with the system secure storage.",
+  "emailAssistantEmail": "Email address",
+  "emailAssistantPassword": "Password / app password",
+  "emailAssistantImapHost": "IMAP host",
+  "emailAssistantSmtpHost": "SMTP host",
+  "emailAssistantFullName": "Sender name (optional)",
+  "emailAssistantFullNamePlaceholder": "e.g. Employee #1",
+  "emailAssistantSave": "Save",
+  "emailAssistantClear": "Clear config",
+  "emailAssistantSaved": "Email assistant configuration saved",
+  "emailAssistantSaveFailed": "Save failed, please retry",
+  "emailAssistantCleared": "Email assistant configuration cleared"
 }

@@ -67,6 +67,21 @@ async function removeItem(key: string): Promise<void> {
 
 // ── Token & user profile ──────────────────────────────────────────────
 
+/** Generic secure value get (reused by other modules needing safeStorage). */
+export async function secureStoreGet(key: string): Promise<string | null> {
+  return getItem(key);
+}
+
+/** Generic secure value set (reused by other modules needing safeStorage). */
+export async function secureStoreSet(key: string, value: string): Promise<void> {
+  await setItem(key, value);
+}
+
+/** Generic secure value remove (reused by other modules). */
+export async function secureStoreRemove(key: string): Promise<void> {
+  await removeItem(key);
+}
+
 export async function getStoredOnlineToken(): Promise<string | null> {
   return getItem(SPEC_AI_TOKEN_KEY);
 }

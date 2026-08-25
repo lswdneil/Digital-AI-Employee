@@ -1105,5 +1105,20 @@
   "deviceIdCopied": "복사됨",
   "deviceIdUnavailable": "사용 불가",
   "deviceIdHint": "이 PC의 온라인 네트워크 어댑터와 연결되어 클라우드 기기 통계에 사용됩니다",
-  "phoneWorkspaceHint": "작업 디렉터리 경로를 입력하세요"
+  "phoneWorkspaceHint": "작업 디렉터리 경로를 입력하세요",
+  "emailAssistant": "이메일 어시스턴트",
+  "emailAssistantProOnly": "Pro로 업그레이드하면 이메일 어시스턴트를 사용할 수 있습니다",
+  "emailAssistantNotConfigured": "미구성",
+  "emailAssistantHint": "직원 에이전트 전용 사서함(IMAP/SMTP)을 구성합니다. 앱 비밀번호는 시스템 보안 저장소에 암호화됩니다.",
+  "emailAssistantEmail": "이메일 주소",
+  "emailAssistantPassword": "비밀번호 / 앱 비밀번호",
+  "emailAssistantImapHost": "IMAP 호스트",
+  "emailAssistantSmtpHost": "SMTP 호스트",
+  "emailAssistantFullName": "보낸 사람 이름(선택)",
+  "emailAssistantFullNamePlaceholder": "예: Employee #1",
+  "emailAssistantSave": "저장",
+  "emailAssistantClear": "구성 지우기",
+  "emailAssistantSaved": "이메일 어시스턴트 구성이 저장되었습니다",
+  "emailAssistantSaveFailed": "저장에 실패했습니다. 다시 시도하세요",
+  "emailAssistantCleared": "이메일 어시스턴트 구성이 삭제되었습니다"
 }

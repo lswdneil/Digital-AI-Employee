@@ -26,6 +26,7 @@ import useConfigModelListWithImage from '@/renderer/hooks/agent/useConfigModelLi
 import AionScrollArea from '@/renderer/components/base/AionScrollArea';
 import AionSelect from '@/renderer/components/base/AionSelect';
 import AddMcpServerModal from '@/renderer/pages/settings/components/AddMcpServerModal';
+import EmailAssistantCard from '@/renderer/pages/settings/ToolsSettings/EmailAssistantCard';
 import McpAgentStatusDisplay from '@/renderer/pages/settings/ToolsSettings/McpAgentStatusDisplay';
 import McpServerItem from '@/renderer/pages/settings/ToolsSettings/McpServerItem';
 import {
@@ -460,6 +461,9 @@ const ModalMcpManagementSection: React.FC<{
           {renderAddButton()}
         </div>
       </div>
+
+      {/* Email assistant (Pro-gated) — own card above the generic MCP servers */}
+      <EmailAssistantCard message={message} />
 
       <div className='flex-1 min-h-0'>
         {visibleMcpServers.length === 0 && extensionMcpServers.length === 0 ? (
