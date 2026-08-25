@@ -47,5 +47,15 @@
   "deviceLimitHint": "当前套餐最多 {{max}} 台设备。移除旧设备后可注册当前设备。",
   "removeDevice": "移除",
   "deviceRemoved": "设备已移除",
-  "deviceRemoveError": "移除设备失败"
+  "deviceRemoveError": "移除设备失败",
+  "subscriptionExpiredTitle": "订阅已过期",
+  "subscriptionExpiredDesc": "您的订阅已过期——功能已降级为免费版。续费后可恢复完整权限。",
+  "ordersTitle": "订单历史",
+  "ordersEmpty": "暂无订单",
+  "orderStatusPending": "待支付",
+  "orderStatusPaid": "已支付",
+  "orderStatusCancelled": "已取消",
+  "activateOrder": "激活（开发）",
+  "activateOrderConfirm": "模拟支付该订单（开发模式）？",
+  "orderActivated": "订单已激活"
 }

@@ -307,3 +307,113 @@
 .deviceRemoveBtn {
   flex-shrink: 0;
 }
+
+.expiredBanner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, rgb(var(--danger-6)) 8%, transparent);
+  border: 1px solid color-mix(in srgb, rgb(var(--danger-6)) 30%, transparent);
+}
+
+.expiredTitle {
+  font-weight: 600;
+  font-size: 13px;
+  color: rgb(var(--danger-6));
+}
+
+.expiredDesc {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text-2);
+}
+
+.ordersBlock {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border-2);
+}
+
+.ordersTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-1);
+  margin-bottom: 8px;
+}
+
+.ordersEmpty {
+  font-size: 12px;
+  color: var(--color-text-3);
+  padding: 8px 0;
+}
+
+.ordersList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.orderItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-2);
+  background: var(--color-bg-2);
+}
+
+.orderNo {
+  font-size: 11px;
+  color: var(--color-text-3);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.orderPlan {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-1);
+  text-transform: capitalize;
+}
+
+.orderAmount {
+  font-size: 12px;
+  color: var(--color-text-2);
+}
+
+.orderStatus {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-fill-2);
+  color: var(--color-text-2);
+}
+
+.orderStatusPaid {
+  background: color-mix(in srgb, rgb(var(--success-6)) 12%, transparent);
+  color: rgb(var(--success-6));
+}
+
+.orderStatusPending {
+  background: color-mix(in srgb, rgb(var(--warning-6)) 12%, transparent);
+  color: rgb(var(--warning-6));
+}
+
+.orderStatusCancelled {
+  background: var(--color-fill-2);
+  color: var(--color-text-4);
+}
+
+.activateBtn {
+  margin-left: auto;
+  flex-shrink: 0;
+}

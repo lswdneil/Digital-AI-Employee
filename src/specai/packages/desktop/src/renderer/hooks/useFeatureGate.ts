@@ -32,6 +32,8 @@ export interface FeatureGate {
   entitlements: Entitlements;
   /** spec-ai.cn plan id of the online account ('free' | 'pro' | …). */
   plan: string | null;
+  /** True when a paid subscription has expired — gating falls back to free. */
+  subscriptionExpired: boolean;
   /** Access check for a feature. */
   canUse: (feature: SpecAiGateFeature) => boolean;
   /** Numeric limit for parallelTasks / devices / storage (GB). */
@@ -47,9 +49,17 @@ export function useFeatureGate(): FeatureGate {
     // Local developer/admin session (not an online-bridged one) — full power.
     const isDeveloper = Boolean(localUser && !localUser.isOnline);
 
+    // Subscription expired → the cloud has downgraded the license to Free
+    // (APP-API.md §5.1). Force free entitlements and surface the flag so the
+    // UI can prompt renewal. Online profile plan may still show the stale
+    // paid tier until /api/me refreshes.
+    const subscriptionExpired = license?.status === 'expired';
+
     // Online account plan: prefer the live online user profile, fall back to
-    // the plan carried by a bridged local session.
-    const plan = onlineUser?.plan ?? (localUser?.isOnline ? localUser.plan ?? null : null) ?? null;
+    // the plan carried by a bridged local session. When expired, Free.
+    const plan = subscriptionExpired
+      ? 'Free'
+      : (onlineUser?.plan ?? (localUser?.isOnline ? localUser.plan ?? null : null) ?? null);
 
     const entitlements = resolveEntitlements({
       plan,
@@ -61,10 +71,11 @@ export function useFeatureGate(): FeatureGate {
       isDeveloper,
       entitlements,
       plan,
+      subscriptionExpired,
       canUse: (feature) => canUseFeature(entitlements, feature),
       limit: (feature) => featureLimit(entitlements, feature),
     };
-  }, [license?.features, localUser, onlineUser?.plan]);
+  }, [license?.features, license?.status, localUser, onlineUser?.plan]);
 }
 
 export default useFeatureGate;

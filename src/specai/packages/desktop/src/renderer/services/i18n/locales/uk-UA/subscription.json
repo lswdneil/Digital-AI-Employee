@@ -47,5 +47,15 @@
   "deviceLimitHint": "Поточний тариф дозволяє до {{max}} пристроїв. Видаліть старий пристрій, щоб зареєструвати цей.",
   "removeDevice": "Видалити",
   "deviceRemoved": "Пристрій видалено",
-  "deviceRemoveError": "Не вдалося видалити пристрій"
+  "deviceRemoveError": "Не вдалося видалити пристрій",
+  "subscriptionExpiredTitle": "Підписку закінчено",
+  "subscriptionExpiredDesc": "Вашу підписку закінчено — функції знижено до безкоштовного тарифу. Продовжте, щоб відновити повний доступ.",
+  "ordersTitle": "Історія замовлень",
+  "ordersEmpty": "Замовлень поки немає",
+  "orderStatusPending": "Очікує оплати",
+  "orderStatusPaid": "Оплачено",
+  "orderStatusCancelled": "Скасовано",
+  "activateOrder": "Активувати (dev)",
+  "activateOrderConfirm": "Симулювати оплату цього замовлення (режим розробника)?",
+  "orderActivated": "Замовлення активовано"
 }

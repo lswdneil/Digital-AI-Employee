@@ -47,5 +47,15 @@
   "deviceLimitHint": "Mevcut plan en fazla {{max}} cihaza izin verir. Eski bir cihazı kaldırarak bu cihazı kaydedebilirsiniz.",
   "removeDevice": "Kaldır",
   "deviceRemoved": "Cihaz kaldırıldı",
-  "deviceRemoveError": "Cihaz kaldırılamadı"
+  "deviceRemoveError": "Cihaz kaldırılamadı",
+  "subscriptionExpiredTitle": "Abonelik süresi doldu",
+  "subscriptionExpiredDesc": "Aboneliğiniz sona erdi — özellikler Ücretsiz plana düşürüldü. Yenileyerek tam erişimi geri kazanın.",
+  "ordersTitle": "Sipariş geçmişi",
+  "ordersEmpty": "Henüz sipariş yok",
+  "orderStatusPending": "Beklemede",
+  "orderStatusPaid": "Ödendi",
+  "orderStatusCancelled": "İptal edildi",
+  "activateOrder": "Etkinleştir (geliştirici)",
+  "activateOrderConfirm": "Bu sipariş için ödeme simüle edilsin mi (geliştirici modu)?",
+  "orderActivated": "Sipariş etkinleştirildi"
 }

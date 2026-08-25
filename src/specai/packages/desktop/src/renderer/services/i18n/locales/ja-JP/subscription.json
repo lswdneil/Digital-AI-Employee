@@ -47,5 +47,15 @@
   "deviceLimitHint": "現在のプランで利用できるのは最大 {{max}} 台です。古いデバイスを削除すると現在のデバイスを登録できます。",
   "removeDevice": "削除",
   "deviceRemoved": "デバイスを削除しました",
-  "deviceRemoveError": "デバイスの削除に失敗しました"
+  "deviceRemoveError": "デバイスの削除に失敗しました",
+  "subscriptionExpiredTitle": "サブスクリプションが期限切れです",
+  "subscriptionExpiredDesc": "サブスクリプションが期限切れです——無料版にダウングレードされました。更新すると全機能が復元されます。",
+  "ordersTitle": "注文履歴",
+  "ordersEmpty": "注文はありません",
+  "orderStatusPending": "支払い待ち",
+  "orderStatusPaid": "支払い済み",
+  "orderStatusCancelled": "キャンセル",
+  "activateOrder": "有効化（開発）",
+  "activateOrderConfirm": "この注文の支払いをシミュレートしますか（開発モード）？",
+  "orderActivated": "注文を有効化しました"
 }

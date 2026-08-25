@@ -5,14 +5,16 @@
  */
 
 import type { AuthUser } from '@/common/auth';
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dropdown, Menu, Tooltip } from '@arco-design/web-react';
-import { ArrowCircleLeft, Crown, Logout, More, SettingTwo } from '@icon-park/react';
+import { ArrowCircleLeft, Crown, Logout, More, SettingTwo, User } from '@icon-park/react';
 import classNames from 'classnames';
 import type { SiderTooltipProps } from '@renderer/utils/ui/siderTooltip';
 import { useFeatureGate } from '@renderer/hooks/useFeatureGate';
 import { useSubscriptionModal } from '@renderer/hooks/context/SubscriptionModalContext';
+import { useOnlineAuth } from '@renderer/hooks/context/OnlineAuthContext';
+import AccountManageModal from '@renderer/components/subscription/AccountManageModal';
 
 interface SiderFooterProps {
   isMobile: boolean;
@@ -47,6 +49,8 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
   const { t } = useTranslation();
   const gate = useFeatureGate();
   const { openSubscription } = useSubscriptionModal();
+  const { token: onlineToken } = useOnlineAuth();
+  const [accountManageVisible, setAccountManageVisible] = useState(false);
 
   const settingsIcon = isSettings ? (
     <ArrowCircleLeft
@@ -97,6 +101,19 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
                 {t('subscription.openSubscription')}
               </span>
             </Menu.Item>
+            {onlineToken && (
+              <Menu.Item
+                key='account-manage'
+                data-testid='sider-account-manage-item'
+                className='sider-account-menu__manage'
+                onClick={() => setAccountManageVisible(true)}
+              >
+                <span className='flex items-center gap-8px'>
+                  <User theme='outline' size='14' fill='currentColor' className='shrink-0' />
+                  {t('accountManage.title')}
+                </span>
+              </Menu.Item>
+            )}
             <Menu.Item
               key='logout'
               data-testid='sider-logout-item'
@@ -166,6 +183,7 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
       </div>
       {/* openwork-style account seat with upward logout menu */}
       {renderAccountSeat()}
+      <AccountManageModal visible={accountManageVisible} onClose={() => setAccountManageVisible(false)} />
     </div>
   );
 };

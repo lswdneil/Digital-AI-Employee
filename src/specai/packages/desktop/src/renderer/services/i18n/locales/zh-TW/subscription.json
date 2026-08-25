@@ -47,5 +47,15 @@
   "deviceLimitHint": "目前方案最多 {{max}} 台裝置。移除舊裝置後可註冊目前裝置。",
   "removeDevice": "移除",
   "deviceRemoved": "裝置已移除",
-  "deviceRemoveError": "移除裝置失敗"
+  "deviceRemoveError": "移除裝置失敗",
+  "subscriptionExpiredTitle": "訂閱已過期",
+  "subscriptionExpiredDesc": "您的訂閱已過期——功能已降級為免費版。續費後可恢復完整權限。",
+  "ordersTitle": "訂單歷史",
+  "ordersEmpty": "暫無訂單",
+  "orderStatusPending": "待支付",
+  "orderStatusPaid": "已支付",
+  "orderStatusCancelled": "已取消",
+  "activateOrder": "啟動（開發）",
+  "activateOrderConfirm": "模擬支付該訂單（開發模式）？",
+  "orderActivated": "訂單已啟動"
 }

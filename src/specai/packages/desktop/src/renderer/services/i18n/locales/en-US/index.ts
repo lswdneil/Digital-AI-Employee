@@ -30,6 +30,7 @@ import details from './details.json';
 import hardware from './hardware.json';
 import handsFree from './handsFree.json';
 import subscription from './subscription.json';
+import accountManage from './accountManage.json';
 import multiAgent from './multiAgent.json';
 
 export default {
@@ -60,6 +61,7 @@ export default {
   hardware,
   handsFree,
   subscription,
+  accountManage,
   multiAgent,
 };
 

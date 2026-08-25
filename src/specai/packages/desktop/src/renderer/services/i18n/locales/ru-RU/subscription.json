@@ -47,5 +47,15 @@
   "deviceLimitHint": "Текущий тариф допускает до {{max}} устройств. Удалите старое устройство, чтобы зарегистрировать это.",
   "removeDevice": "Удалить",
   "deviceRemoved": "Устройство удалено",
-  "deviceRemoveError": "Не удалось удалить устройство"
+  "deviceRemoveError": "Не удалось удалить устройство",
+  "subscriptionExpiredTitle": "Подписка истекла",
+  "subscriptionExpiredDesc": "Ваша подписка истекла — функции понижены до бесплатного тарифа. Продлите, чтобы восстановить полный доступ.",
+  "ordersTitle": "История заказов",
+  "ordersEmpty": "Заказов пока нет",
+  "orderStatusPending": "Ожидает оплаты",
+  "orderStatusPaid": "Оплачен",
+  "orderStatusCancelled": "Отменён",
+  "activateOrder": "Активировать (dev)",
+  "activateOrderConfirm": "Симулировать оплату этого заказа (режим разработчика)?",
+  "orderActivated": "Заказ активирован"
 }

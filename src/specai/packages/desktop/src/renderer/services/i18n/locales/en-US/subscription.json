@@ -47,5 +47,15 @@
   "deviceLimitHint": "Your current plan allows {{max}} device(s). Remove an old device to register this one.",
   "removeDevice": "Remove",
   "deviceRemoved": "Device removed",
-  "deviceRemoveError": "Failed to remove device"
+  "deviceRemoveError": "Failed to remove device",
+  "subscriptionExpiredTitle": "Subscription expired",
+  "subscriptionExpiredDesc": "Your subscription has expired — features are downgraded to the Free plan. Renew to restore full access.",
+  "ordersTitle": "Order history",
+  "ordersEmpty": "No orders yet",
+  "orderStatusPending": "Pending",
+  "orderStatusPaid": "Paid",
+  "orderStatusCancelled": "Cancelled",
+  "activateOrder": "Activate (dev)",
+  "activateOrderConfirm": "Simulate payment for this order (dev mode)?",
+  "orderActivated": "Order activated"
 }

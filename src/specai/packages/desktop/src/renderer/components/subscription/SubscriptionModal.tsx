@@ -11,13 +11,13 @@
  * per APP-API.md §4). Local developer accounts see a "full access" note.
  */
 
-import { Button, Message, Skeleton } from '@arco-design/web-react';
+import { Button, Message, Popconfirm, Skeleton } from '@arco-design/web-react';
 import { Close, Crown, Lock } from '@icon-park/react';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import AionModal from '@renderer/components/base/AionModal';
-import { SpecAiError, createOrder, fetchPlans } from '@/common/specai';
-import type { SpecAiOrderPeriod, SpecAiPlan } from '@/common/specai';
+import { SpecAiError, activateOrder, createOrder, fetchOrders, fetchPlans } from '@/common/specai';
+import type { SpecAiOrder, SpecAiOrderPeriod, SpecAiPlan } from '@/common/specai';
 import { useOnlineAuth } from '@renderer/hooks/context/OnlineAuthContext';
 import { useOnlineLicenseContext } from '@renderer/hooks/context/OnlineLicenseContext';
 import { useFeatureGate } from '@renderer/hooks/useFeatureGate';
@@ -60,6 +60,9 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ visible, onClose,
   const [creating, setCreating] = useState(false);
   const [pendingOrder, setPendingOrder] = useState<{ orderNo: string; plan: string; amountCents: number } | null>(null);
   const [removingDeviceId, setRemovingDeviceId] = useState<string | null>(null);
+  const [orders, setOrders] = useState<SpecAiOrder[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [activatingOrder, setActivatingOrder] = useState<string | null>(null);
 
   const loadPlans = useCallback(async () => {
     setPlansLoading(true);
@@ -75,12 +78,46 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ visible, onClose,
     }
   }, [t]);
 
+  const loadOrders = useCallback(async () => {
+    if (!token) return;
+    setOrdersLoading(true);
+    try {
+      const list = await fetchOrders(token);
+      setOrders(list);
+    } catch {
+      // order history is best-effort; keep whatever we have
+    } finally {
+      setOrdersLoading(false);
+    }
+  }, [token]);
+
   useEffect(() => {
     if (visible) {
       setPendingOrder(null);
       void loadPlans();
+      void loadOrders();
     }
-  }, [loadPlans, visible]);
+  }, [loadOrders, loadPlans, visible]);
+
+  const handleActivateOrder = async (orderNo: string) => {
+    if (!token) return;
+    setActivatingOrder(orderNo);
+    try {
+      await activateOrder(orderNo, token);
+      Message.success(t('subscription.orderActivated'));
+      void loadOrders();
+    } catch (error) {
+      const msg =
+        error instanceof SpecAiError
+          ? error.detail && typeof error.detail === 'object' && 'message' in (error.detail as object)
+            ? String((error.detail as { message: string }).message)
+            : error.message
+          : String(error);
+      Message.error(msg);
+    } finally {
+      setActivatingOrder(null);
+    }
+  };
 
   const handleUpgrade = async (plan: SpecAiPlan) => {
     if (!token) {
@@ -184,6 +221,14 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ visible, onClose,
         )}
         {gate.isDeveloper && (
           <div className={styles.developerNote}>{t('subscription.featureLockedDescDeveloper')}</div>
+        )}
+
+        {/* Subscription expired — downgraded to Free, prompt renewal */}
+        {!gate.isDeveloper && gate.subscriptionExpired && (
+          <div className={styles.expiredBanner}>
+            <div className={styles.expiredTitle}>{t('subscription.subscriptionExpiredTitle')}</div>
+            <div className={styles.expiredDesc}>{t('subscription.subscriptionExpiredDesc')}</div>
+          </div>
         )}
 
         {/* Current plan */}
@@ -308,6 +353,43 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ visible, onClose,
             <div className={styles.pendingOrderNo}>
               {t('subscription.orderNo')}: {pendingOrder.orderNo}
             </div>
+          </div>
+        )}
+
+        {/* Order history */}
+        {!gate.isDeveloper && (
+          <div className={styles.ordersBlock}>
+            <div className={styles.ordersTitle}>{t('subscription.ordersTitle')}</div>
+            {ordersLoading && <Skeleton style={{ marginTop: 8 }} text={{ rows: 2 }} animation />}
+            {!ordersLoading && orders.length === 0 && (
+              <div className={styles.ordersEmpty}>{t('subscription.ordersEmpty')}</div>
+            )}
+            {orders.length > 0 && (
+              <ul className={styles.ordersList}>
+                {orders.map((o) => (
+                  <li key={o.orderNo} className={styles.orderItem}>
+                    <span className={styles.orderNo}>{o.orderNo}</span>
+                    <span className={styles.orderPlan}>{o.plan}</span>
+                    <span className={styles.orderAmount}>{formatCents(o.amountCents)}</span>
+                    <span className={`${styles.orderStatus} ${styles['orderStatus' + o.status] ?? ''}`}>
+                      {o.status === 'pending' && t('subscription.orderStatusPending')}
+                      {o.status === 'paid' && t('subscription.orderStatusPaid')}
+                      {o.status === 'cancelled' && t('subscription.orderStatusCancelled')}
+                    </span>
+                    {o.status === 'pending' && (
+                      <Popconfirm
+                        title={t('subscription.activateOrderConfirm')}
+                        onOk={() => void handleActivateOrder(o.orderNo)}
+                      >
+                        <Button size='mini' loading={activatingOrder === o.orderNo} className={styles.activateBtn}>
+                          {t('subscription.activateOrder')}
+                        </Button>
+                      </Popconfirm>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
       </div>

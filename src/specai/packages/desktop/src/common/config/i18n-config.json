@@ -38,6 +38,7 @@
     "multiAgent",
     "hardware",
     "handsFree",
-    "subscription"
+    "subscription",
+    "accountManage"
   ]
 }
