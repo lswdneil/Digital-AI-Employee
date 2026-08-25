@@ -51,15 +51,17 @@ const TasksPage: React.FC = () => {
     <div className={styles.page}>
       <div className={styles.header}>
         <span className={styles.title}>{t('tasks.title', { defaultValue: '任务中心' })}</span>
-        <span className={classNames(styles.chip, styles.chipAcc)}>
-          {t('tasks.scheduled', { defaultValue: '定时任务' })} {scheduledJobs.length}
-        </span>
-        <span className={styles.chip}>
-          {t('tasks.attention', { defaultValue: '需关注' })} {attentionJobs.length}
-        </span>
-        <span className={styles.chip}>
-          {t('tasks.recent', { defaultValue: '最近会话' })} {recentConversations.length}
-        </span>
+        <div className={styles.statsRow}>
+          <span className={classNames(styles.chip, styles.chipAcc)}>
+            {t('tasks.scheduled', { defaultValue: '定时任务' })} {scheduledJobs.length}
+          </span>
+          <span className={classNames(styles.chip, styles.chipWarn)}>
+            {t('tasks.attention', { defaultValue: '需关注' })} {attentionJobs.length}
+          </span>
+          <span className={classNames(styles.chip, styles.chipInfo)}>
+            {t('tasks.recent', { defaultValue: '最近会话' })} {recentConversations.length}
+          </span>
+        </div>
       </div>
 
       <div className={styles.body}>

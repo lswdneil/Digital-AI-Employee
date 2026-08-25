@@ -1,79 +1,115 @@
-/* 任务中心 — D+B 看板 */
+/* 任务中心 — D+B 看板（遵循 UI-GUIDELINES：页面底 bg-1，卡片 bg-2，hover bg-3） */
 .page {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  background: var(--bg-base);
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--bg-1);
   display: flex;
   flex-direction: column;
 }
+
+/* 页头：标题一行，统计指标错开为下一行（功能定义不同，分行显示） */
 .header {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 10px;
-  padding: 14px 20px;
-  border-bottom: 1px solid var(--border-base);
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--color-border-2);
 }
+
 .title {
-  font-size: 15px;
-  font-weight: 700;
-  font-family: var(--font-display);
-  color: var(--text-1);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-primary);
 }
+
+.statsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .chip {
-  font-size: 11px;
-  padding: 2.5px 9px;
-  border-radius: 20px;
-  border: 1px solid var(--border-base);
-  color: var(--text-1);
+  font-size: 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-2);
+  color: var(--text-secondary);
+  background: var(--bg-2);
+  font-variant-numeric: tabular-nums;
 }
+
 .chip.acc {
   background: color-mix(in srgb, var(--primary) 10%, transparent);
   color: var(--primary);
   border-color: transparent;
 }
+
+.chip.warn {
+  background: color-mix(in srgb, var(--warning) 10%, transparent);
+  color: var(--warning);
+  border-color: transparent;
+}
+
+.chip.info {
+  background: color-mix(in srgb, var(--info) 10%, transparent);
+  color: var(--info);
+  border-color: transparent;
+}
+
 .body {
   flex: 1;
-  padding: 16px 20px;
+  padding: 20px 24px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
+  gap: 16px;
   align-items: start;
   min-height: 0;
 }
+
+/* 分类卡片：标准 card 语言（bg-2 + 12px 圆角 + border-arco-2） */
 .col {
-  border: 1px solid var(--border-base);
-  border-radius: 10px;
-  background: var(--bg-0);
+  border: 1px solid var(--color-border-2);
+  border-radius: 12px;
+  background: var(--bg-2);
   overflow: hidden;
   min-width: 0;
 }
+
 .colHead {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 9px 14px;
-  font-size: 12px;
+  gap: 8px;
+  padding: 12px 16px;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--text-1);
-  border-bottom: 1px solid var(--border-base);
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--color-border-2);
 }
+
 .dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   flex: 0 0 8px;
 }
+
 .dot.running {
   background: var(--primary);
   animation: task-pulse 1.6s infinite;
 }
+
 .dot.attention {
   background: var(--warning);
 }
+
 .dot.recent {
   background: var(--info);
 }
+
 @keyframes task-pulse {
   0% {
     box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 35%, transparent);
@@ -85,68 +121,78 @@
     box-shadow: 0 0 0 0 transparent;
   }
 }
+
 .count {
   margin-left: auto;
-  font-size: 10.5px;
-  color: var(--text-2);
-  background: var(--bg-2);
+  font-size: 11px;
+  color: var(--text-secondary);
+  background: var(--bg-1);
   border-radius: 10px;
   padding: 1px 8px;
   font-variant-numeric: tabular-nums;
 }
+
+/* 卡片内列表行：bg-1 表面，hover 加深（规范：hover 不消失、无突兀白框） */
 .card {
   margin: 10px;
   padding: 11px 12px;
   border-radius: 8px;
   background: var(--bg-1);
-  border: 1px solid var(--border-base);
-  color: var(--text-2);
+  border: 1px solid var(--color-border-2);
+  color: var(--text-secondary);
   cursor: pointer;
   transition:
     border-color 0.15s,
-    transform 0.15s,
-    box-shadow 0.15s;
+    background 0.15s;
 }
+
 .card:hover {
-  border-color: var(--primary);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.07);
+  border-color: var(--color-border-3);
+  background: var(--bg-3);
 }
+
 .cardTitle {
   font-size: 12.5px;
   font-weight: 600;
   margin-bottom: 5px;
-  color: var(--text-1);
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .cardMeta {
   display: flex;
   gap: 8px;
   font-size: 10.5px;
-  color: var(--text-2);
+  color: var(--text-secondary);
 }
+
 .tag {
   font-size: 10px;
   padding: 1px 7px;
   border-radius: 10px;
+  flex-shrink: 0;
 }
+
 .tag.ok {
   background: color-mix(in srgb, var(--success) 12%, transparent);
   color: var(--success);
 }
+
 .tag.warn {
   background: color-mix(in srgb, var(--warning) 12%, transparent);
   color: var(--warning);
 }
+
 .tag.info {
   background: color-mix(in srgb, var(--info) 12%, transparent);
   color: var(--info);
 }
+
 .empty {
   padding: 18px 14px;
   font-size: 13px;
-  color: var(--text-2);
+  color: var(--text-secondary);
   text-align: center;
 }
