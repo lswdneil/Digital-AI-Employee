@@ -200,7 +200,12 @@ const HardwarePage: React.FC = () => {
       {/* 蓝牙 / WIFI 左右排布（窄屏自动换行为上下） */}
       <div className={styles.sectionsRow}>
         <div className={styles.section}>
-          <div className={styles.sectionTitle}>{t('hardware.typeBluetooth')}</div>
+          <div className={styles.sectionTitle}>
+            <span className={styles.sectionTitleIcon}>
+              <Bluetooth theme='outline' size='14' fill='currentColor' />
+            </span>
+            {t('hardware.typeBluetooth')}
+          </div>
           {devicesByType.bluetooth.length === 0 ? (
             <div className={styles.emptyRow}>
               <Empty description={t('hardware.empty')} />
@@ -211,7 +216,12 @@ const HardwarePage: React.FC = () => {
         </div>
 
         <div className={styles.section}>
-          <div className={styles.sectionTitle}>{t('hardware.typeWifi')}</div>
+          <div className={styles.sectionTitle}>
+            <span className={styles.sectionTitleIcon}>
+              <Wifi theme='outline' size='14' fill='currentColor' />
+            </span>
+            {t('hardware.typeWifi')}
+          </div>
           {devicesByType.wifi.length === 0 ? (
             <div className={styles.emptyRow}>
               <Empty description={t('hardware.empty')} />

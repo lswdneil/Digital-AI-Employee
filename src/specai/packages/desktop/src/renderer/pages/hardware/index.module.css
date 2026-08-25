@@ -1,10 +1,14 @@
 .page {
+  width: 100%;
+  box-sizing: border-box;
   padding: 24px;
-  max-width: 860px;
+  max-width: 960px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 20px;
+  /* 页面底：比卡片浅一级（UI-GUIDELINES 层级 bg-1 < bg-2 < bg-3） */
+  background: var(--bg-1);
 }
 
 .header {
@@ -23,12 +27,12 @@
 .title {
   font-size: 20px;
   font-weight: 600;
-  color: var(--text-1);
+  color: var(--text-primary);
 }
 
 .desc {
   font-size: 13px;
-  color: var(--text-3);
+  color: var(--bg-6);
 }
 
 /* 蓝牙 / WIFI 左右排布：两列等宽，窄屏（<720px）自动换行为上下 */
@@ -39,30 +43,47 @@
   align-items: flex-start;
 }
 
-.sectionsRow .section {
-  flex: 1;
-  min-width: 0;
-}
-
 @media (max-width: 720px) {
   .sectionsRow {
     flex-direction: column;
   }
 }
 
+/* 分类卡片：标准 card 语言（bg-2 + rd-12px + border-arco-2），
+   比页面底 bg-1 深一级，视觉上独立成卡 */
 .section {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border-2);
+  background: var(--bg-2);
 }
 
 .sectionTitle {
   font-size: 14px;
-  font-weight: 500;
-  color: var(--text-1);
+  font-weight: 600;
+  color: var(--text-primary);
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+/* 标题旁的图标（蓝牙/WIFI） */
+.sectionTitleIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+  flex-shrink: 0;
 }
 
 .cardList {
@@ -77,14 +98,14 @@
   gap: 12px;
   padding: 12px 14px;
   border-radius: 10px;
-  border: 1px solid var(--border-base);
+  border: 1px solid var(--color-border-2);
   background: var(--bg-1);
   transition: border-color 0.15s, background 0.15s;
 }
 
 .card:hover {
-  border-color: color-mix(in srgb, var(--border-base) 60%, var(--text-3));
-  background: var(--bg-2);
+  border-color: color-mix(in srgb, var(--border-base) 60%, var(--bg-6));
+  background: var(--bg-3);
 }
 
 .cardIcon {
@@ -116,7 +137,7 @@
 .cardName {
   font-size: 14px;
   font-weight: 500;
-  color: var(--text-1);
+  color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -133,12 +154,12 @@
 
 .cardMeta {
   font-size: 12px;
-  color: var(--text-3);
+  color: var(--bg-6);
   font-family: var(--font-mono);
 }
 
 .removeBtn {
-  color: var(--text-3);
+  color: var(--bg-6);
   flex-shrink: 0;
 }
 
@@ -147,13 +168,13 @@
 }
 
 .emptyRow {
-  padding: 12px 0;
+  padding: 8px 0;
 }
 
 .emptyHint {
   text-align: center;
   font-size: 13px;
-  color: var(--text-3);
+  color: var(--bg-6);
   padding: 8px 0 20px;
 }
 
@@ -171,7 +192,7 @@
 
 .label {
   font-size: 13px;
-  color: var(--text-2);
+  color: var(--text-secondary);
 }
 
 .scanHint {
@@ -189,7 +210,7 @@
 
 .scanListLabel {
   font-size: 12px;
-  color: var(--text-3);
+  color: var(--bg-6);
 }
 
 .scanItem {
@@ -198,18 +219,18 @@
   gap: 8px;
   padding: 8px 10px;
   border-radius: 8px;
-  border: 1px solid var(--border-base);
+  border: 1px solid var(--color-border-2);
   background: var(--bg-1);
   cursor: pointer;
-  color: var(--text-2);
+  color: var(--text-secondary);
   transition: border-color 0.15s, background 0.15s;
   font-size: 13px;
 }
 
 .scanItem:hover {
-  border-color: color-mix(in srgb, var(--border-base) 60%, var(--text-3));
-  background: var(--bg-2);
-  color: var(--text-1);
+  border-color: color-mix(in srgb, var(--border-base) 60%, var(--bg-6));
+  background: var(--bg-3);
+  color: var(--text-primary);
 }
 
 .scanName {
@@ -224,7 +245,7 @@
 .scanAddr {
   font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--text-3);
+  color: var(--bg-6);
 }
 
 .scanSignal {
