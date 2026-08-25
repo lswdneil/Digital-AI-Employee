@@ -358,6 +358,35 @@ export class LarkChannel implements ChannelPlugin {
     return this.authorizedUsers.has(platformUserId)
   }
 
+  /**
+   * Approve a pending pairing by code, binding the user who typed it back.
+   * Only approves when the code exists AND belongs to this sender (a code
+   * generated for another openId is rejected — prevents code theft).
+   * Returns true when the user became authorized.
+   */
+  private tryApproveByCode(code: string, openId: string): boolean {
+    const pairing = this.pendingPairings.get(code)
+    if (!pairing) return false
+    if (pairing.platformUserId !== openId) return false
+    if (Date.now() > pairing.expiresAt) {
+      this.pendingPairings.delete(code)
+      return false
+    }
+    const user: AuthorizedUser = {
+      id: `lark-${pairing.platformUserId}-${Date.now()}`,
+      platformUserId: pairing.platformUserId,
+      platformType: 'lark',
+      display_name: pairing.display_name,
+      authorizedAt: Date.now(),
+    }
+    this.authorizedUsers.set(pairing.platformUserId, user)
+    this.pendingPairings.delete(code)
+    if (this.onUserAuthorized) {
+      this.onUserAuthorized(user)
+    }
+    return true
+  }
+
   // -----------------------------------------------------------------------
   // Internal: inbound message handling (NormalizedMessage from the SDK)
   // -----------------------------------------------------------------------
@@ -404,6 +433,15 @@ export class LarkChannel implements ChannelPlugin {
 
       // Check if user is authorized
       if (!this.isUserAuthorized(openId)) {
+        // If the user replies with a pairing code, approve it directly —
+        // typing the code back is the intuitive pairing gesture (the desktop
+        // settings page Approve button is the other path).
+        const codeMatch = /^[A-Z0-9]{6}$/.exec(text)
+        const approved = codeMatch ? this.tryApproveByCode(codeMatch[0], openId) : false
+        if (approved) {
+          await this.send(chatId, '✅ 配对成功，现在可以开始对话了！', messageId)
+          return
+        }
         await this.initiatePairing(openId, messageId, displayName)
         return
       }
