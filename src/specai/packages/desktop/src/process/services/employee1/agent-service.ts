@@ -1183,7 +1183,7 @@ export class Employee1AgentService {
     this.emailWatcher = null;
   }
 
-  /** New mail detected — notify the renderer (WS event, all clients). */
+  /** New mail detected — notify the renderer (WS event) + push to WeChat. */
   private onNewEmailsDetected(mails: Array<{ uid: number | string; subject: string; from: string; date?: string }>): void {
     const summary = mails
       .slice(0, 5)
@@ -1195,6 +1195,30 @@ export class Employee1AgentService {
       count: mails.length,
     });
     console.log(`[EmailWatcher] ${mails.length} new mail(s) detected`);
+    // Push to the user's personal WeChat via the weixin-bridge (best-effort;
+    // the bridge account carries the bound userId so this is a true outbound
+    // push — no incoming message required).
+    void this.pushNewMailsToWechat(mails, summary);
+  }
+
+  /** Best-effort WeChat push of new-mail summaries (never throws). */
+  private async pushNewMailsToWechat(
+    mails: Array<{ uid: number | string; subject: string; from: string; date?: string }>,
+    summary: string,
+  ): Promise<void> {
+    try {
+      const { canPushWeixinText, pushWeixinText } = await import('./channels/weixin-bridge');
+      if (!canPushWeixinText()) {
+        console.log('[EmailWatcher] WeChat push skipped: no logged-in weixin account');
+        return;
+      }
+      const lines = mails.slice(0, 3).map((m) => `📧 ${m.from}: ${m.subject}`);
+      const more = mails.length > 3 ? `\n…等 ${mails.length} 封` : '';
+      const text = `📬 新邮件 ${mails.length} 封\n${lines.join('\n')}${more}\n（详情见 APP）`;
+      await pushWeixinText(text);
+    } catch (err) {
+      console.warn('[EmailWatcher] WeChat push failed:', err instanceof Error ? err.message : String(err));
+    }
   }
 
   /**

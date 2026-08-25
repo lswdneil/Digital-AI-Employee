@@ -361,6 +361,43 @@ async function sendWeixinMessage(baseUrl: string, token: string, toUserId: strin
   await wxPost(baseUrl, 'ilink/bot/sendmessage', body, token, DEFAULT_API_TIMEOUT);
 }
 
+/**
+ * Push a proactive text message to the user's own WeChat via a logged-in
+ * bridge account (REQ-004 new-mail notifications). The bridge account carries
+ * the bound `userId` (the user's own WeChat id), so no incoming message is
+ * required — this is a true outbound push.
+ *
+ * Returns the account id used, or throws when no account/userId is available.
+ */
+export async function pushWeixinText(
+  text: string,
+  opts: { accountId?: string } = {},
+): Promise<{ accountId: string; userId: string }> {
+  const ids = opts.accountId ? [opts.accountId] : listAccountIds();
+  for (const id of ids) {
+    const data = loadAccount(id);
+    if (!data?.token) continue;
+    const userId = data.userId || '';
+    if (!userId) {
+      flog('[WeChatBridge] pushWeixinText: account ' + id + ' has no bound userId, skipping');
+      continue;
+    }
+    await sendWeixinMessage(data.baseUrl || API_BASE, data.token, userId, text);
+    flog('[WeChatBridge] pushWeixinText: OK -> ' + userId.slice(0, 12) + '...');
+    return { accountId: id, userId };
+  }
+  throw new Error('微信未登录或账号未绑定用户：请先在「渠道 → 微信」完成扫码登录');
+}
+
+/** Whether at least one account with a bound userId is available for push. */
+export function canPushWeixinText(): boolean {
+  for (const id of listAccountIds()) {
+    const data = loadAccount(id);
+    if (data?.token && data.userId) return true;
+  }
+  return false;
+}
+
 // ── Token storage (in-memory + disk) ──────────────────────────────────
 export function saveWeixinToken(accountId: string, token: string, baseUrl: string) {
   flog('[WeChatBridge] saveWeixinToken: account=' + accountId + ' token=' + (token ? token.slice(0, 10) + '...' : 'EMPTY'));
