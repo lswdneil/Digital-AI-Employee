@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
-import { ArrowCircleLeft, ArrowLeft, ArrowRight, ExpandLeft, ExpandRight, Moon, Peoples, SunOne } from '@icon-park/react';
+import { ArrowCircleLeft, ExpandLeft, ExpandRight, Home, Moon, Peoples, SunOne } from '@icon-park/react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 
@@ -11,7 +11,6 @@ import WindowControls from '../WindowControls';
 import { WORKSPACE_STATE_EVENT, dispatchWorkspaceToggleEvent } from '@renderer/utils/workspace/workspaceEvents';
 import type { WorkspaceStateDetail } from '@renderer/utils/workspace/workspaceEvents';
 import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
-import { useNavigationHistory } from '@/renderer/hooks/context/NavigationHistoryContext';
 import { useThemeContext } from '@/renderer/hooks/context/ThemeContext';
 import { isElectronDesktop, isMacOS } from '@/renderer/utils/platform';
 import './titlebar.css';
@@ -56,7 +55,6 @@ const Titlebar: React.FC<TitlebarProps> = ({ workspaceAvailable }) => {
   const [mobileCenterTitle, setMobileCenterTitle] = useState(appTitle);
   const [mobileCenterOffset, setMobileCenterOffset] = useState(0);
   const layout = useLayoutContext();
-  const navigationHistory = useNavigationHistory();
   const location = useLocation();
   const navigate = useNavigate();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -104,10 +102,10 @@ const Titlebar: React.FC<TitlebarProps> = ({ workspaceAvailable }) => {
     ? t('common.expandMore', { defaultValue: 'Expand sidebar' })
     : t('common.collapse', { defaultValue: 'Collapse sidebar' });
   // 前进/后退仅在桌面端显示（移动端空间有限，保留原有的返回到聊天按钮）
-  // Show back/forward on desktop only; mobile keeps the existing back-to-chat button.
-  const showHistoryNav = Boolean(navigationHistory) && !layout?.isMobile;
-  const historyBackTooltip = t('common.historyBack', { defaultValue: 'Back' });
-  const historyForwardTooltip = t('common.forward', { defaultValue: 'Forward' });
+  // 桌面端只保留一个“返回主页”按钮：在非主界面（非 /guid）时显示，点击
+  // 回到主界面。历史前进按钮无实际用途，已移除。
+  const isMainPage = location.pathname === '/guid';
+  const showBackToMainButton = !layout?.isMobile && !isMainPage;
 
   // Theme toggle — moved here from the settings footer so it is reachable on
   // the main UI (top-left titlebar, after the history nav buttons).
@@ -129,6 +127,12 @@ const Titlebar: React.FC<TitlebarProps> = ({ workspaceAvailable }) => {
     dispatchWorkspaceToggleEvent();
   };
 
+  // 返回主界面：桌面端 Home 按钮（非主界面时显示）——始终回到 /guid 主界面
+  const handleGoHome = () => {
+    void navigate('/guid');
+  };
+
+  // 返回聊天：移动端设置页的返回按钮——回到进入设置前的页面（更贴心）
   const handleBackToChat = () => {
     const target = lastNonSettingsPathRef.current;
     if (target && !target.startsWith('/settings')) {
@@ -287,29 +291,16 @@ const Titlebar: React.FC<TitlebarProps> = ({ workspaceAvailable }) => {
             <SidebarIcon size={iconSize} strokeWidth={desktopIconStroke} />
           </button>
         )}
-        {showHistoryNav && (
-          <>
-            <button
-              type='button'
-              className='app-titlebar__button app-titlebar__button--nav'
-              onClick={() => navigationHistory?.back()}
-              disabled={!navigationHistory?.canBack}
-              aria-label={historyBackTooltip}
-              title={historyBackTooltip}
-            >
-              <ArrowLeft theme='outline' size={iconSize} fill='currentColor' strokeWidth={desktopIconStroke} />
-            </button>
-            <button
-              type='button'
-              className='app-titlebar__button app-titlebar__button--nav'
-              onClick={() => navigationHistory?.forward()}
-              disabled={!navigationHistory?.canForward}
-              aria-label={historyForwardTooltip}
-              title={historyForwardTooltip}
-            >
-              <ArrowRight theme='outline' size={iconSize} fill='currentColor' strokeWidth={desktopIconStroke} />
-            </button>
-          </>
+        {showBackToMainButton && (
+          <button
+            type='button'
+            className='app-titlebar__button app-titlebar__button--nav'
+            onClick={handleGoHome}
+            aria-label={backToChatTooltip}
+            title={backToChatTooltip}
+          >
+            <Home theme='outline' size={iconSize} fill='currentColor' strokeWidth={desktopIconStroke} />
+          </button>
         )}
         {/* Theme toggle — desktop only, placed after the history nav buttons
             without replacing them. */}
