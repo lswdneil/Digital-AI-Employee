@@ -1,25 +1,21 @@
 /**
  * @license
- * Copyright 2025 specai (specai.com)
- * SPDX-License-Identifier: Apache-2.0
+ * Copyright 2025 Employee #1 (opc-employee-1-v3)
  *
- * Email assistant card — Pro-gated entry for configuring the mail account the
- * employee agent uses (IMAP/SMTP). Credentials are persisted through the
+ * Email assistant card — Pro-gated entry for configuring the mail account(s)
+ * the employee agent uses (IMAP/SMTP). Credentials are persisted through the
  * secure storage bridge (safeStorage on desktop), never into MCP configs or
- * logs. The MCP server wiring + notifications ship in a later phase.
+ * logs. Supports multiple accounts; the email page (邮箱) consumes the same
+ * store for chat/review/send.
  */
 
 import { Button, Form, Input, Message, Tag, Tooltip } from '@arco-design/web-react';
-import { Lock, Mail } from '@icon-park/react';
+import { Delete, Lock, Mail, Plus } from '@icon-park/react';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFeatureGate } from '@/renderer/hooks/useFeatureGate';
-import {
-  clearEmailCredentials,
-  getEmailCredentials,
-  saveEmailCredentials,
-  type EmailCredentials,
-} from '@/common/specai/emailCredentials';
+import { ipcBridge } from '@/common';
+import type { IEmailAccountPublic } from '@/common/adapter/ipcBridge';
 
 interface EmailAssistantCardProps {
   message: ReturnType<typeof import('@arco-design/web-react').Message.useMessage>[0];
@@ -30,39 +26,50 @@ const EmailAssistantCard: React.FC<EmailAssistantCardProps> = ({ message }) => {
   const gate = useFeatureGate();
   const allowed = gate.canUse('email');
 
-  const [credentials, setCredentials] = useState<EmailCredentials | null>(null);
+  const [accounts, setAccounts] = useState<IEmailAccountPublic[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form] = Form.useForm<EmailCredentials>();
+  const [removing, setRemoving] = useState<string>('');
+  const [form] = Form.useForm<{
+    email: string;
+    password: string;
+    imapHost: string;
+    smtpHost: string;
+    fullName?: string;
+  }>();
+
+  const loadAccounts = useCallback(async () => {
+    try {
+      const list = await ipcBridge.email.listAccounts.invoke();
+      setAccounts(Array.isArray(list) ? list : []);
+    } catch {
+      setAccounts([]);
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
-    void getEmailCredentials()
-      .then((c) => {
-        if (cancelled) return;
-        setCredentials(c);
-        if (c) form.setFieldsValue(c);
-      })
-      .finally(() => {
-        if (!cancelled) setLoaded(true);
-      });
+    void loadAccounts().finally(() => {
+      if (!cancelled) setLoaded(true);
+    });
     return () => {
       cancelled = true;
     };
-  }, [form]);
+  }, [loadAccounts]);
 
   const handleSave = useCallback(async () => {
     try {
       const values = await form.validate();
       setSaving(true);
-      await saveEmailCredentials({
+      await ipcBridge.email.saveAccount.invoke({
         email: values.email.trim(),
         password: values.password,
         imapHost: (values.imapHost || '').trim(),
         smtpHost: (values.smtpHost || '').trim(),
         fullName: values.fullName?.trim() || undefined,
       });
-      setCredentials({ ...values, email: values.email.trim() });
+      form.resetFields();
+      await loadAccounts();
       message.success?.(t('settings.emailAssistantSaved'));
     } catch (e) {
       // Form validation failure — the field rules already surfaced it.
@@ -71,14 +78,20 @@ const EmailAssistantCard: React.FC<EmailAssistantCardProps> = ({ message }) => {
     } finally {
       setSaving(false);
     }
-  }, [form, message, t]);
+  }, [form, message, t, loadAccounts]);
 
-  const handleClear = useCallback(async () => {
-    await clearEmailCredentials();
-    setCredentials(null);
-    form.resetFields();
-    message.success?.(t('settings.emailAssistantCleared'));
-  }, [form, message, t]);
+  const handleRemove = useCallback(
+    async (id: string) => {
+      setRemoving(id);
+      try {
+        await ipcBridge.email.removeAccount.invoke({ id });
+        await loadAccounts();
+      } finally {
+        setRemoving('');
+      }
+    },
+    [loadAccounts]
+  );
 
   return (
     <div className='flex flex-col gap-12px px-16px py-16px bg-2 rd-12px border-1 border-solid border-arco-2'>
@@ -93,8 +106,8 @@ const EmailAssistantCard: React.FC<EmailAssistantCardProps> = ({ message }) => {
               Pro
             </Tag>
           </Tooltip>
-        ) : credentials?.email ? (
-          <Tag color='green'>{credentials.email}</Tag>
+        ) : accounts.length > 0 ? (
+          <Tag color='green'>{accounts.length} 账户</Tag>
         ) : (
           <Tag>{t('settings.emailAssistantNotConfigured')}</Tag>
         )}
@@ -104,9 +117,39 @@ const EmailAssistantCard: React.FC<EmailAssistantCardProps> = ({ message }) => {
         <div className='text-13px text-t-tertiary'>{t('settings.emailAssistantProOnly')}</div>
       ) : !loaded ? null : (
         <>
-          {!credentials?.email && (
+          {/* Account list */}
+          {accounts.length > 0 && (
+            <div className='flex flex-col gap-8px'>
+              {accounts.map((a) => (
+                <div
+                  key={a.id}
+                  className='flex items-center gap-8px px-12px py-8px rd-8px bg-fill-1 border-1 border-solid border-2'
+                >
+                  <span className='text-13px text-t-primary truncate flex-1'>{a.email}</span>
+                  <span className='text-11px text-t-tertiary'>
+                    {a.imapHost && `IMAP ${a.imapHost}`}
+                    {a.smtpHost && ` · SMTP ${a.smtpHost}`}
+                  </span>
+                  <Button
+                    size='mini'
+                    status='danger'
+                    icon={<Delete size='12' />}
+                    loading={removing === a.id}
+                    onClick={() => void handleRemove(a.id)}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {accounts.length === 0 && (
             <div className='text-13px text-t-tertiary'>{t('settings.emailAssistantHint')}</div>
           )}
+
+          {/* Add account form */}
+          <div className='text-13px font-500 text-t-secondary mt-4px'>
+            {t('settings.emailAssistantAddAnother', { defaultValue: '添加账户' })}
+          </div>
           <Form form={form} layout='vertical' autoComplete='off'>
             <Form.Item
               field='email'
@@ -143,14 +186,9 @@ const EmailAssistantCard: React.FC<EmailAssistantCardProps> = ({ message }) => {
             </Form.Item>
           </Form>
           <div className='flex items-center gap-8px'>
-            <Button type='primary' size='small' loading={saving} onClick={() => void handleSave()}>
+            <Button type='primary' size='small' icon={<Plus />} loading={saving} onClick={() => void handleSave()}>
               {t('settings.emailAssistantSave')}
             </Button>
-            {credentials?.email && (
-              <Button size='small' status='danger' onClick={() => void handleClear()}>
-                {t('settings.emailAssistantClear')}
-              </Button>
-            )}
           </div>
         </>
       )}

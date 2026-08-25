@@ -1120,6 +1120,7 @@
   "emailAssistantSaved": "Конфігурацію поштового асистента збережено",
   "emailAssistantSaveFailed": "Не вдалося зберегти. Спробуйте ще раз",
   "emailAssistantCleared": "Конфігурацію поштового асистента видалено",
+  "emailAssistantAddAnother": "Додати акаунт",
   "emailNewMailTitle": "Новий лист",
   "emailNewMailMore": "Усього {{count}} нових листів"
 }

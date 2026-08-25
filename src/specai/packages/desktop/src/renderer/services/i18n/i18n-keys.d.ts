@@ -1537,6 +1537,7 @@ export type I18nKey =
   | 'settings.editModel'
   | 'settings.edit_preset'
   | 'settings.emailAssistant'
+  | 'settings.emailAssistantAddAnother'
   | 'settings.emailAssistantClear'
   | 'settings.emailAssistantCleared'
   | 'settings.emailAssistantEmail'

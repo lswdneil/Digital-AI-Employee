@@ -42,6 +42,13 @@ const EmailChatPanel: React.FC<EmailChatPanelProps> = ({ accountId }) => {
 
   // Load (or create) this account's chat conversation + its message history.
   const loadChat = useCallback(async (): Promise<void> => {
+    if (!accountId) {
+      setConvId(null);
+      setMessages([]);
+      setLoading(false);
+      setError('');
+      return;
+    }
     setLoading(true);
     setError('');
     try {

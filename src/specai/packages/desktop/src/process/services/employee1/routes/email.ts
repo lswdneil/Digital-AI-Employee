@@ -20,12 +20,10 @@ import type http from 'http';
 import { registerHandler } from './registry';
 import type { RouteCtx } from './registry';
 import { collectBody } from '../utils';
-import {
-  getEmailAccounts,
-  saveEmailAccount,
-  removeEmailAccount,
-  type EmailCredentials,
-} from '../../../../common/specai/emailCredentials';
+// Main-process secure store access (the renderer-facing common module relies
+// on window.electronAPI and returns null in the main process).
+import type { EmailCredentials } from '../../../../common/specai/emailCredentials';
+import { loadAccountsMain, saveEmailAccountMain, removeEmailAccountMain } from './email-account-store';
 
 const ACTIVITIES_DIR = 'employee1-email-activities';
 
@@ -114,9 +112,12 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
 
   // ── Accounts ────────────────────────────────────────────────────────
   if (pathname === '/api/email/accounts' && req.method === 'GET') {
-    void getEmailAccounts().then((accounts: EmailCredentials[]) => {
+    try {
+      const accounts = loadAccountsMain();
       send(200, { ok: true, data: accounts.map(sanitizeAccountPublic) });
-    }).catch((e: unknown) => send(500, { ok: false, error: errMsg(e) }));
+    } catch (e: unknown) {
+      send(500, { ok: false, error: errMsg(e) });
+    }
     return true;
   }
 
@@ -138,7 +139,8 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
           imapPort: typeof input.imapPort === 'number' ? input.imapPort : undefined,
           smtpPort: typeof input.smtpPort === 'number' ? input.smtpPort : undefined,
         };
-        void saveEmailAccount(account).then(() => {
+        try {
+          saveEmailAccountMain(account);
           appendEmailActivity(getDataPath, {
             accountId: account.id,
             kind: 'system',
@@ -146,7 +148,9 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
             detail: account.email,
           });
           send(200, { ok: true, data: sanitizeAccountPublic(account) });
-        }).catch((e: unknown) => send(500, { ok: false, error: errMsg(e) }));
+        } catch (e) {
+          send(500, { ok: false, error: errMsg(e) });
+        }
       } catch (e) {
         send(400, { ok: false, error: errMsg(e) });
       }
@@ -157,14 +161,17 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
   const delMatch = pathname.match(/^\/api\/email\/accounts\/([^/]+)$/);
   if (delMatch && req.method === 'DELETE') {
     const id = decodeURIComponent(delMatch[1]);
-    void removeEmailAccount(id).then(() => {
+    try {
+      removeEmailAccountMain(id);
       appendEmailActivity(getDataPath, {
         accountId: id,
         kind: 'system',
         title: '账户已移除',
       });
       send(200, { ok: true });
-    }).catch((e: unknown) => send(500, { ok: false, error: errMsg(e) }));
+    } catch (e) {
+      send(500, { ok: false, error: errMsg(e) });
+    }
     return true;
   }
 

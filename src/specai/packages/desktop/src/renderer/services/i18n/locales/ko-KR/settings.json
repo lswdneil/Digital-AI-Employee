@@ -1121,6 +1121,7 @@
   "emailAssistantSaved": "이메일 어시스턴트 구성이 저장되었습니다",
   "emailAssistantSaveFailed": "저장에 실패했습니다. 다시 시도하세요",
   "emailAssistantCleared": "이메일 어시스턴트 구성이 삭제되었습니다",
+  "emailAssistantAddAnother": "계정 추가",
   "emailNewMailTitle": "새 이메일",
   "emailNewMailMore": "총 {{count}}개의 새 이메일"
 }

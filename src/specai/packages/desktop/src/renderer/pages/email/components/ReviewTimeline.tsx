@@ -37,6 +37,11 @@ const ReviewTimeline: React.FC<ReviewTimelineProps> = ({ accountId }) => {
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
+    if (!accountId) {
+      setActivities([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const list = await ipcBridge.email.listActivities.invoke({ accountId });

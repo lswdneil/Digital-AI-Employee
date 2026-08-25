@@ -48,6 +48,34 @@ export function getSecureValue(key: string): string | null {
   }
 }
 
+/** Main-process side write of a secure value (no IPC needed). */
+export function setSecureValue(key: string, value: string): boolean {
+  if (typeof key !== 'string' || !key || typeof value !== 'string') return false;
+  if (!safeStorage.isEncryptionAvailable()) {
+    console.warn('[secureStorage] safeStorage unavailable — refusing to persist in plaintext');
+    return false;
+  }
+  try {
+    const encrypted = safeStorage.encryptString(value);
+    const store = readStore();
+    store[key] = encrypted.toString('base64');
+    writeStore(store);
+    return true;
+  } catch (error) {
+    console.error('[secureStorage] encrypt failed:', error);
+    return false;
+  }
+}
+
+/** Main-process side removal of a secure value (no IPC needed). */
+export function removeSecureValue(key: string): void {
+  if (typeof key !== 'string' || !key) return;
+  const store = readStore();
+  if (!(key in store)) return;
+  delete store[key];
+  writeStore(store);
+}
+
 /** Persist the store atomically. */
 function writeStore(store: Record<string, string>): void {
   const tmp = `${getStorePath()}.tmp`;

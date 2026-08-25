@@ -1119,6 +1119,7 @@
   "emailAssistantSaved": "Email assistant configuration saved",
   "emailAssistantSaveFailed": "Save failed, please retry",
   "emailAssistantCleared": "Email assistant configuration cleared",
+  "emailAssistantAddAnother": "Add account",
   "emailNewMailTitle": "New email",
   "emailNewMailMore": "{{count}} new emails in total"
 }

@@ -1122,6 +1122,7 @@
   "emailAssistantSaved": "邮件助理配置已保存",
   "emailAssistantSaveFailed": "保存失败，请重试",
   "emailAssistantCleared": "已清除邮件助理配置",
+  "emailAssistantAddAnother": "添加账户",
   "emailNewMailTitle": "新邮件",
   "emailNewMailMore": "共 {{count}} 封新邮件"
 }

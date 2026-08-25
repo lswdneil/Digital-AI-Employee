@@ -1119,6 +1119,7 @@
   "emailAssistantSaved": "E-posta asistanı yapılandırması kaydedildi",
   "emailAssistantSaveFailed": "Kaydedilemedi, lütfen tekrar deneyin",
   "emailAssistantCleared": "E-posta asistanı yapılandırması temizlendi",
+  "emailAssistantAddAnother": "Hesap Ekle",
   "emailNewMailTitle": "Yeni e-posta",
   "emailNewMailMore": "Toplam {{count}} yeni e-posta"
 }
