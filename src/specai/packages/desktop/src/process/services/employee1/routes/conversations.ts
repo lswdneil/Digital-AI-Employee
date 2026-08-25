@@ -389,19 +389,24 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
               // its persisted model context on switch, creates a fresh one on
               // first use). Replaces the old needsRefresh+initialize dance that
               // wiped session context on every warmup.
-              await ctx.agentService.ensureSession(
+              const sessionBound = await ctx.agentService.ensureSession(
                 conv.id,
                 model as never,
                 (conv.extra as { session_id?: string } | undefined)?.session_id ?? null
               );
               // Persist the actual session id so a later switch (or app
-              // restart) can restore this conversation's context.
-              const sessionId = ctx.agentService.getSessionId();
-              const convExtra = conv.extra as { session_id?: string } | undefined;
-              if (sessionId && (!convExtra || convExtra.session_id !== sessionId)) {
-                if (convExtra) convExtra.session_id = sessionId;
-                else conv.extra = { ...conv.extra, session_id: sessionId };
-                ctx.saveConversations();
+              // restart) can restore this conversation's context. Only when
+              // the session is actually bound to this conversation — while
+              // another prompt is in flight ensureSession skips the swap and
+              // getSessionId() would return the other conversation's session.
+              if (sessionBound) {
+                const sessionId = ctx.agentService.getSessionId();
+                const convExtra = conv.extra as { session_id?: string } | undefined;
+                if (sessionId && (!convExtra || convExtra.session_id !== sessionId)) {
+                  if (convExtra) convExtra.session_id = sessionId;
+                  else conv.extra = { ...conv.extra, session_id: sessionId };
+                  ctx.saveConversations();
+                }
               }
               // Guard: skip if a prompt for this conversation is already in progress
               if (_activePrompts.has(conv.id)) {

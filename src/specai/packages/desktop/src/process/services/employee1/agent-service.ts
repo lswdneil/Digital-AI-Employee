@@ -312,25 +312,30 @@ export class Employee1AgentService {
    * - A persisted session id is provided → loadSession() restores it.
    * - Otherwise → create a fresh session (tearing down the previous one via
    *   the light teardown, not the full dispose that stops channels/cron).
+   *
+   * @returns true when the live session is bound to `convId` after the call.
+   *          false when a prompt is in flight and the swap was skipped — the
+   *          caller must NOT persist a session id in that case (getSessionId()
+   *          would return the other conversation's session and misbind it).
    */
   async ensureSession(
     convId: string,
     model?: CreateAgentSessionOptions['model'],
     sessionId?: string | null
-  ): Promise<void> {
+  ): Promise<boolean> {
     if (this._isPrompting) {
       // Cannot swap sessions mid-prompt. Keep the current one; the next
       // prompt (after this turn settles) re-enters ensureSession and then
       // switches over. Multi-conversation concurrent prompts stay unsupported
       // by design (single session architecture) — documented limitation.
       console.warn('[Employee1AgentService] ensureSession skipped: prompt in progress');
-      return;
+      return false;
     }
     if (this.session && this._sessionConvId === convId) {
       if (model && this.session.model && (this.session.model.provider !== model.provider || this.session.model.id !== model.id)) {
         await this.initialize({ model });
       }
-      return;
+      return true;
     }
     // Try restoring this conversation's own persisted session.
     if (sessionId && (await this.loadSession(sessionId))) {
@@ -338,7 +343,7 @@ export class Employee1AgentService {
       if (model && this.session && this.session.model && (this.session.model.provider !== model.provider || this.session.model.id !== model.id)) {
         await this.initialize({ model });
       }
-      return;
+      return true;
     }
     // No persisted session (or load failed) — create a fresh one. Drop the
     // current session reference first so the idempotent warmup guard in
@@ -348,6 +353,7 @@ export class Employee1AgentService {
     this.sessionManager = null;
     await this.initialize({ model: model as never });
     this._sessionConvId = convId;
+    return true;
   }
 
   /** Clear the session↔conversation binding (used on dispose/reset). */

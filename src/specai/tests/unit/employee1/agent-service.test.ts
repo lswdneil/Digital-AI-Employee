@@ -149,10 +149,12 @@ describe('Employee1AgentService', () => {
   });
 
   it('ensureSession() keeps the session when the conversation is already active', async () => {
-    await service.ensureSession('conv-1');
+    const first = await service.ensureSession('conv-1');
+    expect(first).toBe(true);
     const callsAfterFirst = h.mockCreateAgentSession.mock.calls.length;
     expect(callsAfterFirst).toBeGreaterThanOrEqual(1);
-    await service.ensureSession('conv-1');
+    const second = await service.ensureSession('conv-1');
+    expect(second).toBe(true);
     // Same conversation → no rebuild (warmup must not wipe model context)
     expect(h.mockCreateAgentSession.mock.calls.length).toBe(callsAfterFirst);
     expect(service.getSessionId()).toBe('sess-001');
