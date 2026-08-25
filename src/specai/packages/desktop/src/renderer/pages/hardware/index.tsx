@@ -197,26 +197,29 @@ const HardwarePage: React.FC = () => {
         <div className={styles.desc}>{t('hardware.description')}</div>
       </div>
 
-      <div className={styles.section}>
-        <div className={styles.sectionTitle}>{t('hardware.typeBluetooth')}</div>
-        {devicesByType.bluetooth.length === 0 ? (
-          <div className={styles.emptyRow}>
-            <Empty description={t('hardware.empty')} />
-          </div>
-        ) : (
-          <div className={styles.cardList}>{devicesByType.bluetooth.map(renderDeviceCard)}</div>
-        )}
-      </div>
+      {/* 蓝牙 / WIFI 左右排布（窄屏自动换行为上下） */}
+      <div className={styles.sectionsRow}>
+        <div className={styles.section}>
+          <div className={styles.sectionTitle}>{t('hardware.typeBluetooth')}</div>
+          {devicesByType.bluetooth.length === 0 ? (
+            <div className={styles.emptyRow}>
+              <Empty description={t('hardware.empty')} />
+            </div>
+          ) : (
+            <div className={styles.cardList}>{devicesByType.bluetooth.map(renderDeviceCard)}</div>
+          )}
+        </div>
 
-      <div className={styles.section}>
-        <div className={styles.sectionTitle}>{t('hardware.typeWifi')}</div>
-        {devicesByType.wifi.length === 0 ? (
-          <div className={styles.emptyRow}>
-            <Empty description={t('hardware.empty')} />
-          </div>
-        ) : (
-          <div className={styles.cardList}>{devicesByType.wifi.map(renderDeviceCard)}</div>
-        )}
+        <div className={styles.section}>
+          <div className={styles.sectionTitle}>{t('hardware.typeWifi')}</div>
+          {devicesByType.wifi.length === 0 ? (
+            <div className={styles.emptyRow}>
+              <Empty description={t('hardware.empty')} />
+            </div>
+          ) : (
+            <div className={styles.cardList}>{devicesByType.wifi.map(renderDeviceCard)}</div>
+          )}
+        </div>
       </div>
 
       {devices.length === 0 && <div className={styles.emptyHint}>{t('hardware.emptyHint')}</div>}

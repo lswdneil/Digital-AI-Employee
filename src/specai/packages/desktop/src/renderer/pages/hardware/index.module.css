@@ -31,6 +31,25 @@
   color: var(--text-3);
 }
 
+/* 蓝牙 / WIFI 左右排布：两列等宽，窄屏（<720px）自动换行为上下 */
+.sectionsRow {
+  display: flex;
+  flex-direction: row;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.sectionsRow .section {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  .sectionsRow {
+    flex-direction: column;
+  }
+}
+
 .section {
   display: flex;
   flex-direction: column;
