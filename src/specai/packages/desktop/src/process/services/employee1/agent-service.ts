@@ -128,6 +128,20 @@ interface SessionPoolEntry extends PromptRunState {
   unsubscribe?: () => void;
 }
 
+/**
+ * Strip reasoning/thinking content from an assistant text so the user never
+ * sees the model's chain-of-thought. Pi SDK may deliver thinking as
+ * `<thinking>…</thinking>` blocks inside text (convertThinkingBlocksToText),
+ * or as dedicated `type: "thinking"` parts (skipped in getLastAssistantResponse).
+ */
+export function stripThinkingBlocks(text: string): string {
+  if (!text) return text;
+  // Remove <thinking>...</thinking> blocks (non-greedy, optional whitespace).
+  const withoutThinking = text.replace(/<thinking>[\s\S]*?<\/thinking>/g, '');
+  // Also strip plain 思考中/thinking delimiters some providers inline.
+  return withoutThinking.trim();
+}
+
 export class Employee1AgentService {
   /** Reference to the Pi SDK SessionManager for metadata access. */
   private sessionManager: SessionManager | null = null;
@@ -760,6 +774,11 @@ export class Employee1AgentService {
   /**
    * Get the last assistant message content from the current session.
    * Used by WeChat bridge to extract the AI response after prompt() completes.
+   *
+   * Strips reasoning/thinking content: Pi SDK may deliver thinking as a
+   * dedicated `type: "thinking"` part, or (when convertThinkingBlocksToText
+   * is on) as a `<thinking>…</thinking>` block inside the text part — neither
+   * is user-visible and both leak the model's chain-of-thought to the user.
    */
   getLastAssistantResponse(): string | null {
     if (!this.session) return null;
@@ -769,11 +788,17 @@ export class Employee1AgentService {
       const m = msgs[i] as { role?: string; content?: unknown };
       if (m.role !== 'assistant') continue;
       // Pi SDK content may be a string or an array of content parts
-      if (typeof m.content === 'string' && m.content.length > 0) return m.content;
+      if (typeof m.content === 'string' && m.content.length > 0) {
+        const cleaned = stripThinkingBlocks(m.content);
+        if (cleaned.length > 0) return cleaned;
+      }
       if (Array.isArray(m.content)) {
         for (const part of m.content) {
-          if (part && typeof part === 'object' && part.type === 'text' && typeof part.text === 'string' && part.text.length > 0) {
-            return part.text;
+          if (!part || typeof part !== 'object') continue;
+          // Skip thinking parts entirely (type "thinking").
+          if (part.type === 'text' && typeof part.text === 'string' && part.text.length > 0) {
+            const cleaned = stripThinkingBlocks(part.text);
+            if (cleaned.length > 0) return cleaned;
           }
         }
       }
@@ -785,8 +810,6 @@ export class Employee1AgentService {
   getSessionMessages(): AgentSession['messages'] {
     return this.session?.messages ?? [];
   }
-
-  /** Sanitize handoff input to prevent XML injection and limit length. */
   private sanitizeHandoffInput(input: string): string {
     return input.replace(/[<>"']/g, '').substring(0, 200);
   }
