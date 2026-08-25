@@ -1,6 +1,6 @@
 import classNames from 'classnames';
 import { Lock } from '@icon-park/react';
-import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Message } from '@arco-design/web-react';
 import { useTranslation } from 'react-i18next';
@@ -35,7 +35,7 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
   const layout = useLayoutContext();
   const isMobile = layout?.isMobile ?? false;
   const location = useLocation();
-  const { pathname, search, hash } = location;
+  const { pathname } = location;
   const { t } = useTranslation();
 
   const navigate = useNavigate();
@@ -47,14 +47,7 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
   const { jobs: cronJobs } = useAllCronJobs();
   useTeamCreatedRedirect();
   const isSettings = pathname.startsWith('/settings');
-  const lastNonSettingsPathRef = useRef('/guid');
   const showLogout = status === 'authenticated';
-
-  useEffect(() => {
-    if (!pathname.startsWith('/settings')) {
-      lastNonSettingsPathRef.current = `${pathname}${search}${hash}`;
-    }
-  }, [pathname, search, hash]);
 
   const handleNewChat = () => {
     cleanupSiderTooltips();
@@ -72,16 +65,12 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
   const handleSettingsClick = () => {
     cleanupSiderTooltips();
     blurActiveElement();
-    if (isSettings) {
-      const target = lastNonSettingsPathRef.current || '/guid';
-      Promise.resolve(navigate(target)).catch((error) => {
-        console.error('Navigation failed:', error);
-      });
-    } else {
-      Promise.resolve(navigate('/settings/model')).catch((error) => {
-        console.error('Navigation failed:', error);
-      });
-    }
+    // Settings entry now lives in the account seat menu. Always navigate to
+    // the settings page — the "back to chat" behavior was removed since the
+    // titlebar history buttons and the settings sider provide navigation.
+    Promise.resolve(navigate('/settings/model')).catch((error) => {
+      console.error('Navigation failed:', error);
+    });
     if (onSessionClick) {
       onSessionClick();
     }
@@ -331,9 +320,7 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
       {/* Footer */}
       <SiderFooter
         isMobile={isMobile}
-        isSettings={isSettings}
         collapsed={collapsed}
-        siderTooltipProps={siderTooltipProps}
         onSettingsClick={handleSettingsClick}
         showLogout={showLogout}
         onLogoutClick={handleLogout}

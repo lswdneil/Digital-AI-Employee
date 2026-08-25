@@ -7,10 +7,9 @@
 import type { AuthUser } from '@/common/auth';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Dropdown, Menu, Tooltip } from '@arco-design/web-react';
-import { ArrowCircleLeft, Crown, Logout, More, SettingTwo, User } from '@icon-park/react';
+import { Dropdown, Menu } from '@arco-design/web-react';
+import { Crown, Logout, More, SettingTwo, User } from '@icon-park/react';
 import classNames from 'classnames';
-import type { SiderTooltipProps } from '@renderer/utils/ui/siderTooltip';
 import { useFeatureGate } from '@renderer/hooks/useFeatureGate';
 import { useSubscriptionModal } from '@renderer/hooks/context/SubscriptionModalContext';
 import { useOnlineAuth } from '@renderer/hooks/context/OnlineAuthContext';
@@ -18,9 +17,7 @@ import AccountManageModal from '@renderer/components/subscription/AccountManageM
 
 interface SiderFooterProps {
   isMobile: boolean;
-  isSettings: boolean;
   collapsed?: boolean;
-  siderTooltipProps: SiderTooltipProps;
   onSettingsClick: () => void;
   showLogout?: boolean;
   onLogoutClick?: () => void;
@@ -38,9 +35,7 @@ const accountInitials = (name: string): string => {
 
 const SiderFooter: React.FC<SiderFooterProps> = ({
   isMobile,
-  isSettings,
   collapsed = false,
-  siderTooltipProps,
   onSettingsClick,
   showLogout = false,
   onLogoutClick,
@@ -52,26 +47,9 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
   const { token: onlineToken } = useOnlineAuth();
   const [accountManageVisible, setAccountManageVisible] = useState(false);
 
-  const settingsIcon = isSettings ? (
-    <ArrowCircleLeft
-      theme='outline'
-      size='16'
-      fill='currentColor'
-      className='block leading-none'
-      style={{ lineHeight: 0 }}
-    />
-  ) : (
-    <SettingTwo
-      theme='outline'
-      size='16'
-      fill='currentColor'
-      className='block leading-none'
-      style={{ lineHeight: 0 }}
-    />
-  );
-
   // openwork-style account seat: full-width trigger (initials avatar + name +
-  // more icon) that opens an upward dropdown with the logout action.
+  // more icon) that opens an upward dropdown with settings, subscription,
+  // account management and logout actions.
   const renderAccountSeat = () => {
     if (!showLogout || !onLogoutClick) return null;
     const displayName = user?.username || t('settings.account', { defaultValue: 'Account' });
@@ -89,6 +67,17 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
                 <span className='sider-account-menu__avatar'>{accountInitials(displayName)}</span>
                 <span className='min-w-0 truncate text-13px font-medium'>{displayName}</span>
               </div>
+            </Menu.Item>
+            <Menu.Item
+              key='settings'
+              data-testid='sider-settings-item'
+              className='sider-account-menu__settings'
+              onClick={onSettingsClick}
+            >
+              <span className='flex items-center gap-8px'>
+                <SettingTwo theme='outline' size='14' fill='currentColor' className='shrink-0' />
+                {t('common.settings')}
+              </span>
             </Menu.Item>
             <Menu.Item
               key='subscription'
@@ -160,28 +149,7 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
 
   return (
     <div className='shrink-0 sider-footer mt-auto pt-8px pb-8px border-t border-solid border-[var(--color-border-2)] border-l-0 border-r-0 border-b-0'>
-      <div className={classNames('flex', collapsed ? 'flex-col gap-2px' : 'items-center gap-2px')}>
-        <Tooltip {...siderTooltipProps} content={isSettings ? t('common.back') : t('common.settings')} position='right'>
-          <div
-            onClick={onSettingsClick}
-            className={classNames(
-              'group h-34px flex items-center rd-0.5rem cursor-pointer transition-colors',
-              collapsed ? 'w-full justify-center' : 'flex-1 min-w-0 justify-start gap-8px pl-10px pr-8px',
-              isMobile && 'sider-footer-btn-mobile',
-              {
-                'bg-fill-3': isSettings,
-                'hover:bg-fill-3 active:bg-fill-4': !isSettings,
-              }
-            )}
-          >
-            <span className='size-22px flex items-center justify-center shrink-0 text-t-secondary'>{settingsIcon}</span>
-            <span className='collapsed-hidden text-t-primary text-14px font-[500] leading-24px truncate'>
-              {isSettings ? t('common.back') : t('common.settings')}
-            </span>
-          </div>
-        </Tooltip>
-      </div>
-      {/* openwork-style account seat with upward logout menu */}
+      {/* openwork-style account seat with settings/subscription/logout menu */}
       {renderAccountSeat()}
       <AccountManageModal visible={accountManageVisible} onClose={() => setAccountManageVisible(false)} />
     </div>
