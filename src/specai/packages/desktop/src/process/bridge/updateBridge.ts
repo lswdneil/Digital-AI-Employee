@@ -54,7 +54,7 @@ interface AutoUpdateCheckParams {
   includePrerelease?: boolean;
 }
 
-const DEFAULT_REPO = 'iOfficeAI/specai';
+const DEFAULT_REPO = 'lswdneil/Digital-AI-Employee';
 const DEFAULT_USER_AGENT = 'specai';
 const ALLOWED_ASSET_EXTS = new Set(['.exe', '.msi', '.dmg', '.zip', '.deb', '.rpm']);
 const CDN_HOST = 'static.specai.com';

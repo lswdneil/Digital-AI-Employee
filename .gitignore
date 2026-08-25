@@ -31,3 +31,6 @@ refer/*
 
 # stray resource copies (not part of repo)
 /logo/logo.png
+
+# runtime-generated channel QR codes
+/QR code/

@@ -136,7 +136,7 @@ const AboutModalContent: React.FC = () => {
                 type='primary'
                 long
                 onClick={() =>
-                  message.info?.(t('settings.cloudUpdateWip', { defaultValue: '云端更新服务开发中，敬请期待' }))
+                  window.dispatchEvent(new CustomEvent('specai-open-update-modal', { detail: { source: 'about' } }))
                 }
               >
                 {t('settings.checkForUpdates')}

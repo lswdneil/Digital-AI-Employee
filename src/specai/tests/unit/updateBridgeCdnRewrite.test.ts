@@ -72,7 +72,7 @@ const makeGitHubReleaseResponse = () => [
     tag_name: 'v1.9.22',
     name: 'v1.9.22',
     body: 'release notes',
-    html_url: 'https://github.com/iOfficeAI/specai/releases/tag/v1.9.22',
+    html_url: 'https://github.com/lswdneil/Digital-AI-Employee/releases/tag/v1.9.22',
     published_at: '2026-04-29T00:00:00Z',
     prerelease: false,
     draft: false,
@@ -80,20 +80,20 @@ const makeGitHubReleaseResponse = () => [
       {
         name: 'specai-1.9.22-mac-arm64.dmg',
         browser_download_url:
-          'https://github.com/iOfficeAI/specai/releases/download/v1.9.22/specai-1.9.22-mac-arm64.dmg',
+          'https://github.com/lswdneil/Digital-AI-Employee/releases/download/v1.9.22/specai-1.9.22-mac-arm64.dmg',
         size: 123,
         content_type: 'application/x-apple-diskimage',
       },
       {
         name: 'specai-1.9.22-win-x64.exe',
-        browser_download_url: 'https://github.com/iOfficeAI/specai/releases/download/v1.9.22/specai-1.9.22-win-x64.exe',
+        browser_download_url: 'https://github.com/lswdneil/Digital-AI-Employee/releases/download/v1.9.22/specai-1.9.22-win-x64.exe',
         size: 456,
         content_type: 'application/vnd.microsoft.portable-executable',
       },
       {
         name: 'specai-1.9.22-linux-amd64.deb',
         browser_download_url:
-          'https://github.com/iOfficeAI/specai/releases/download/v1.9.22/specai-1.9.22-linux-amd64.deb',
+          'https://github.com/lswdneil/Digital-AI-Employee/releases/download/v1.9.22/specai-1.9.22-linux-amd64.deb',
         size: 789,
       },
     ],
@@ -127,7 +127,7 @@ describe('updateBridge CDN URL rewriting', () => {
 
     try {
       const handler = await getCheckHandler();
-      const result = await handler({ repo: 'iOfficeAI/specai' });
+      const result = await handler({ repo: 'lswdneil/Digital-AI-Employee' });
 
       expect(result.success).toBe(true);
       const assets = result.data?.latest?.assets ?? [];
@@ -137,7 +137,7 @@ describe('updateBridge CDN URL rewriting', () => {
       expect(macAsset).toBeDefined();
       expect(macAsset?.url).toBe('https://static.specai.com/releases/1.9.22/specai-1.9.22-mac-arm64.dmg');
       expect(macAsset?.fallbackUrl).toBe(
-        'https://github.com/iOfficeAI/specai/releases/download/v1.9.22/specai-1.9.22-mac-arm64.dmg'
+        'https://github.com/lswdneil/Digital-AI-Employee/releases/download/v1.9.22/specai-1.9.22-mac-arm64.dmg'
       );
 
       const linuxAsset = assets.find((a: { name: string }) => a.name === 'specai-1.9.22-linux-amd64.deb');
@@ -156,7 +156,7 @@ describe('updateBridge CDN URL rewriting', () => {
 
     try {
       const handler = await getCheckHandler();
-      const result = await handler({ repo: 'iOfficeAI/specai' });
+      const result = await handler({ repo: 'lswdneil/Digital-AI-Employee' });
       const asset = result.data?.latest?.assets?.[0];
       expect(asset?.url).toMatch(/^https:\/\/static\.specai\.com\/releases\/1\.9\.22\//);
       expect(asset?.url).not.toMatch(/\/v1\.9\.22\//);

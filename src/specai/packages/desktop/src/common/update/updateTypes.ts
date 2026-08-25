@@ -35,7 +35,7 @@ export interface UpdateCheckResult {
 
 export interface UpdateCheckRequest {
   includePrerelease?: boolean;
-  /** Defaults to iOfficeAI/specai when omitted */
+  /** Defaults to lswdneil/Digital-AI-Employee when omitted */
   repo?: string;
 }
 
