@@ -1,0 +1,5 @@
+{
+  "incomingTitle": "GitHub に新しいコミット/PR",
+  "incomingCount": "{{count}} 件の変更を検出",
+  "incomingApproveHint": "まず真実性を確認してください。コード変更は技術計画の承認が必要です"
+}

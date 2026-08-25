@@ -1288,6 +1288,30 @@ export const email = {
 };
 
 // ---------------------------------------------------------------------------
+// Git sync — new PRs / pushed branches detected by the twice-daily pull
+// (PR / Bug 提交检测 → 用户确认真实性 + 批准技术方案后才改代码)
+// ---------------------------------------------------------------------------
+
+export type IGitIncomingChange = {
+  ref: string;
+  label: string;
+  oldSha?: string;
+  newSha: string;
+  kind: 'branch' | 'pr';
+};
+
+export type IGitIncomingEvent = {
+  fetchedAt: string;
+  changes: IGitIncomingChange[];
+  summary: string;
+  count: number;
+};
+
+export const git = {
+  incoming: wsEmitter<IGitIncomingEvent>('git.incoming'),
+};
+
+// ---------------------------------------------------------------------------
 // Task management — stubbed (internal process management)
 // ---------------------------------------------------------------------------
 

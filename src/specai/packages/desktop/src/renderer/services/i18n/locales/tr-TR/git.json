@@ -1,0 +1,5 @@
+{
+  "incomingTitle": "GitHub'da yeni commit/PR",
+  "incomingCount": "{{count}} değişiklik algılandı",
+  "incomingApproveHint": "Önce doğruluğu doğrulayın; kod değişiklikleri teknik plan onayı gerektirir"
+}

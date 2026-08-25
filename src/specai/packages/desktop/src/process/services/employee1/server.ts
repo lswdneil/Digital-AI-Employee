@@ -611,6 +611,8 @@ export async function startEmployee1Server(
     // Email assistant new-mail watcher (REQ-004) — starts only when
     // credentials are configured; runs on its own 15 min poll.
     agentService.initEmailWatcher();
+    // GitHub sync — twice-daily pull to detect new user PRs / Bug submissions.
+    agentService.initGitSync();
   }
 
   if (dispatchHandlers(routeCtx, req, res, pathname, url)) return;

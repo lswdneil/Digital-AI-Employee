@@ -20,6 +20,7 @@ import { NavigationHistoryProvider } from '@renderer/hooks/context/NavigationHis
 import { useDeepLink } from '@renderer/hooks/system/useDeepLink';
 import { useNotificationClick } from '@renderer/hooks/system/useNotificationClick';
 import { useEmailNewMail } from '@renderer/hooks/system/useEmailNewMail';
+import { useGitIncoming } from '@renderer/hooks/system/useGitIncoming';
 import { useDirectorySelection } from '@renderer/hooks/file/useDirectorySelection';
 import { processCustomCss } from '@renderer/utils/theme/customCssProcessor';
 import { cleanupSiderTooltips } from '@renderer/utils/ui/siderTooltip';
@@ -128,6 +129,7 @@ const Layout: React.FC<{
   useDeepLink();
   useNotificationClick();
   useEmailNewMail();
+  useGitIncoming();
   const navigate = useNavigate();
   useConversationShortcuts({ navigate });
   const location = useLocation();

@@ -1,0 +1,5 @@
+{
+  "incomingTitle": "GitHub 有新的提交/PR",
+  "incomingCount": "偵測到 {{count}} 項變更",
+  "incomingApproveHint": "請先確認真實性；程式碼修改需你批准技術方案後進行"
+}

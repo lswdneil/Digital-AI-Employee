@@ -1,0 +1,5 @@
+{
+  "incomingTitle": "Нові коміти/PR на GitHub",
+  "incomingCount": "Виявлено змін: {{count}}",
+  "incomingApproveHint": "Спочатку перевірте достовірність; зміни коду потребують схвалення техплану"
+}

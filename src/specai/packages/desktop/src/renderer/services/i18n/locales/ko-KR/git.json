@@ -1,0 +1,5 @@
+{
+  "incomingTitle": "GitHub에 새 커밋/PR",
+  "incomingCount": "{{count}}건의 변경 감지",
+  "incomingApproveHint": "먼저 진위를 확인하세요. 코드 변경은 기술 계획 승인이 필요합니다"
+}

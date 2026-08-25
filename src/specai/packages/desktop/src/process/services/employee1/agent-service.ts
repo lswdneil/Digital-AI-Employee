@@ -33,6 +33,7 @@ import { TelegramChannel } from './channels/telegram'
 import { EmailService } from './email-service'
 import { EmailWatcher } from './email-watcher'
 import { loadEmailCredentials, loadEmailAccounts } from './email-service'
+import { GitSyncService, type GitChange } from './git-sync-service'
 import type { SkillRegistryEntry } from './orchestration/team-strategy'
 import { tracer } from './tracing';
 import { guardrails, type GuardrailResult } from './guardrails';
@@ -146,6 +147,9 @@ export class Employee1AgentService {
 
   /** Periodic new-mail detector (REQ-004 "cron 兜底"). */
   emailWatcher: EmailWatcher | null = null
+
+  /** GitHub sync — detects new PRs/pushed branches from the 1号员工 repo. */
+  gitSync: GitSyncService | null = null
 
   // -----------------------------------------------------------------------
   // Performance Stats
@@ -1103,6 +1107,7 @@ export class Employee1AgentService {
     this.teardownEventForwarding();
     await this.disposeAllPoolEntries();
     this.stopEmailWatcher();
+    this.stopGitSync();
     await this.email.close().catch(() => {});
 
     // Stop channel plugins to release resources
@@ -1196,6 +1201,119 @@ export class Employee1AgentService {
     if (this.emailBriefTimer) {
       clearInterval(this.emailBriefTimer);
       this.emailBriefTimer = null;
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // GitHub sync (PR / Bug 检测) — 每日两次拉取，确认真实性后待用户批准
+  // -------------------------------------------------------------------------
+
+  private gitSyncTimer: ReturnType<typeof setInterval> | null = null;
+  private lastGitSyncDay = '';
+
+  /**
+   * Start the git-sync loop: check twice a day (roughly 09:00 & 21:00 local).
+   * Every hour it evaluates whether the day-part boundary was crossed; only
+   * the first check in each half-day window runs the fetch. New/changed
+   * remote refs (PR heads, pushed branches, updated mainline) are reported
+   * via WS `git.incoming` so the UI can ask the user to verify + approve a
+   * technical plan. This service never edits code — it only reports.
+   */
+  initGitSync(): void {
+    if (this.gitSyncTimer) return;
+    try {
+      const repoRoot = this.resolveRepoRoot();
+      this.gitSync = new GitSyncService({
+        cwd: repoRoot,
+        dataPath: getDataPath(),
+        log: (m) => console.log('[GitSync]', m),
+      });
+    } catch (err) {
+      console.warn('[GitSync] init failed (repo not found?):', err instanceof Error ? err.message : String(err));
+      return;
+    }
+    const fire = () => {
+      const now = new Date();
+      const windowKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}-${now.getHours() < 15 ? 'am' : 'pm'}`;
+      if (windowKey === this.lastGitSyncDay) return;
+      this.lastGitSyncDay = windowKey;
+      void this.runGitSyncOnce();
+    };
+    fire();
+    this.gitSyncTimer = setInterval(fire, 60 * 60 * 1000);
+  }
+
+  /** Locate the git repository root (walks up from the app cwd). */
+  private resolveRepoRoot(): string {
+    const { execFileSync } = require('child_process') as typeof import('child_process');
+    const cwd = process.cwd();
+    try {
+      return execFileSync('git', ['rev-parse', '--show-toplevel'], {
+        cwd,
+        encoding: 'utf-8',
+        timeout: 10_000,
+      }).toString().trim();
+    } catch {
+      throw new Error(`not a git repo (${cwd})`);
+    }
+  }
+
+  /** Stop the git-sync loop (idempotent). */
+  stopGitSync(): void {
+    if (this.gitSyncTimer) {
+      clearInterval(this.gitSyncTimer);
+      this.gitSyncTimer = null;
+    }
+    this.gitSync = null;
+  }
+
+  /** Run one git-sync pass and surface detected changes for user review. */
+  private async runGitSyncOnce(): Promise<void> {
+    if (!this.gitSync) return;
+    try {
+      if (!(await this.gitSync.isRepoReady())) {
+        console.warn('[GitSync] repo not ready — skipping');
+        return;
+      }
+      const result = await this.gitSync.sync();
+      if (result.error) {
+        console.warn('[GitSync] fetch failed:', result.error.slice(0, 200));
+        return;
+      }
+      if (result.changes.length === 0) {
+        console.log('[GitSync] no incoming changes');
+        return;
+      }
+      // Surface for user verification + technical-plan approval (we do NOT
+      // modify code here — the user decides after reviewing the summary).
+      const summary = result.changes
+        .slice(0, 10)
+        .map((c) => `${c.kind === 'pr' ? '🔀' : '🌿'} ${c.label} → ${c.newSha.slice(0, 8)}`)
+        .join('\n');
+      Employee1AgentService.wsBroadcast('git.incoming', {
+        fetchedAt: result.fetchedAt,
+        changes: result.changes,
+        summary,
+        count: result.changes.length,
+      });
+      console.log(`[GitSync] ${result.changes.length} incoming change(s):\n${summary}`);
+      // Best-effort WeChat alert that new user submissions arrived
+      void this.pushGitIncomingToWechat(result.changes);
+    } catch (err) {
+      console.warn('[GitSync] run failed:', err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  /** Best-effort WeChat notice that new PR/commit submissions arrived. */
+  private async pushGitIncomingToWechat(changes: GitChange[]): Promise<void> {
+    try {
+      const { canPushWeixinText, pushWeixinText } = await import('./channels/weixin-bridge');
+      if (!canPushWeixinText()) return;
+      const lines = changes.slice(0, 5).map((c) => `${c.kind === 'pr' ? '🔀' : '🌿'} ${c.label}`);
+      const more = changes.length > 5 ? `\n…等 ${changes.length} 项` : '';
+      await pushWeixinText(`🛠 GitHub 有新的提交/PR\n${lines.join('\n')}${more}\n（请在 APP 中确认真实性并批准技术方案）`);
+    } catch (err) {
+      console.warn('[GitSync] WeChat push failed:', err instanceof Error ? err.message : String(err));
     }
   }
 

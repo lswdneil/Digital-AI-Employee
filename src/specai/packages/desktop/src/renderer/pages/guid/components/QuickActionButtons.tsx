@@ -11,6 +11,10 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import styles from '../index.module.css';
 
+/** 1号员工 官方 GitHub 仓库（Issues 提交 Bug / Star）。 */
+const GITHUB_REPO_URL = 'https://github.com/lswdneil/Digital-AI-Employee';
+const GITHUB_ISSUES_URL = 'https://github.com/lswdneil/Digital-AI-Employee/issues/new';
+
 type QuickActionButtonsProps = {
   onOpenLink: (url: string) => void;
   onOpenBugReport: () => void;
@@ -28,7 +32,7 @@ let webuiStatusCache: {
 
 const QuickActionButtons: React.FC<QuickActionButtonsProps> = ({
   onOpenLink,
-  onOpenBugReport,
+  onOpenBugReport: _onOpenBugReport,
   inactiveBorderColor,
   activeShadow,
 }) => {
@@ -119,7 +123,7 @@ const QuickActionButtons: React.FC<QuickActionButtonsProps> = ({
           style={quickActionStyle(hoveredQuickAction === 'bugReport')}
           onMouseEnter={() => setHoveredQuickAction('bugReport')}
           onMouseLeave={() => setHoveredQuickAction(null)}
-          onClick={onOpenBugReport}
+          onClick={() => onOpenLink(GITHUB_ISSUES_URL)}
         >
           <svg
             className='flex-shrink-0 text-[var(--color-text-3)] group-hover:text-[#2C7FFF] transition-colors duration-300'
@@ -146,7 +150,7 @@ const QuickActionButtons: React.FC<QuickActionButtonsProps> = ({
           style={quickActionStyle(hoveredQuickAction === 'repo')}
           onMouseEnter={() => setHoveredQuickAction('repo')}
           onMouseLeave={() => setHoveredQuickAction(null)}
-          onClick={() => onOpenLink('https://github.com/iOfficeAI/specai')}
+          onClick={() => onOpenLink(GITHUB_REPO_URL)}
         >
           <svg
             className='flex-shrink-0 text-[var(--color-text-3)] group-hover:text-[#FE9900] transition-colors duration-300'

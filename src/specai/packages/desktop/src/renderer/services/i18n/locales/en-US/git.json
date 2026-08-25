@@ -1,0 +1,5 @@
+{
+  "incomingTitle": "New commits / PRs on GitHub",
+  "incomingCount": "{{count}} incoming change(s) detected",
+  "incomingApproveHint": "Verify authenticity first; code changes require your approval of the technical plan"
+}

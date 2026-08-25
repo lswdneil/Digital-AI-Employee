@@ -4,6 +4,7 @@ import agentMode from './agentMode.json';
 import update from './update.json';
 import login from './login.json';
 import email from './email.json';
+import git from './git.json';
 import fileSelection from './fileSelection.json';
 import preview from './preview.json';
 import conversation from './conversation.json';
@@ -35,6 +36,7 @@ export default {
   update,
   login,
   fileSelection,
+  git,
   email,
   preview,
   conversation,
