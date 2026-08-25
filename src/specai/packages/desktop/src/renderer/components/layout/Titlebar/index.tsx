@@ -101,11 +101,9 @@ const Titlebar: React.FC<TitlebarProps> = ({ workspaceAvailable }) => {
   const siderTooltip = layout?.siderCollapsed
     ? t('common.expandMore', { defaultValue: 'Expand sidebar' })
     : t('common.collapse', { defaultValue: 'Collapse sidebar' });
-  // 前进/后退仅在桌面端显示（移动端空间有限，保留原有的返回到聊天按钮）
-  // 桌面端只保留一个“返回主页”按钮：在非主界面（非 /guid）时显示，点击
-  // 回到主界面。历史前进按钮无实际用途，已移除。
-  const isMainPage = location.pathname === '/guid';
-  const showBackToMainButton = !layout?.isMobile && !isMainPage;
+  // 桌面端只保留一个“返回主页”按钮：始终显示，点击回到主界面 /guid。
+  // 历史前进/后退按钮无实际用途（历史栈回退无法保证回到主界面），已移除。
+  const showBackToMainButton = !layout?.isMobile;
 
   // Theme toggle — moved here from the settings footer so it is reachable on
   // the main UI (top-left titlebar, after the history nav buttons).
