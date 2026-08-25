@@ -59,6 +59,8 @@ const mockSession = {
 
 vi.mock('@earendil-works/pi-coding-agent', () => ({
   createAgentSession: vi.fn(async (_opts: unknown) => ({ session: mockSession })),
+  createBashToolDefinition: vi.fn(() => ({ name: 'bash', execute: vi.fn() })),
+  createLocalBashOperations: vi.fn(() => ({ exec: vi.fn() })),
   AgentSession: vi.fn(),
   SessionManager: {
     create: vi.fn(() => ({

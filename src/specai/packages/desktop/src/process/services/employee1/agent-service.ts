@@ -15,7 +15,7 @@
  */
 
 import type { AgentSessionEvent, CreateAgentSessionOptions, SessionInfo } from '@earendil-works/pi-coding-agent';
-import { createAgentSession, SessionManager, AuthStorage, ModelRegistry, type AgentSession } from '@earendil-works/pi-coding-agent';
+import { createAgentSession, SessionManager, AuthStorage, ModelRegistry, createBashToolDefinition, createLocalBashOperations, type BashOperations, type AgentSession } from '@earendil-works/pi-coding-agent';
 import type { ImageContent } from '@earendil-works/pi-ai';
 import { getModel } from '@earendil-works/pi-ai';
 import { bridge } from '@office-ai/platform';
@@ -72,6 +72,30 @@ export interface Employee1SessionState {
   currentModelName?: string;
 }
 
+/**
+ * Default timeout (seconds) applied to bash commands when the model does not
+ * pass one. The Pi SDK bash tool has no default timeout — a stuck command
+ * (e.g. a process waiting on stdin) would otherwise hold the agent turn until
+ * the conversations route's 120s fallback. 60s covers normal dev commands
+ * (ls, grep, build steps, short tests) while bounding runaway ones; models
+ * can still pass an explicit `timeout` argument for longer operations.
+ */
+const DEFAULT_BASH_TIMEOUT_SECS = 60;
+
+/** Bash operations wrapper that injects the default timeout when absent. */
+function createBashOperationsWithDefaultTimeout(): BashOperations {
+  const base = createLocalBashOperations();
+  return {
+    exec: async (command, cwd, options) => {
+      const timeout =
+        options.timeout !== undefined && options.timeout > 0
+          ? options.timeout
+          : DEFAULT_BASH_TIMEOUT_SECS;
+      return base.exec(command, cwd, { ...options, timeout });
+    },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Service
 // ---------------------------------------------------------------------------
@@ -125,6 +149,7 @@ export class Employee1AgentService {
   private static readonly MAX_TOOL_STEPS_PER_PROMPT = 12;
   /** Tool executions counted in the current prompt (reset on each prompt()). */
   private _toolStepCount = 0;
+
   /** Broadcast msg_id for streamed events of the current prompt. Set by the
    * conversations route to the server-assigned message id so the renderer's
    * active-request filter does not drop thought/tool events (it compares
@@ -198,7 +223,18 @@ export class Employee1AgentService {
     if (this._handoffTargets.size > 0) {
       handoffTools = this.buildHandoffToolDefinitions();
     }
-    const allCustomTools = [...(options.customTools || []), ...handoffTools];
+    const allCustomTools = [
+      ...(options.customTools || []),
+      ...handoffTools,
+      // Override the built-in bash tool with one that enforces a default
+      // timeout (see createBashOperationsWithDefaultTimeout). The SDK tool
+      // registry replaces built-ins by name, so registering 'bash' here swaps
+      // in the guarded version while keeping the standard behaviour and
+      // rendering. The model can still pass an explicit timeout per command.
+      createBashToolDefinition(options.cwd ?? process.cwd(), {
+        operations: createBashOperationsWithDefaultTimeout(),
+      }),
+    ];
 
     let result: Awaited<ReturnType<typeof createAgentSession>>;
     try {

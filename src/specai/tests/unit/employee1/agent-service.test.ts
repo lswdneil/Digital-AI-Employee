@@ -45,6 +45,8 @@ const { h, hmf } = vi.hoisted(() => {
 });
 
 vi.mock('@earendil-works/pi-coding-agent', () => ({ ...hmf,
+  createBashToolDefinition: vi.fn(() => ({ name: 'bash', execute: vi.fn() })),
+  createLocalBashOperations: vi.fn(() => ({ exec: vi.fn() })),
   SessionManager: {
     create: vi.fn(() => ({
       getSessionId: () => 'sess-001',
