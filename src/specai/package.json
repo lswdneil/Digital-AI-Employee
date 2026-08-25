@@ -71,6 +71,7 @@
     "dev:reliable": "node scripts/dev.mjs",
     "dev:direct": "\"node_modules/.bin/electron-vite\" dev --config packages/desktop/electron.vite.config.ts",
     "dist:win:reliable": "cmd /c \"\"C:\\Program Files\\nodejs\\npx.cmd\" electron-builder --config packages/desktop/electron-builder.yml --win nsis --x64 --publish=never --config.win.signAndEditExecutable=false\"",
+    "dist:win:archive": "npm run dist:win:reliable && node scripts/archive-release.mjs",
     "dist:mac:reliable": "node scripts/build-with-builder.js --mac --arm64",
     "dist:linux:reliable": "node scripts/build-with-builder.js --linux"
   },

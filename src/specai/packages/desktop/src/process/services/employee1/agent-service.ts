@@ -1297,10 +1297,46 @@ export class Employee1AgentService {
         count: result.changes.length,
       });
       console.log(`[GitSync] ${result.changes.length} incoming change(s):\n${summary}`);
+      // Archive the incoming changes to pr-bug-inbox (源码/发布/PR-Bug 三区分离)
+      this.archiveGitIncoming(result.changes);
       // Best-effort WeChat alert that new user submissions arrived
       void this.pushGitIncomingToWechat(result.changes);
     } catch (err) {
       console.warn('[GitSync] run failed:', err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  /** Archive detected PR/branch changes into pr-bug-inbox (PR|BUG 子目录). */
+  private archiveGitIncoming(changes: GitChange[]): void {
+    void (async () => {
+      try {
+        const dir = this.resolveInboxRoot() ?? path.join(getDataPath(), 'pr-bug-inbox');
+        await fs.mkdir(dir, { recursive: true });
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        const record = {
+          detectedAt: stamp,
+          changes,
+          note: '等待用户确认真实性 + 批准技术方案后才可修改代码',
+        };
+        const file = path.join(dir, `incoming-${stamp}.json`);
+        const tmp = file + '.tmp';
+        await fs.writeFile(tmp, JSON.stringify(record, null, 2), 'utf8');
+        await fs.rename(tmp, file);
+        console.log(`[GitSync] archived ${changes.length} change(s) -> ${file}`);
+      } catch (err) {
+        console.warn('[GitSync] archive failed:', err instanceof Error ? err.message : String(err));
+      }
+    })();
+  }
+
+  /** Locate the workspace pr-bug-inbox (walk up from the repo root). */
+  private resolveInboxRoot(): string | null {
+    try {
+      const repoRoot = this.resolveRepoRoot(); // .../download/opc-employee-1-v3-fork
+      const candidate = path.resolve(repoRoot, '..', 'pr-bug-inbox');
+      return candidate;
+    } catch {
+      return null;
     }
   }
 
