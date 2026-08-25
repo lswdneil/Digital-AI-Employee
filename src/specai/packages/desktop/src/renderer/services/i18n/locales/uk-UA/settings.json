@@ -535,7 +535,7 @@
   "needHelpTooltip": "Якщо потрібна допомога, перевірте",
   "googleCloudProjectPlaceholder": "Введіть Google Cloud Project ID",
   "noAvailableModels": "Немає доступних моделей",
-  "appDescription": "Один робочий стіл. Ваші ШІ-агенти справді працюють разом.",
+  "appDescription": "ШІ-агенти: автономне виконання, мультиагентна оркестрація, саморозвиток.",
   "helpDocumentation": "Довідкова документація",
   "updateLog": "Журнал оновлень",
   "feedback": "Зворотний зв'язок",

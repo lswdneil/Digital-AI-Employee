@@ -539,7 +539,7 @@
   "needHelpTooltip": "Yardıma ihtiyacınız varsa, lütfen kontrol edin",
   "googleCloudProjectPlaceholder": "Google Cloud Proje ID'nizi girin",
   "noAvailableModels": "Mevcut model yok",
-  "appDescription": "Tek masaüstü. AI ajanlarınız, gerçekten birlikte çalışıyor.",
+  "appDescription": "AI ajanları: otonom yürütme, çoklu ajan orkestrasyonu, kendini geliştirme.",
   "helpDocumentation": "Yardım Dokümantasyonu",
   "updateLog": "Güncelleme Günlüğü",
   "feedback": "Geri Bildirim",

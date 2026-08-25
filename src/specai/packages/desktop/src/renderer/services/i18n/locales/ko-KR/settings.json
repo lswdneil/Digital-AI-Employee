@@ -552,7 +552,7 @@
   "needHelpTooltip": "도움이 필요하시면 확인하세요",
   "googleCloudProjectPlaceholder": "Google Cloud 프로젝트 ID 입력",
   "noAvailableModels": "사용 가능한 모델 없음",
-  "appDescription": "하나의 데스크톱. 당신의 AI 에이전트들이 실제로 함께 일합니다.",
+  "appDescription": "AI 에이전트: 자율 실행, 멀티 에이전트 오케스트레이션, 자기 진화.",
   "helpDocumentation": "도움말 문서",
   "updateLog": "업데이트 로그",
   "feedback": "피드백",

@@ -552,7 +552,7 @@
   "needHelpTooltip": "ヘルプが必要な場合は、",
   "googleCloudProjectPlaceholder": "Google Cloud プロジェクト ID を入力してください",
   "noAvailableModels": "利用可能なモデルがありません",
-  "appDescription": "1 つのデスクトップで、あなたの AI エージェントが実際に協働します。",
+  "appDescription": "AIエージェント：自律実行、マルチエージェントオーケストレーション、自己進化。",
   "helpDocumentation": "ヘルプドキュメント",
   "updateLog": "アップデートログ",
   "feedback": "フィードバック",
