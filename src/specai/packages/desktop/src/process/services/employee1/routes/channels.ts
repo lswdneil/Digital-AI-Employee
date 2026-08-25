@@ -239,12 +239,11 @@ function buildPluginStatus(plugin: ChannelPlugin): IChannelPluginStatus {
       credentialFields: [
         { key: 'app_id', label: 'App ID', type: 'text', required: true },
         { key: 'app_secret', label: 'App Secret', type: 'password', required: true },
+        { key: 'domain', label: 'Domain (feishu | lark)', type: 'text', required: false },
         { key: 'encrypt_key', label: 'Encrypt Key', type: 'password', required: false },
         { key: 'verification_token', label: 'Verification Token', type: 'password', required: false },
       ],
-      configFields: [
-        { key: 'webhookPort', label: 'Webhook Port', type: 'number', required: false, default: 0 },
-      ],
+      configFields: [],
     };
   } else if (plugin.id === 'wecom') {
     extensionMeta = {

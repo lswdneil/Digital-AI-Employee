@@ -18,6 +18,20 @@ export interface ChannelMessage {
   images?: string[]  // base64 or URLs
   files?: Array<{ name: string; data: string }>  // base64 encoded
   platform: string
+  /** Sender display name when the platform provides one (Lark/Telegram). */
+  senderName?: string
+  /** p2p | group — lets the handler decide group-chat policy. */
+  chatType?: 'p2p' | 'group'
+  /** True when the bot was explicitly @mentioned (group chats). */
+  mentionedBot?: boolean
+  /** True when the message mentions @all. */
+  mentionAll?: boolean
+  /** Original message id to reply to (thread/reply semantics). */
+  replyToMessageId?: string
+  /** Thread id when the platform surfaces one (Lark threads). */
+  threadId?: string
+  /** Sender open id of the bot itself (self-message filter). */
+  botOpenId?: string
 }
 
 export interface ChannelConfig {

@@ -7,23 +7,30 @@
 /**
  * Feishu / Lark channel plugin.
  *
- * Uses @larksuiteoapi/node-sdk to:
- *   - Initialize a Client with appId + appSecret
- *   - Start a local HTTP server to receive Lark event callbacks (webhook mode)
- *   - Verify events (URL verification, encrypt_key decryption, verification_token)
- *   - Receive im.message.receive_v1 events and route them to the agent
- *   - Reply to messages via the Tenant API (client.im.message.create)
- *   - Support pairing flow (unauthorized user → pairing code → frontend approve)
+ * Connection model (aligned with DeepSeek-GUI's feishu-transport-adapter):
+ * uses @larksuiteoapi/node-sdk `createLarkChannel` with the **WebSocket
+ * long-connection transport** (`transport: 'websocket'`) — the official
+ * pattern that needs NO public callback URL (the SDK maintains the
+ * connection and Feishu pushes events over it). The previous webhook-based
+ * implementation (local HTTP server + EventDispatcher) was unusable: Feishu
+ * requires a publicly reachable HTTPS callback URL, which a desktop app
+ * cannot provide.
+ *
+ * - policy.dmMode = 'pair': unauthorized users trigger the pairing flow
+ *   (code -> frontend approve), matching the existing Employee #1 UX.
+ * - Group chats are supported: requireMention ensures the bot only replies
+ *   when @mentioned (or @all with respondToMentionAll).
+ * - Replies reference the original message (replyTo) so group context stays
+ *   coherent.
+ * - Bot self-messages are filtered to avoid self-reply loops.
  */
 
-import * as http from 'http'
-import * as crypto from 'crypto'
 import type { ChannelPlugin, ChannelMessage, ChannelConfig } from './channel-plugin'
 
 // ---------------------------------------------------------------------------
-// Lark SDK – the SDK ships as CJS but type defs support named imports
+// Lark SDK – createLarkChannel (WebSocket long-connection transport)
 // ---------------------------------------------------------------------------
-import { Client, EventDispatcher, AESCipher } from '@larksuiteoapi/node-sdk'
+import { createLarkChannel, LoggerLevel, type LarkChannel as LarkSdkChannel, type NormalizedMessage } from '@larksuiteoapi/node-sdk'
 
 
 /** Extract a safe error message from an unknown catch value. */
@@ -56,9 +63,6 @@ interface AuthorizedUser {
   session_id?: string
 }
 
-/** Lark event types we care about. */
-const EVENT_IM_MESSAGE_RECEIVE = 'im.message.receive_v1'
-
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -75,25 +79,6 @@ function generatePairingCode(): string {
   return code
 }
 
-/**
- * Parse the raw HTTP request body as JSON.
- */
-function parseBody(req: http.IncomingMessage): Promise<unknown> {
-  return new Promise((resolve) => {
-    let chunks = ''
-    req.on('data', (chunk: Buffer) => {
-      chunks += chunk.toString()
-    })
-    req.on('end', () => {
-      try {
-        resolve(JSON.parse(chunks))
-      } catch {
-        resolve(null)
-      }
-    })
-  })
-}
-
 // ---------------------------------------------------------------------------
 // LarkChannel
 // ---------------------------------------------------------------------------
@@ -106,16 +91,14 @@ export class LarkChannel implements ChannelPlugin {
   // Config
   private appId = ''
   private appSecret = ''
-  private encryptKey = ''
-  private verificationToken = ''
+  private domain: 'feishu' | 'lark' = 'feishu'
   private config: ChannelConfig = { enabled: false }
-  private webhookPort = 0
 
   // State
   private running = false
-  private server: http.Server | null = null
-  private client: InstanceType<typeof Client> | null = null
-  private dispatcher: InstanceType<typeof EventDispatcher> | null = null
+  private bridge: LarkSdkChannel | null = null
+  private unsubscribeMessage: (() => void) | null = null
+  private unsubscribeError: (() => void) | null = null
 
   /** Callback set by the consumer (agent-service) to process incoming messages. */
   private messageHandler: ((msg: ChannelMessage) => Promise<string>) | null = null
@@ -142,9 +125,6 @@ export class LarkChannel implements ChannelPlugin {
   private pendingPairings: Map<string, PendingPairing> = new Map()
   private authorizedUsers: Map<string, AuthorizedUser> = new Map()
 
-  /** User display names fetched from Lark API, cached by open_id. */
-  private userDisplayNames: Map<string, string> = new Map()
-
   /** Pairing expiration in ms (5 minutes). */
   private readonly PAIRING_TTL_MS = 5 * 60 * 1000
 
@@ -161,34 +141,13 @@ export class LarkChannel implements ChannelPlugin {
     const creds = (config.credentials || {}) as Record<string, unknown>
     this.appId = String(creds.app_id || '')
     this.appSecret = String(creds.app_secret || '')
-    this.encryptKey = String(creds.encrypt_key || '')
-    this.verificationToken = String(creds.verification_token || '')
-    this.webhookPort = Number(config.webhookPort || 0)
+    this.domain = String(creds.domain || 'feishu').toLowerCase() === 'lark' ? 'lark' : 'feishu'
 
-    // Initialize Lark client
-    if (this.appId && this.appSecret) {
-      this.client = new Client({
-        appId: this.appId,
-        appSecret: this.appSecret,
-      })
-
-      // Set up event dispatcher
-      this.dispatcher = new EventDispatcher({
-        encryptKey: this.encryptKey || undefined,
-        verificationToken: this.verificationToken || undefined,
-      })
-
-      // Register message receive handler
-      this.dispatcher.register({
-        [EVENT_IM_MESSAGE_RECEIVE]: async (data: any) => {
-          await this.handleMessageReceive(data)
-          return undefined
-        },
-      })
-    }
-
-    // Load persisted authorized users if provided
-    const existingUsers = config.authorizedUsers as unknown as AuthorizedUser[] | undefined
+    // Load persisted authorized users if provided (top-level OR nested under
+    // extra — older configs stored them under extra.authorizedUsers).
+    const rawUsers = (config.authorizedUsers as unknown) ??
+      ((config.extra as Record<string, unknown> | undefined)?.authorizedUsers as unknown)
+    const existingUsers = Array.isArray(rawUsers) ? rawUsers as AuthorizedUser[] : []
     if (Array.isArray(existingUsers)) {
       for (const u of existingUsers) {
         this.authorizedUsers.set(u.platformUserId, {
@@ -208,20 +167,52 @@ export class LarkChannel implements ChannelPlugin {
 
   async start(): Promise<void> {
     if (this.running) return
-    if (!this.client) {
-      console.warn('[LarkChannel] No Lark client configured (missing appId/appSecret)')
+    if (!this.appId || !this.appSecret) {
+      console.warn('[LarkChannel] No Lark credentials configured (missing appId/appSecret)')
       return
     }
 
-    this.running = true
+    // Build the official WebSocket long-connection channel (same pattern as
+    // DeepSeek-GUI's feishu-transport-adapter). dmMode 'pair' keeps the
+    // existing pairing UX; requireMention makes the bot respond to group
+    // mentions (and @all) without spamming the group.
+    const bridge = createLarkChannel({
+      appId: this.appId,
+      appSecret: this.appSecret,
+      domain: this.domain === 'lark' ? 'lark' : 'feishu',
+      transport: 'websocket',
+      source: 'specai-employee1',
+      loggerLevel: LoggerLevel.warn,
+      policy: {
+        dmMode: 'pair',
+        requireMention: true,
+        respondToMentionAll: true,
+      },
+    })
 
-    // Start the local HTTP server for webhook callbacks
-    await this.startWebhookServer()
+    this.unsubscribeMessage = bridge.on('message', (message) => {
+      void this.handleInboundMessage(message)
+    })
+    this.unsubscribeError = bridge.on('error', (error) => {
+      console.error('[LarkChannel] bridge error:', error?.message ?? String(error), 'code:', (error as { code?: string })?.code)
+    })
+
+    try {
+      await bridge.connect()
+    } catch (err) {
+      console.error('[LarkChannel] connect failed:', errMsg(err))
+      this.unsubscribeMessage?.()
+      this.unsubscribeError?.()
+      return
+    }
+
+    this.bridge = bridge
+    this.running = true
 
     // Start periodic cleanup of expired pairings
     this.cleanupTimer = setInterval(() => this.cleanupExpiredPairings(), 60_000)
 
-    console.log('[LarkChannel] Started')
+    console.log('[LarkChannel] Started (WebSocket long-connection)')
   }
 
   async stop(): Promise<void> {
@@ -233,15 +224,19 @@ export class LarkChannel implements ChannelPlugin {
       this.cleanupTimer = null
     }
 
-    // Stop HTTP server
-    if (this.server) {
-      await new Promise<void>((resolve) => {
-        this.server!.close(() => resolve())
-        // Force close after 5s
-        setTimeout(() => resolve(), 5000)
-      })
-      this.server = null
+    // Disconnect the long-connection bridge
+    if (this.bridge) {
+      try {
+        await this.bridge.disconnect()
+      } catch (err) {
+        console.warn('[LarkChannel] disconnect error:', errMsg(err))
+      }
+      this.bridge = null
     }
+    this.unsubscribeMessage?.()
+    this.unsubscribeMessage = null
+    this.unsubscribeError?.()
+    this.unsubscribeError = null
 
     console.log('[LarkChannel] Stopped')
   }
@@ -251,23 +246,16 @@ export class LarkChannel implements ChannelPlugin {
   }
 
   /**
-   * Send a text message back to a Lark user.
-   * chatId is the Lark open_id of the recipient.
+   * Send a text message back to a Lark user/chat.
+   * chatId is the Lark chat_id (or open_id for p2p).
+   * When `replyTo` is provided the message references the original message.
    */
-  async send(chatId: string, text: string): Promise<void> {
-    if (!this.client) throw new Error('[LarkChannel] Client not initialized')
+  async send(chatId: string, text: string, replyTo?: string): Promise<void> {
+    const bridge = this.bridge
+    if (!bridge) throw new Error('[LarkChannel] Bridge not connected')
 
     try {
-      await this.client.im.message.create({
-        params: {
-          receive_id_type: 'open_id',
-        },
-        data: {
-          receive_id: chatId,
-          msg_type: 'text',
-          content: JSON.stringify({ text }),
-        },
-      })
+      await bridge.send(chatId, { markdown: text }, replyTo ? { replyTo } : {})
     } catch (err: unknown) {
       console.error('[LarkChannel] sendMessage failed:', errMsg(err))
       throw err
@@ -278,42 +266,18 @@ export class LarkChannel implements ChannelPlugin {
    * Reply to a specific message (thread reply).
    */
   async reply(chatId: string, messageId: string, text: string): Promise<void> {
-    if (!this.client) throw new Error('[LarkChannel] Client not initialized')
-
-    try {
-      await this.client.im.message.reply({
-        path: {
-          message_id: messageId,
-        },
-        data: {
-          content: JSON.stringify({ text }),
-          msg_type: 'text',
-        },
-      })
-    } catch (err: unknown) {
-      console.error('[LarkChannel] replyMessage failed:', errMsg(err))
-      // Fallback to send (create new message instead of replying)
-      await this.send(chatId, text)
-    }
+    await this.send(chatId, text, messageId)
   }
 
   /**
    * Send an interactive message card.
    */
   async sendCard(chatId: string, cardJson: Record<string, unknown>): Promise<void> {
-    if (!this.client) throw new Error('[LarkChannel] Client not initialized')
+    const bridge = this.bridge
+    if (!bridge) throw new Error('[LarkChannel] Bridge not connected')
 
     try {
-      await this.client.im.message.create({
-        params: {
-          receive_id_type: 'open_id',
-        },
-        data: {
-          receive_id: chatId,
-          msg_type: 'interactive',
-          content: JSON.stringify(cardJson),
-        },
-      })
+      await bridge.send(chatId, { card: cardJson })
     } catch (err: unknown) {
       console.error('[LarkChannel] sendCard failed:', errMsg(err))
       throw err
@@ -395,228 +359,51 @@ export class LarkChannel implements ChannelPlugin {
   }
 
   // -----------------------------------------------------------------------
-  // Internal: Webhook server
-  // -----------------------------------------------------------------------
-
-  private async startWebhookServer(): Promise<void> {
-    const port = this.webhookPort || 0 // 0 = OS-assigned
-
-    return new Promise<void>((resolve, reject) => {
-      this.server = http.createServer(async (req, res) => {
-        // Health check endpoint
-        if (req.url === '/health' && req.method === 'GET') {
-          res.writeHead(200, { 'Content-Type': 'application/json' })
-          res.end(JSON.stringify({ status: 'ok', plugin: 'lark' }))
-          return
-        }
-
-        // Lark webhook endpoint
-        if (req.url === '/webhook/lark' && req.method === 'POST') {
-          await this.handleWebhook(req, res)
-          return
-        }
-
-        // Fallback
-        res.writeHead(404, { 'Content-Type': 'application/json' })
-        res.end(JSON.stringify({ error: 'Not found' }))
-      })
-
-      this.server.listen(port, () => {
-        const addr = this.server!.address()
-        const actualPort = typeof addr === 'object' && addr ? addr.port : port
-        console.log(`[LarkChannel] Webhook server listening on port ${actualPort}`)
-        resolve()
-      })
-
-      this.server.on('error', (err) => {
-        console.error('[LarkChannel] Server error:', errMsg(err))
-        reject(err)
-      })
-    })
-  }
-
-  /**
-   * Handle an incoming webhook request from Lark.
-   *
-   * Lark sends two types of payloads:
-   *   1. URL verification challenge (type: 'url_verification')
-   *   2. Event notifications (schema: '2.0', header.event_type, event)
-   *
-   * If encryptKey is set, the payload body contains { encrypt: '...' }.
-   */
-  private async handleWebhook(
-    req: http.IncomingMessage,
-    res: http.ServerResponse,
-  ): Promise<void> {
-    // Read raw body
-    const body = await parseBody(req)
-    if (!body || typeof body !== 'object') {
-      res.writeHead(400, { 'Content-Type': 'application/json' })
-      res.end(JSON.stringify({ error: 'Invalid request body' }))
-      return
-    }
-
-    const data = body as Record<string, unknown>
-
-    try {
-      // --- Step 1: Decrypt if encrypted ---
-      let plainData: Record<string, unknown>
-      if (this.encryptKey && data.encrypt) {
-        const cipher = new AESCipher(this.encryptKey)
-        const decrypted = cipher.decrypt(data.encrypt as string)
-        plainData = JSON.parse(decrypted)
-      } else {
-        plainData = data
-      }
-
-      // --- Step 2: URL verification challenge ---
-      if (plainData.type === 'url_verification') {
-        const challenge = plainData.challenge as string
-        res.writeHead(200, { 'Content-Type': 'application/json' })
-        res.end(JSON.stringify({ challenge }))
-        return
-      }
-
-      // --- Step 3: Verify event signature ---
-      if (this.verificationToken) {
-        const token = this.verificationToken
-        const ts = (req.headers['x-lark-request-timestamp'] as string) || ''
-        const nonce = (req.headers['x-lark-request-nonce'] as string) || ''
-        const sig = (req.headers['x-lark-signature'] as string) || ''
-        const rawBodyStr = JSON.stringify(data)
-
-        if (ts && nonce && sig) {
-          const computed = crypto
-            .createHash('sha256')
-            .update(ts + nonce + token + rawBodyStr)
-            .digest('hex')
-
-          if (computed !== sig) {
-            console.warn('[LarkChannel] Event signature verification failed')
-            res.writeHead(403, { 'Content-Type': 'application/json' })
-            res.end(JSON.stringify({ error: 'Signature verification failed' }))
-            return
-          }
-        }
-      }
-
-      // --- Step 4: Extract event info (v2.0 schema) ---
-      const eventType: string | undefined =
-        (plainData.header as Record<string, unknown> | undefined)?.event_type as string
-
-      if (!eventType) {
-        // Unknown event format, acknowledge
-        res.writeHead(200, { 'Content-Type': 'application/json' })
-        res.end(JSON.stringify({}))
-        return
-      }
-
-      // --- Step 5: Dispatch to handler ---
-      // Build the structure the EventDispatcher expects
-      const dispatchData = {
-        ...plainData,
-        headers: {
-          'x-lark-request-timestamp': req.headers['x-lark-request-timestamp'],
-          'x-lark-request-nonce': req.headers['x-lark-request-nonce'],
-          'x-lark-signature': req.headers['x-lark-signature'],
-        },
-      }
-
-      if (this.dispatcher) {
-        await this.dispatcher.invoke(dispatchData, { needCheck: false })
-      }
-
-      // Always acknowledge the event so Lark doesn't retry
-      res.writeHead(200, { 'Content-Type': 'application/json' })
-      res.end(JSON.stringify({}))
-    } catch (err: unknown) {
-      console.error('[LarkChannel] Webhook handler error:', errMsg(err))
-      // Always respond with 200 to prevent Lark from retrying endlessly
-      res.writeHead(200, { 'Content-Type': 'application/json' })
-      res.end(JSON.stringify({}))
-    }
-  }
-
-  // -----------------------------------------------------------------------
-  // Internal: Message handling
+  // Internal: inbound message handling (NormalizedMessage from the SDK)
   // -----------------------------------------------------------------------
 
   /**
-   * Handle an im.message.receive_v1 event.
-   *
-   * The event payload structure (v2.0):
-   * {
-   *   schema: '2.0',
-   *   header: { event_id, event_type: 'im.message.receive_v1', ... },
-   *   event: {
-   *     sender: { sender_id: { union_id, user_id, open_id }, sender_type },
-   *     message: {
-   *       message_id, root_id, parent_id,
-   *       chat_type, chat_id,
-   *       msg_type, content,
-   *       ...
-   *     }
-   *   }
-   * }
+   * Handle an SDK NormalizedMessage (WebSocket transport). Mirrors the
+   * routing in DeepSeek-GUI's feishu-inbound-coordinator:
+   * - skip bot self-messages
+   * - for group chats, skip unless the bot was mentioned (policy already
+   *   enforces this, but guard again)
+   * - unauthorized user -> pairing flow
+   * - authorized -> forward to the agent handler and send the reply back
    */
-  private async handleMessageReceive(data: any): Promise<void> {
+  private async handleInboundMessage(message: NormalizedMessage): Promise<void> {
     try {
-      // Extract event payload
-      const event = data.event || data
-      const sender = event.sender || {}
-      const message = event.message || {}
+      // Filter the bot's own messages (self-reply loop guard).
+      const botOpenId = this.bridge?.botIdentity?.openId
+      if (botOpenId && message.senderId === botOpenId) return
 
-      const openId: string =
-        sender.sender_id?.open_id ||
-        sender.sender_id?.user_id ||
-        ''
+      const openId = message.senderId
+      const messageId = message.messageId
+      const chatType = message.chatType === 'group' ? 'group' as const : 'p2p' as const
+      const chatId = message.chatId
+      const mentionedBot = message.mentionedBot
+      const mentionAll = message.mentionAll
 
-      const messageId: string = message.message_id || ''
-      const chatType: string = message.chat_type || ''
-      const msgType: string = message.msg_type || 'text'
-      const rawContent: string = message.content || '{}'
+      // Group chat: only respond when the bot was mentioned.
+      if (chatType === 'group' && !mentionedBot && !mentionAll) return
 
-      // Extract text content
-      let text = ''
-      if (msgType === 'text') {
-        try {
-          const parsed = JSON.parse(rawContent)
-          text = parsed.text || ''
-        } catch {
-          text = rawContent
+      let text = message.content?.trim() || ''
+      // In group chats the normalized content often includes the mention
+      // token ("@机器人 ...") — strip the leading mention for the agent.
+      if (chatType === 'group') {
+        const firstMention = message.mentions?.find((m) => m.isBot)
+        if (firstMention) {
+          const key = firstMention.key
+          if (key && text.startsWith(key)) text = text.slice(key.length).trim()
         }
-      } else if (msgType === 'post') {
-        // Rich text post - extract plain text approximation
-        try {
-          const parsed = JSON.parse(rawContent)
-          text = this.extractPostText(parsed)
-        } catch {
-          text = `[${msgType} message]`
-        }
-      } else {
-        text = `[${msgType} message]`
       }
-
-      if (!openId || !text) {
-        return
-      }
-
-      // Skip group/chat messages unless it's a mention to the bot
-      // For now, only handle p2p (personal) chat messages
-      if (chatType !== 'p2p') {
-        return
-      }
+      if (!openId || !text) return
 
       // Fetch user display name if we haven't yet
-      if (!this.userDisplayNames.has(openId)) {
-        this.fetchUserDisplayName(openId).catch(() => {})
-      }
-
-      const displayName = this.userDisplayNames.get(openId)
+      const displayName = message.senderName || this.authorizedUsers.get(openId)?.display_name
 
       // Check if user is authorized
       if (!this.isUserAuthorized(openId)) {
-        // Unauthorized user – initiate pairing
         await this.initiatePairing(openId, messageId, displayName)
         return
       }
@@ -627,28 +414,37 @@ export class LarkChannel implements ChannelPlugin {
         authorizedUser.lastActive = Date.now()
       }
 
-      // Forward the message to the agent
+      // Forward the message to the agent (reply references the original).
       const channelMsg: ChannelMessage = {
         id: messageId,
-        chatId: openId, // Use open_id as chatId for sending replies
+        chatId, // chat_id for group, open_id for p2p
         userId: openId,
         text,
         platform: 'lark',
+        senderName: displayName,
+        chatType,
+        mentionedBot,
+        mentionAll,
+        replyToMessageId: messageId,
+        threadId: message.threadId,
+        botOpenId: botOpenId || undefined,
       }
 
       if (this.messageHandler) {
         try {
           const response = await this.messageHandler(channelMsg)
-
-          // Send the response back to the user
-          await this.send(openId, response)
+          if (response) {
+            await this.send(chatId, response, messageId)
+          }
         } catch (err: unknown) {
           console.error('[LarkChannel] Message handler error:', errMsg(err))
-          await this.send(openId, `❌ Error: ${errMsg(err)}`)
+          try {
+            await this.send(chatId, `❌ Error: ${errMsg(err)}`, messageId)
+          } catch { /* ignore secondary send failures */ }
         }
       }
     } catch (err: unknown) {
-      console.error('[LarkChannel] handleMessageReceive error:', errMsg(err))
+      console.error('[LarkChannel] handleInboundMessage error:', errMsg(err))
     }
   }
 
@@ -688,70 +484,11 @@ export class LarkChannel implements ChannelPlugin {
       `Please open the desktop app and enter this code to link your Lark account.`
 
     try {
-      await this.reply(openId, messageId, pairingText)
+      await this.send(openId, pairingText, messageId)
     } catch {
       // Fallback to send if reply fails
       await this.send(openId, pairingText)
     }
-  }
-
-  /**
-   * Extract plain text from a Lark post (rich text) message.
-   */
-  private extractPostText(post: any): string {
-    try {
-      const content = post?.content || post
-      const paragraphs: string[] = []
-
-      if (Array.isArray(content)) {
-        for (const paragraph of content) {
-          if (Array.isArray(paragraph)) {
-            for (const element of paragraph) {
-              if (element?.tag === 'text' && element.text) {
-                paragraphs.push(element.text)
-              } else if (element?.tag === 'a' && element.text) {
-                paragraphs.push(element.text)
-              } else if (element?.tag === 'at' && element.text) {
-                paragraphs.push(`@${element.text}`)
-              }
-            }
-          }
-        }
-      }
-
-      return paragraphs.join(' ').trim()
-    } catch {
-      return '[rich text]'
-    }
-  }
-
-  /**
-   * Fetch a user's display name from the Lark API using batch query.
-   */
-  private async fetchUserDisplayName(openId: string): Promise<string | undefined> {
-    if (!this.client) return undefined
-
-    try {
-      const resp = await this.client.contact.user.batch({
-        params: {
-          user_ids: [openId],
-          user_id_type: 'open_id',
-          department_id_type: 'open_department_id',
-        },
-      })
-
-      const items = (resp?.data?.items as unknown as Array<{ name?: string }> | undefined)
-      if (Array.isArray(items) && items.length > 0 && items[0].name) {
-        const name = items[0].name
-        this.userDisplayNames.set(openId, name)
-        return name
-      }
-    } catch (err: unknown) {
-      // Silently fail – display name is a nice-to-have
-      console.debug('[LarkChannel] Failed to fetch user display name:', errMsg(err))
-    }
-
-    return undefined
   }
 
   /**
