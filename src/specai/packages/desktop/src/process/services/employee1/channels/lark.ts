@@ -30,7 +30,7 @@ import type { ChannelPlugin, ChannelMessage, ChannelConfig } from './channel-plu
 // ---------------------------------------------------------------------------
 // Lark SDK – createLarkChannel (WebSocket long-connection transport)
 // ---------------------------------------------------------------------------
-import { createLarkChannel, LoggerLevel, type LarkChannel as LarkSdkChannel, type NormalizedMessage } from '@larksuiteoapi/node-sdk'
+import { createLarkChannel, Domain, LoggerLevel, type LarkChannel as LarkSdkChannel, type NormalizedMessage } from '@larksuiteoapi/node-sdk'
 
 
 /** Extract a safe error message from an unknown catch value. */
@@ -179,7 +179,7 @@ export class LarkChannel implements ChannelPlugin {
     const bridge = createLarkChannel({
       appId: this.appId,
       appSecret: this.appSecret,
-      domain: this.domain === 'lark' ? 'lark' : 'feishu',
+      domain: this.domain === 'lark' ? Domain.Lark : Domain.Feishu,
       transport: 'websocket',
       source: 'specai-employee1',
       loggerLevel: LoggerLevel.warn,
