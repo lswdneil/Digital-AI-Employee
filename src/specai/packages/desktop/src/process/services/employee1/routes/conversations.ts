@@ -297,8 +297,7 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
         // steer is only meaningful against a running turn. The backend's
         // steerMessage() also falls back to a plain prompt when idle, but we
         // gate here so the renderer can distinguish "steered" from "queued".
-        ctx.agentService.setConversationId(conv.id);
-        await ctx.agentService.steerMessage(message.trim());
+        await ctx.agentService.steerPoolMessage(conv.id, message.trim());
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ success: true, data: { status: 'steering' } }));
       } catch (err) {
@@ -385,22 +384,19 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
                 const pool = await ProviderPool.getInstance();
                 model = pool.getCurrentModel() ?? undefined;
               }
-              // Ensure this conversation's own agent session is live (restores
-              // its persisted model context on switch, creates a fresh one on
-              // first use). Replaces the old needsRefresh+initialize dance that
-              // wiped session context on every warmup.
+              // Ensure this conversation's own pooled agent session is live
+              // (restores its persisted model context on switch, creates a
+              // fresh one on first use). Pooled sessions keep every chat's
+              // context AND allow concurrent processing across chats.
               const sessionBound = await ctx.agentService.ensureSession(
                 conv.id,
                 model as never,
                 (conv.extra as { session_id?: string } | undefined)?.session_id ?? null
               );
               // Persist the actual session id so a later switch (or app
-              // restart) can restore this conversation's context. Only when
-              // the session is actually bound to this conversation — while
-              // another prompt is in flight ensureSession skips the swap and
-              // getSessionId() would return the other conversation's session.
+              // restart) can restore this conversation's context.
               if (sessionBound) {
-                const sessionId = ctx.agentService.getSessionId();
+                const sessionId = ctx.agentService.getPoolSessionId(conv.id);
                 const convExtra = conv.extra as { session_id?: string } | undefined;
                 if (sessionId && (!convExtra || convExtra.session_id !== sessionId)) {
                   if (convExtra) convExtra.session_id = sessionId;
@@ -426,26 +422,24 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
               }
               _activePrompts.add(conv.id);
               setConvStatus(conv, 'running');
-              ctx.agentService.setConversationId(conv.id);
-              // Stream thought/tool events under the server-assigned message id
-              // so the renderer's active-request filter keeps them visible.
-              ctx.agentService.setBroadcastMsgId(ackMsgId);
               try {
-                // Timeout must abort the Pi SDK turn, not just reject the race:
-                // a stuck bash tool (no default timeout) would otherwise keep
-                // the session "processing" forever and every follow-up message
-                // fails with "Agent is already processing".
+                // Timeout must abort this conversation's Pi SDK turn, not just
+                // reject the race: a stuck bash tool (no default timeout)
+                // would otherwise keep the session "processing" forever and
+                // every follow-up message fails with "Agent is already
+                // processing". Pooled sessions let other conversations keep
+                // running concurrently — abort only this conversation's turn.
                 const timeoutPromise = new Promise<never>((_, reject) =>
                   setTimeout(() => {
-                    void ctx.agentService.abort().catch(() => {});
+                    void ctx.agentService.abortPool(conv.id).catch(() => {});
                     reject(new Error('Prompt timed out after 120s'));
                   }, 120_000)
                 );
                 await Promise.race([
-                  ctx.agentService.prompt(msg.content || ''),
+                  ctx.agentService.promptForConversation(conv.id, msg.content || '', undefined, ackMsgId),
                   timeoutPromise,
                 ]);
-                const sessionMsgs = ctx.agentService.getSessionMessages();
+                const sessionMsgs = ctx.agentService.getPoolSessionMessages(conv.id);
                 // Extract the reply to persist + broadcast. Prefer the last
                 // assistant message with visible text. When the turn was
                 // aborted by the tool-step cap, the final message is an empty
@@ -517,7 +511,6 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
                 setConvStatus(conv, 'done');
               } finally {
                 _activePrompts.delete(conv.id);
-                ctx.agentService.setBroadcastMsgId(null);
               }
             } else {
               // Route to CLI agent via subprocess
@@ -619,10 +612,10 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
     return true;
   }
 
-  // POST /api/conversations/:id/cancel — abort current agent session
+  // POST /api/conversations/:id/cancel — abort the conversation's running turn
   const cancelMatch = pathname.match(/^\/api\/conversations\/([^/]+)\/cancel$/);
   if (req.method === 'POST' && cancelMatch) {
-    ctx.agentService.abort().catch(() => {});
+    ctx.agentService.abortPool(cancelMatch[1]).catch(() => {});
     res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true, data: null }));
     return true;
   }

@@ -100,6 +100,26 @@ function createBashOperationsWithDefaultTimeout(): BashOperations {
 // Service
 // ---------------------------------------------------------------------------
 
+/** Per-prompt mutable state shared by runPrompt() and the event forwarder. */
+interface PromptRunState {
+  isPrompting: boolean;
+  toolStepCount: number;
+  broadcastMsgId: string | null;
+  compactingPromise?: Promise<void>;
+  lastCompactTime?: number;
+}
+
+/** A pooled per-conversation session — lets multiple conversations run their
+ * agent concurrently (single-session architecture previously serialized or
+ * tore down one chat's context when another chat was used). */
+interface SessionPoolEntry extends PromptRunState {
+  convId: string;
+  session: AgentSession;
+  sessionManager: SessionManager;
+  lastUsedAt: number;
+  unsubscribe?: () => void;
+}
+
 export class Employee1AgentService {
   /** Reference to the Pi SDK SessionManager for metadata access. */
   private sessionManager: SessionManager | null = null;
@@ -134,10 +154,7 @@ export class Employee1AgentService {
   tracer: typeof tracer = tracer;
   guardrails: typeof guardrails = guardrails;
   private _currentTraceSpanId: string | null = null
-  private _compactingPromise: Promise<void> | undefined = undefined
   private static readonly MESSAGE_COMPACT_THRESHOLD = 30;
-  /** 上次自动压缩时间（配合 MIN_COMPACT_INTERVAL_MS 限频） */
-  private _lastCompactTime: number | null = null;
   private static readonly MIN_COMPACT_INTERVAL_MS = 60_000;
 
   /**
@@ -147,39 +164,37 @@ export class Employee1AgentService {
    * reply. The route persists the partial assistant text accumulated so far.
    */
   private static readonly MAX_TOOL_STEPS_PER_PROMPT = 12;
-  /** Tool executions counted in the current prompt (reset on each prompt()). */
-  private _toolStepCount = 0;
 
-  /** Broadcast msg_id for streamed events of the current prompt. Set by the
-   * conversations route to the server-assigned message id so the renderer's
-   * active-request filter does not drop thought/tool events (it compares
-   * against the id of the last sent message). */
-  private _broadcastMsgId: string | null = null;
+  /** Per-prompt state of the MAIN session (channels / default / health). */
+  private mainRunState: PromptRunState = {
+    isPrompting: false,
+    toolStepCount: 0,
+    broadcastMsgId: null,
+  };
 
-  /** True while a prompt is in flight. initialize() must never dispose the
-   * session mid-prompt — the conversations route's warmup fires on every
-   * conversation mount and would otherwise tear down the running agent,
-   * leaving the user with a bare "已收到" ack instead of a real reply. */
-  private _isPrompting = false;
+  /** Pooled per-conversation sessions — each chat runs its own agent session
+   * so switching conversations keeps every chat's context AND lets multiple
+   * chats process concurrently. Bounded by SESSION_POOL_LIMIT (LRU eviction
+   * of idle entries). */
+  private sessionPool = new Map<string, SessionPoolEntry>();
+  private static readonly SESSION_POOL_LIMIT = 3;
 
-  /** Conversation id the current session belongs to. Tracks per-conversation
-   * session switching so switching chats restores each chat's own model
-   * context instead of losing it (or sharing another chat's messages). */
-  private _sessionConvId: string | null = null;
+  /** Conversation id the MAIN session currently belongs to. */
+  private _currentConversationId: string | null = null;
 
-  /** Whether a prompt is currently running. */
+  /** Whether a prompt is currently running on the MAIN session. */
   get isPrompting(): boolean {
-    return this._isPrompting;
+    return this.mainRunState.isPrompting;
   }
 
-  /** Session id of the current session, if any. */
+  /** Session id of the main session, if any. */
   getSessionId(): string | null {
     return this.session?.sessionId ?? null;
   }
 
-  /** Set the message id used for stream broadcasts of the current prompt. */
+  /** Set the message id used for stream broadcasts of the main session. */
   setBroadcastMsgId(id: string | null): void {
-    this._broadcastMsgId = id;
+    this.mainRunState.broadcastMsgId = id;
   }
 
   // -----------------------------------------------------------------------
@@ -191,7 +206,7 @@ export class Employee1AgentService {
    * Creates a new session or restores an existing persisted session.
    */
   async initialize(options: Employee1InitializeOptions = {}): Promise<void> {
-    if (this.session && this._isPrompting) {
+    if (this.session && this.mainRunState.isPrompting) {
       // Never tear down a session that is mid-prompt: warmup fires whenever a
       // conversation mounts, and disposing here would abort the running turn
       // so its route persists only a "已收到" fallback. The next prompt's
@@ -203,7 +218,7 @@ export class Employee1AgentService {
     // call initialize on every conversation mount. When the session already
     // uses the requested model, rebuilding it would wipe the conversation's
     // model context — skip instead so chat history/memory survives switching.
-    if (this.session && options.model && !this._isPrompting) {
+    if (this.session && options.model && !this.mainRunState.isPrompting) {
       const cur = this.session.model;
       const same = !!cur && cur.provider === options.model.provider && cur.id === options.model.id;
       if (same) {
@@ -323,42 +338,222 @@ export class Employee1AgentService {
     model?: CreateAgentSessionOptions['model'],
     sessionId?: string | null
   ): Promise<boolean> {
-    if (this._isPrompting) {
-      // Cannot swap sessions mid-prompt. Keep the current one; the next
-      // prompt (after this turn settles) re-enters ensureSession and then
-      // switches over. Multi-conversation concurrent prompts stay unsupported
-      // by design (single session architecture) — documented limitation.
-      console.warn('[Employee1AgentService] ensureSession skipped: prompt in progress');
-      return false;
-    }
-    if (this.session && this._sessionConvId === convId) {
-      if (model && this.session.model && (this.session.model.provider !== model.provider || this.session.model.id !== model.id)) {
-        await this.initialize({ model });
-      }
-      return true;
-    }
-    // Try restoring this conversation's own persisted session.
-    if (sessionId && (await this.loadSession(sessionId))) {
-      this._sessionConvId = convId;
-      if (model && this.session && this.session.model && (this.session.model.provider !== model.provider || this.session.model.id !== model.id)) {
-        await this.initialize({ model });
-      }
-      return true;
-    }
-    // No persisted session (or load failed) — create a fresh one. Drop the
-    // current session reference first so the idempotent warmup guard in
-    // initialize() (model unchanged) does not skip the rebuild.
-    this.teardownEventForwarding();
-    this.session = null;
-    this.sessionManager = null;
-    await this.initialize({ model: model as never });
-    this._sessionConvId = convId;
-    return true;
+    const entry = await this.getOrCreatePoolEntry(convId, model, sessionId);
+    return entry !== null;
   }
 
   /** Clear the session↔conversation binding (used on dispose/reset). */
   clearSessionBinding(): void {
-    this._sessionConvId = null;
+    this._currentConversationId = null;
+  }
+
+  /**
+   * Get (or create / restore) the pooled session for a conversation. Each
+   * conversation owns its own Pi SDK session, so switching chats keeps every
+   * chat's model context and multiple chats can process concurrently.
+   */
+  private async getOrCreatePoolEntry(
+    convId: string,
+    model?: CreateAgentSessionOptions['model'],
+    sessionId?: string | null
+  ): Promise<SessionPoolEntry | null> {
+    const existing = this.sessionPool.get(convId);
+    if (existing) {
+      existing.lastUsedAt = Date.now();
+      if (model && existing.session.model && (existing.session.model.provider !== model.provider || existing.session.model.id !== model.id)) {
+        // Model changed for this conversation — rebuild its own session.
+        await this.disposePoolEntry(existing);
+        return this.createPoolEntry(convId, model);
+      }
+      return existing;
+    }
+    // Try restoring this conversation's own persisted session (per-chat memory).
+    if (sessionId) {
+      const restored = await this.restorePoolEntry(convId, sessionId);
+      if (restored) return restored;
+    }
+    return this.createPoolEntry(convId, model);
+  }
+
+  /** Build a brand-new Pi AgentSession (pooled conversations only). */
+  private async buildPoolSession(model?: CreateAgentSessionOptions['model']): Promise<{ session: AgentSession; sessionManager: SessionManager }> {
+    const sessionDir = this.getSessionDir();
+    const sessionManager = SessionManager.create(process.cwd(), sessionDir);
+    let handoffTools: Array<{ name: string; label: string; description: string; parameters: { type: string; properties: Record<string, unknown>; required: string[] }; execute: (args: Record<string, unknown>) => Promise<string> }> = [];
+    if (this._handoffTargets.size > 0) {
+      handoffTools = this.buildHandoffToolDefinitions();
+    }
+    const allCustomTools = [
+      ...handoffTools,
+      // bash with a default timeout — same guarded definition as initialize().
+      createBashToolDefinition(process.cwd(), {
+        operations: createBashOperationsWithDefaultTimeout(),
+      }),
+    ];
+    const authStorage = AuthStorage.create();
+    const modelRegistry = ModelRegistry.create(authStorage);
+    const result = await createAgentSession({
+      model: model ?? getModel('anthropic', 'claude-sonnet-4-20250514'),
+      tools: ['read', 'bash', 'edit', 'write'],
+      customTools: allCustomTools as NonNullable<Parameters<typeof createAgentSession>[0]>['customTools'],
+      cwd: process.cwd(),
+      sessionManager,
+      authStorage,
+      modelRegistry,
+    });
+    return { session: result.session, sessionManager };
+  }
+
+  /** Restore a conversation's persisted session file into the pool. */
+  private async restorePoolEntry(convId: string, sessionId: string): Promise<SessionPoolEntry | null> {
+    const sessionDir = this.getSessionDir();
+    let sessionFile: string | undefined;
+    try {
+      const files = await fsp.readdir(sessionDir);
+      for (const file of files) {
+        if (file.endsWith('.jsonl') && file.includes(sessionId)) {
+          sessionFile = path.join(sessionDir, file);
+          break;
+        }
+      }
+    } catch (err) {
+      console.warn('[Employee1AgentService] restorePoolEntry: failed to read session dir', sessionDir, err);
+      return null;
+    }
+    if (!sessionFile) return null;
+    try {
+      const sessionManager = SessionManager.open(sessionFile, sessionDir, process.cwd());
+      const result = await createAgentSession({ cwd: process.cwd(), sessionManager });
+      const entry: SessionPoolEntry = {
+        convId,
+        session: result.session,
+        sessionManager,
+        isPrompting: false,
+        toolStepCount: 0,
+        broadcastMsgId: null,
+        lastUsedAt: Date.now(),
+      };
+      this.sessionPool.set(convId, entry);
+      this.setupPoolEntryForwarding(entry);
+      await this.syncProviderApiKeys(entry.session);
+      return entry;
+    } catch (err) {
+      console.error('[Employee1AgentService] restorePoolEntry failed:', err);
+      return null;
+    }
+  }
+
+  /** Create a fresh pooled session for a conversation, evicting an idle one if the pool is full. */
+  private async createPoolEntry(convId: string, model?: CreateAgentSessionOptions['model']): Promise<SessionPoolEntry> {
+    this.evictPoolIfNeeded();
+    const { session, sessionManager } = await this.buildPoolSession(model);
+    const entry: SessionPoolEntry = {
+      convId,
+      session,
+      sessionManager,
+      isPrompting: false,
+      toolStepCount: 0,
+      broadcastMsgId: null,
+      lastUsedAt: Date.now(),
+    };
+    this.sessionPool.set(convId, entry);
+    this.setupPoolEntryForwarding(entry);
+    await this.syncProviderApiKeys(session);
+    console.log(`[Employee1AgentService] Pooled session created for ${convId} (pool=${this.sessionPool.size})`);
+    return entry;
+  }
+
+  /** LRU eviction: drop the least-recently-used idle pooled session. */
+  private evictPoolIfNeeded(): void {
+    if (this.sessionPool.size < Employee1AgentService.SESSION_POOL_LIMIT) return;
+    let oldest: SessionPoolEntry | null = null;
+    for (const entry of this.sessionPool.values()) {
+      if (entry.isPrompting) continue;
+      if (!oldest || entry.lastUsedAt < oldest.lastUsedAt) oldest = entry;
+    }
+    if (oldest) void this.disposePoolEntry(oldest);
+  }
+
+  private async disposePoolEntry(entry: SessionPoolEntry): Promise<void> {
+    entry.unsubscribe?.();
+    try { entry.session.dispose(); } catch { /* ignore dispose error */ }
+    this.sessionPool.delete(entry.convId);
+  }
+
+  /** Dispose every pooled session (called from dispose()). */
+  private async disposeAllPoolEntries(): Promise<void> {
+    const entries = Array.from(this.sessionPool.values());
+    this.sessionPool.clear();
+    for (const entry of entries) {
+      entry.unsubscribe?.();
+      try { entry.session.dispose(); } catch { /* ignore */ }
+    }
+  }
+
+  /**
+   * Run a prompt against a conversation's pooled session. Multiple
+   * conversations can run concurrently — each has its own session and
+   * per-prompt state (tool counters, broadcast ids, compact flags).
+   */
+  async promptForConversation(
+    convId: string,
+    message: string,
+    images?: ImageContent[],
+    broadcastMsgId?: string | null
+  ): Promise<void> {
+    const entry = this.sessionPool.get(convId);
+    if (!entry) {
+      throw new Error(`No pooled session for conversation ${convId}. Call ensureSession() first.`);
+    }
+    if (entry.isPrompting) {
+      throw new Error('Agent is already processing. Specify streamingBehavior (\'steer\' or \'followUp\') to queue the message.');
+    }
+    entry.broadcastMsgId = broadcastMsgId ?? null;
+    try {
+      await this.runPrompt(entry.session, entry, () => entry.convId, message, images);
+    } finally {
+      entry.lastUsedAt = Date.now();
+      entry.broadcastMsgId = null;
+    }
+  }
+
+  /** Messages of a conversation's pooled session (for reply extraction). */
+  getPoolSessionMessages(convId: string): AgentSession['messages'] {
+    return this.sessionPool.get(convId)?.session.messages ?? [];
+  }
+
+  /** Session id of a conversation's pooled session (for conv.extra.session_id). */
+  getPoolSessionId(convId: string): string | null {
+    return this.sessionPool.get(convId)?.session.sessionId ?? null;
+  }
+
+  /** Abort a conversation's running pooled prompt. */
+  async abortPool(convId: string): Promise<void> {
+    const entry = this.sessionPool.get(convId);
+    if (!entry) return;
+    await entry.session.abort();
+  }
+
+  /**
+   * Steer a message into a conversation's pooled session at the next step
+   * boundary (no abort); falls back to a plain prompt when that session is
+   * idle — mirrors steerMessage() but scoped to the conversation's session.
+   */
+  async steerPoolMessage(convId: string, text: string, images?: ImageContent[]): Promise<void> {
+    const entry = this.sessionPool.get(convId);
+    if (!entry) {
+      throw new Error(`No pooled session for conversation ${convId}. Call ensureSession() first.`);
+    }
+    if (entry.session.isStreaming) {
+      await entry.session.steer(text, images);
+      return;
+    }
+    await this.promptForConversation(convId, text, images);
+  }
+
+  /** Whether a conversation's pooled session is currently prompting. */
+  isPoolPrompting(convId: string): boolean {
+    return this.sessionPool.get(convId)?.isPrompting ?? false;
   }
 
   /**
@@ -366,9 +561,10 @@ export class Employee1AgentService {
    * runtime overrides (highest priority in getApiKey resolution). Safe to
    * call after provider CRUD or session (re)initialization.
    */
-  async syncProviderApiKeys(): Promise<void> {
+  async syncProviderApiKeys(session?: AgentSession): Promise<void> {
     try {
-      const authStorage = (this.session as { modelRegistry?: { authStorage?: { setRuntimeApiKey(p: string, k: string): void } } } | null)?.modelRegistry?.authStorage;
+      const target = session ?? this.session;
+      const authStorage = (target as { modelRegistry?: { authStorage?: { setRuntimeApiKey(p: string, k: string): void } } } | null)?.modelRegistry?.authStorage;
       if (!authStorage) return;
       const { ProviderPool } = await import('./provider-pool');
       const pool = await ProviderPool.getInstance();
@@ -389,7 +585,7 @@ export class Employee1AgentService {
   }
 
   /**
-   * Send a prompt to the agent. The agent streams back events via the
+   * Send a prompt to the MAIN session. The agent streams back events via the
    * event forwarding system rather than returning a single response.
    *
    * v3.0: Includes guardrail checks and tracing for Agent Collaboration.
@@ -398,7 +594,28 @@ export class Employee1AgentService {
     if (!this.session) {
       throw new Error('Employee1AgentService not initialized. Call initialize() first.');
     }
+    await this.runPrompt(
+      this.session,
+      this.mainRunState,
+      () => this._currentConversationId,
+      message,
+      images
+    );
+  }
 
+  /**
+   * Run a prompt against a specific session (the pooled per-conversation
+   * sessions or the main session) with its own per-prompt state, so
+   * different conversations can process concurrently without clobbering each
+   * other's tool-step counters / broadcast ids / compact flags.
+   */
+  private async runPrompt(
+    session: AgentSession,
+    state: PromptRunState,
+    getConvId: () => string | null,
+    message: string,
+    images?: ImageContent[]
+  ): Promise<void> {
     // v3.0: Input guardrail check
     const inputCheck = await this.guardrails.checkInput(message);
     if (inputCheck.action === 'block') {
@@ -417,26 +634,26 @@ export class Employee1AgentService {
 
     // Auto-compact: trigger compression when conversation grows beyond threshold.
     // Guard with a local promise to prevent TOCTOU between isCompacting check and compact() call.
-    if (this.session.messages.length >= Employee1AgentService.MESSAGE_COMPACT_THRESHOLD && !this.session.isCompacting && !this._compactingPromise && (!this._lastCompactTime || Date.now() - this._lastCompactTime > Employee1AgentService.MIN_COMPACT_INTERVAL_MS)) {
-      this._lastCompactTime = Date.now();
-      this._compactingPromise = (async () => {
-        console.log(`[Employee1AgentService] Auto-compacting (${this.session!.messages.length} messages)...`);
+    if (session.messages.length >= Employee1AgentService.MESSAGE_COMPACT_THRESHOLD && !session.isCompacting && !state.compactingPromise && (!state.lastCompactTime || Date.now() - state.lastCompactTime > Employee1AgentService.MIN_COMPACT_INTERVAL_MS)) {
+      state.lastCompactTime = Date.now();
+      state.compactingPromise = (async () => {
+        console.log(`[Employee1AgentService] Auto-compacting (${session.messages.length} messages)...`);
         try {
-          await this.session!.compact();
+          await session.compact();
           console.log('[Employee1AgentService] Compact completed');
         } catch (err) {
           console.warn('[Employee1AgentService] Compact failed (non-blocking):', err);
         } finally {
-          this._compactingPromise = undefined;
+          state.compactingPromise = undefined;
         }
       })();
       // Don't await — compact runs in background
     }
 
     const t0 = performance.now();
-    this._toolStepCount = 0;
-    this._isPrompting = true;
-    console.log(`[Employee1AgentService] prompt() start: "${message.substring(0, 40)}" conv=${this._currentConversationId ?? 'n/a'} session=${!!this.session} model=${this.session?.model?.provider ?? '?'}/${this.session?.model?.id ?? '?'}`);
+    state.toolStepCount = 0;
+    state.isPrompting = true;
+    console.log(`[Employee1AgentService] prompt() start: "${message.substring(0, 40)}" conv=${getConvId() ?? 'n/a'} session=${!!session} model=${session.model?.provider ?? '?'}/${session.model?.id ?? '?'}`);
 
     try {
       // Pre-prompt: inject handoff targets if available (Agent-as-Tool)
@@ -445,22 +662,20 @@ export class Employee1AgentService {
         ? `<system_context>${handoffPrompt}</system_context>\n\n${message}`
         : message
 
-      await this.session.prompt(fullMessage, { images });
-      console.log(`[Employee1AgentService] prompt() resolved in ${(performance.now() - t0).toFixed(0)}ms, session messages=${this.session?.messages?.length ?? '?'}`);
+      await session.prompt(fullMessage, { images });
+      console.log(`[Employee1AgentService] prompt() resolved in ${(performance.now() - t0).toFixed(0)}ms, session messages=${session?.messages?.length ?? '?'}`);
 
       // v3.0: Output guardrail check on the last assistant message
-      if (this.session) {
-        const msgs = this.session.messages;
-        for (let i = msgs.length - 1; i >= 0; i--) {
-          // Pi SDK 消息类型用字面量 role 判别（assistant content 为数组），展开窄化会成 never
-          const m = msgs[i] as { role?: string; content?: unknown };
-          if (m.role === 'assistant' && typeof m.content === 'string' && m.content.length > 0) {
-            const outputCheck = await this.guardrails.checkOutput(m.content);
-            if (outputCheck.action === 'warn') {
-              console.warn('[Employee1AgentService] Output guardrail warning:', outputCheck.message);
-            }
-            break;
+      const msgs = session.messages;
+      for (let i = msgs.length - 1; i >= 0; i--) {
+        // Pi SDK 消息类型用字面量 role 判别（assistant content 为数组），展开窄化会成 never
+        const m = msgs[i] as { role?: string; content?: unknown };
+        if (m.role === 'assistant' && typeof m.content === 'string' && m.content.length > 0) {
+          const outputCheck = await this.guardrails.checkOutput(m.content);
+          if (outputCheck.action === 'warn') {
+            console.warn('[Employee1AgentService] Output guardrail warning:', outputCheck.message);
           }
+          break;
         }
       }
     } catch (err) {
@@ -478,14 +693,14 @@ export class Employee1AgentService {
       if (Employee1AgentService.wsBroadcast) {
         Employee1AgentService.wsBroadcast('message.stream', {
           type: 'error',
-          conversation_id: this._currentConversationId ?? this.session?.sessionId,
+          conversation_id: getConvId() ?? session.sessionId,
           data: { type: 'error', error: String(err), content: '' },
         });
       }
 
       throw err;
     } finally {
-      this._isPrompting = false;
+      state.isPrompting = false;
       const duration = performance.now() - t0;
       this.promptCount++;
       this.totalLatencyMs += duration;
@@ -847,10 +1062,11 @@ export class Employee1AgentService {
   }
 
   /**
-   * Full cleanup: tear down the session, unsubscribe listeners.
+   * Full cleanup: tear down the session(s), unsubscribe listeners.
    */
   async dispose(): Promise<void> {
     this.teardownEventForwarding();
+    await this.disposeAllPoolEntries();
 
     // Stop channel plugins to release resources
     if (this.channelManager) {
@@ -1198,8 +1414,8 @@ Complete this task and provide your result below.
    * so wsBroadcast can include the correct conversation_id in events.
    * The Pi SDK sessionId is different from the HTTP conversation ID,
    * and the frontend uses the HTTP conversation ID to filter events.
+   * (Declared at the top of the class with the main-session state.)
    */
-  private _currentConversationId: string | null = null;
 
   /**
    * Runtime turn/tool/token statistics for the current session, folded from
@@ -1344,159 +1560,183 @@ Complete this task and provide your result below.
     }
 
     this.subscriberCleanup = this.session.subscribe((event: AgentSessionEvent) => {
-      // bridge.emit may throw in non-Electron environments (e.g. vitest).
-      // Wrap in try-catch so wsBroadcast still fires.
-      try { bridge.emit('e1:event', event); } catch { /* bridge not available */ }
+      const convId = this._currentConversationId ?? this.session?.sessionId ?? 'default';
+      const msgId = this.mainRunState.broadcastMsgId ?? `${convId}_msg`;
+      this.handleAgentEvent(event, this.session!, convId, msgId, this.mainRunState);
+    });
+  }
 
-      if (Employee1AgentService.wsBroadcast) {
-        const convId = this._currentConversationId ?? this.session?.sessionId;
-        const msgId = this._broadcastMsgId ?? `${convId}_msg`;
+  /** Wire event forwarding for a pooled per-conversation session. */
+  private setupPoolEntryForwarding(entry: SessionPoolEntry): void {
+    entry.unsubscribe = entry.session.subscribe((event: AgentSessionEvent) => {
+      const convId = entry.convId;
+      const msgId = entry.broadcastMsgId ?? `${convId}_msg`;
+      this.handleAgentEvent(event, entry.session, convId, msgId, entry);
+    });
+  }
 
-        // Pi SDK v0.78 emits events with runtime types beyond AgentSessionEvent's
-        // static type (message_update with assistantMessageEvent, etc.).
-        // We cast once at the entry point since the Pi SDK type union doesn't cover
-        // all runtime shapes, then use string-based narrowing for safety.
-        const evt = event as Record<string, unknown>;
-        const evtType = evt.type as string;
+  /**
+   * Map a Pi SDK agent event to a renderer message.stream broadcast (text /
+   * tool_group / finish / error), counting tool steps per session so runaway
+   * loops abort the right session even when several conversations run
+   * concurrently.
+   */
+  private handleAgentEvent(
+    event: AgentSessionEvent,
+    session: AgentSession,
+    convId: string,
+    msgId: string,
+    state: PromptRunState
+  ): void {
+    // bridge.emit may throw in non-Electron environments (e.g. vitest).
+    // Wrap in try-catch so wsBroadcast still fires.
+    try { bridge.emit('e1:event', event); } catch { /* bridge not available */ }
 
-        // Fold lifecycle events into runtime statistics (turns/steps/times/tokens).
-        this.foldStatsEvent(evt);
+    if (!Employee1AgentService.wsBroadcast) return;
 
-        // Runaway-loop guard: count tool executions per prompt and abort once
-        // the cap is exceeded. The abort kills the current bash process tree
-        // (bash tool listens on the signal) and the agent loop settles with a
-        // final aborted message, so prompt() resolves and the route persists
-        // whatever partial assistant text was produced.
-        if (evtType === 'tool_execution_start') {
-          this._toolStepCount++;
-          if (this._toolStepCount > Employee1AgentService.MAX_TOOL_STEPS_PER_PROMPT) {
-            console.warn(`[Employee1AgentService] Tool step cap reached (${this._toolStepCount} > ${Employee1AgentService.MAX_TOOL_STEPS_PER_PROMPT}) — aborting runaway loop`);
-            void this.session?.abort();
-          }
-        }
+    // Pi SDK v0.78 emits events with runtime types beyond AgentSessionEvent's
+    // static type (message_update with assistantMessageEvent, etc.).
+    // We cast once at the entry point since the Pi SDK type union doesn't cover
+    // all runtime shapes, then use string-based narrowing for safety.
+    const evt = event as Record<string, unknown>;
+    const evtType = evt.type as string;
 
-        // Stream tool activity as tool_group cards so the user sees the agent
-        // working (read/bash/edit/write steps) instead of a silent
-        // "processing" state. The renderer merges these into the View Steps
-        // summary via normalizeToolGroup ({name, call_id, description, status}).
-        const summarizeToolArgs = (args: unknown): string => {
-          if (!args) return '';
-          if (typeof args === 'string') return args.slice(0, 80);
-          if (typeof args === 'object') {
-            const a = args as Record<string, unknown>;
-            for (const key of ['command', 'file_path', 'path', 'pattern', 'file_name', 'query', 'url']) {
-              const v = a[key];
-              if (typeof v === 'string' && v) return v.slice(0, 80);
-            }
-          }
-          try { return JSON.stringify(args).slice(0, 80); } catch { return ''; }
-        };
-        if (evtType === 'tool_execution_start') {
-          const te = evt as { toolCallId?: string; toolName?: string; args?: unknown };
-          Employee1AgentService.wsBroadcast('message.stream', {
-            type: 'tool_group',
-            conversation_id: convId,
-            msg_id: msgId,
-            data: [{
-              status: 'Executing',
-              call_id: te.toolCallId ?? '',
-              name: te.toolName ?? 'tool',
-              description: summarizeToolArgs(te.args),
-            }],
-          });
-          return;
-        }
-        if (evtType === 'tool_execution_end') {
-          const te = evt as { toolCallId?: string; toolName?: string; isError?: boolean; result?: unknown };
-          Employee1AgentService.wsBroadcast('message.stream', {
-            type: 'tool_group',
-            conversation_id: convId,
-            msg_id: msgId,
-            data: [{
-              status: te.isError ? 'Error' : 'Success',
-              call_id: te.toolCallId ?? '',
-              name: te.toolName ?? 'tool',
-              description: summarizeToolArgs(te.result),
-            }],
-          });
-          return;
-        }
-        if (evtType === 'tool_execution_update') {
-          // Streaming output of a running tool — not rendered per step to
-          // avoid flooding the message list.
-          return;
-        }
+    // Fold lifecycle events into runtime statistics (turns/steps/times/tokens).
+    this.foldStatsEvent(evt);
 
-        let frontendType = evtType;
-        let data: unknown = evt;
-
-        if (evtType === 'message_update') {
-          const update = evt.assistantMessageEvent as Record<string, unknown> | undefined;
-          if (update?.type === 'text_delta') {
-            frontendType = 'text';
-            data = (update.delta as string) || '';
-          } else if (update?.type === 'text_start') {
-            frontendType = 'text';
-            const partial = update.partial as Record<string, unknown> | undefined;
-            const content = partial?.content as Array<Record<string, unknown>> | undefined;
-            const texts = (content || [])
-              .filter((b) => b?.type === 'text')
-              .map((b) => String(b.text ?? ''))
-              .join('');
-            data = texts;
-          } else {
-            // Skip thinking, signature, citation — no user-visible content
-            return;
-          }
-        } else if (evtType === 'message_end' || evtType === 'turn_end' || evtType === 'agent_end') {
-          frontendType = 'finish';
-          // Extract final assistant text from message.content array
-          const msg = evt.message as Record<string, unknown> | undefined;
-          let finalText = '';
-          if (msg?.content) {
-            const content = Array.isArray(msg.content) ? msg.content as Array<Record<string, unknown>> : [];
-            const texts = content.filter((c) => c?.type === 'text');
-            finalText = texts.map((t) => t.text as string).join('');
-          }
-          // 携带真实 token usage（对齐 aionrs 的 finish 行为，供 renderer 存 last_token_usage）
-          // Pi 运行时 usage 形状为 camelCase: { input, output, cacheRead, cacheWrite, totalTokens, cost }
-          // 归一化为 renderer 期望的 snake_case（input_tokens/output_tokens/total_tokens）+ cost
-          const usage = msg?.usage as Record<string, unknown> | undefined;
-          const payload: Record<string, unknown> = {};
-          if (usage && typeof usage === 'object') {
-            const u = usage as { input?: number; output?: number; totalTokens?: number; cost?: unknown };
-            const inputTokens = u.input ?? 0;
-            const outputTokens = u.output ?? 0;
-            payload.input_tokens = inputTokens;
-            payload.output_tokens = outputTokens;
-            payload.total_tokens = u.totalTokens ?? inputTokens + outputTokens;
-            if (u.cost !== undefined) payload.cost = u.cost;
-          }
-          // Attach the runtime session statistics (turns/steps/llm+tool wall
-          // time/output tokens/cache buckets) so the renderer can render a
-          // dsh-style stats line without replaying the event log.
-          payload.runtime_stats = this.getStatsSnapshot();
-          // Keep the pure-text shape when no usage/stats enrich the message;
-          // otherwise deliver the object (both shapes are handled downstream).
-          data = Object.keys(payload).length > 0 ? (finalText ? { ...payload, text: finalText } : payload) : finalText;
-        } else if (evtType === 'error') {
-          frontendType = 'error';
-          data = { error: (evt.error as string) || String(evt) || 'Unknown error' };
-        } else if (evtType === 'message_start' || evtType === 'agent_start' || evtType === 'turn_start') {
-          // Infrastructure — skip to avoid cluttering the message list
-          return;
-        } else {
-          // Pass-through for legacy or mock event types ('text', 'finish')
-          data = evt;
-        }
-
-        Employee1AgentService.wsBroadcast('message.stream', {
-          type: frontendType,
-          conversation_id: convId,
-          msg_id: msgId,
-          data,
-        });
+    // Runaway-loop guard: count tool executions per prompt and abort once
+    // the cap is exceeded. The abort kills the current bash process tree
+    // (bash tool listens on the signal) and the agent loop settles with a
+    // final aborted message, so prompt() resolves and the route persists
+    // whatever partial assistant text was produced.
+    if (evtType === 'tool_execution_start') {
+      state.toolStepCount++;
+      if (state.toolStepCount > Employee1AgentService.MAX_TOOL_STEPS_PER_PROMPT) {
+        console.warn(`[Employee1AgentService] Tool step cap reached (${state.toolStepCount} > ${Employee1AgentService.MAX_TOOL_STEPS_PER_PROMPT}) — aborting runaway loop`);
+        void session.abort();
       }
+    }
+
+    // Stream tool activity as tool_group cards so the user sees the agent
+    // working (read/bash/edit/write steps) instead of a silent
+    // "processing" state. The renderer merges these into the View Steps
+    // summary via normalizeToolGroup ({name, call_id, description, status}).
+    const summarizeToolArgs = (args: unknown): string => {
+      if (!args) return '';
+      if (typeof args === 'string') return args.slice(0, 80);
+      if (typeof args === 'object') {
+        const a = args as Record<string, unknown>;
+        for (const key of ['command', 'file_path', 'path', 'pattern', 'file_name', 'query', 'url']) {
+          const v = a[key];
+          if (typeof v === 'string' && v) return v.slice(0, 80);
+        }
+      }
+      try { return JSON.stringify(args).slice(0, 80); } catch { return ''; }
+    };
+    if (evtType === 'tool_execution_start') {
+      const te = evt as { toolCallId?: string; toolName?: string; args?: unknown };
+      Employee1AgentService.wsBroadcast('message.stream', {
+        type: 'tool_group',
+        conversation_id: convId,
+        msg_id: msgId,
+        data: [{
+          status: 'Executing',
+          call_id: te.toolCallId ?? '',
+          name: te.toolName ?? 'tool',
+          description: summarizeToolArgs(te.args),
+        }],
+      });
+      return;
+    }
+    if (evtType === 'tool_execution_end') {
+      const te = evt as { toolCallId?: string; toolName?: string; isError?: boolean; result?: unknown };
+      Employee1AgentService.wsBroadcast('message.stream', {
+        type: 'tool_group',
+        conversation_id: convId,
+        msg_id: msgId,
+        data: [{
+          status: te.isError ? 'Error' : 'Success',
+          call_id: te.toolCallId ?? '',
+          name: te.toolName ?? 'tool',
+          description: summarizeToolArgs(te.result),
+        }],
+      });
+      return;
+    }
+    if (evtType === 'tool_execution_update') {
+      // Streaming output of a running tool — not rendered per step to
+      // avoid flooding the message list.
+      return;
+    }
+
+    let frontendType = evtType;
+    let data: unknown = evt;
+
+    if (evtType === 'message_update') {
+      const update = evt.assistantMessageEvent as Record<string, unknown> | undefined;
+      if (update?.type === 'text_delta') {
+        frontendType = 'text';
+        data = (update.delta as string) || '';
+      } else if (update?.type === 'text_start') {
+        frontendType = 'text';
+        const partial = update.partial as Record<string, unknown> | undefined;
+        const content = partial?.content as Array<Record<string, unknown>> | undefined;
+        const texts = (content || [])
+          .filter((b) => b?.type === 'text')
+          .map((b) => String(b.text ?? ''))
+          .join('');
+        data = texts;
+      } else {
+        // Skip thinking, signature, citation — no user-visible content
+        return;
+      }
+    } else if (evtType === 'message_end' || evtType === 'turn_end' || evtType === 'agent_end') {
+      frontendType = 'finish';
+      // Extract final assistant text from message.content array
+      const msg = evt.message as Record<string, unknown> | undefined;
+      let finalText = '';
+      if (msg?.content) {
+        const content = Array.isArray(msg.content) ? msg.content as Array<Record<string, unknown>> : [];
+        const texts = content.filter((c) => c?.type === 'text');
+        finalText = texts.map((t) => t.text as string).join('');
+      }
+      // 携带真实 token usage（对齐 aionrs 的 finish 行为，供 renderer 存 last_token_usage）
+      // Pi 运行时 usage 形状为 camelCase: { input, output, cacheRead, cacheWrite, totalTokens, cost }
+      // 归一化为 renderer 期望的 snake_case（input_tokens/output_tokens/total_tokens）+ cost
+      const usage = msg?.usage as Record<string, unknown> | undefined;
+      const payload: Record<string, unknown> = {};
+      if (usage && typeof usage === 'object') {
+        const u = usage as { input?: number; output?: number; totalTokens?: number; cost?: unknown };
+        const inputTokens = u.input ?? 0;
+        const outputTokens = u.output ?? 0;
+        payload.input_tokens = inputTokens;
+        payload.output_tokens = outputTokens;
+        payload.total_tokens = u.totalTokens ?? inputTokens + outputTokens;
+        if (u.cost !== undefined) payload.cost = u.cost;
+      }
+      // Attach the runtime session statistics (turns/steps/llm+tool wall
+      // time/output tokens/cache buckets) so the renderer can render a
+      // dsh-style stats line without replaying the event log.
+      payload.runtime_stats = this.getStatsSnapshot();
+      // Keep the pure-text shape when no usage/stats enrich the message;
+      // otherwise deliver the object (both shapes are handled downstream).
+      data = Object.keys(payload).length > 0 ? (finalText ? { ...payload, text: finalText } : payload) : finalText;
+    } else if (evtType === 'error') {
+      frontendType = 'error';
+      data = { error: (evt.error as string) || String(evt) || 'Unknown error' };
+    } else if (evtType === 'message_start' || evtType === 'agent_start' || evtType === 'turn_start') {
+      // Infrastructure — skip to avoid cluttering the message list
+      return;
+    } else {
+      // Pass-through for legacy or mock event types ('text', 'finish')
+      data = evt;
+    }
+
+    Employee1AgentService.wsBroadcast('message.stream', {
+      type: frontendType,
+      conversation_id: convId,
+      msg_id: msgId,
+      data,
     });
   }
 

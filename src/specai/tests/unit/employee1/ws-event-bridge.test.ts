@@ -319,8 +319,14 @@ describe('POST /messages → WebSocket event bridge', () => {
     );
     expect(streamEvents.length).toBeGreaterThanOrEqual(3);
 
+    // Pooled conversations broadcast under the conversation's own id; the
+    // main-session forwarder (which shares the same mock session in tests)
+    // may also emit with its own id — filter to this conversation's events.
+    const eventsForConv = streamEvents.filter((m: any) => m.data?.conversation_id === convId);
+    expect(eventsForConv.length).toBeGreaterThanOrEqual(3);
+
     // First event should be 'text' (original Pi SDK type, not translated)
-    const firstBridge = (streamEvents as any[])[0];
+    const firstBridge = (eventsForConv as any[])[0];
     const firstPayload = firstBridge.data; // { type, conversation_id, msg_id, data }
     expect(firstPayload.type).toBe('text');
     // data contains the full Pi SDK event object
@@ -334,7 +340,7 @@ describe('POST /messages → WebSocket event bridge', () => {
     expect(firstPayload.msg_id).toBeTruthy();
 
     // Last event should be 'finish'
-    const lastBridge = (streamEvents as any[]).at(-1);
+    const lastBridge = (eventsForConv as any[]).at(-1);
     const lastPayload = lastBridge.data;
     expect(lastPayload.type).toBe('finish');
   }, 10000);
