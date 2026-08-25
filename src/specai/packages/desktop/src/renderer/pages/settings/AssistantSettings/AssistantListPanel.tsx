@@ -115,7 +115,7 @@ const AssistantListPanel: React.FC<AssistantListPanelProps> = ({
         key={assistant.id}
         ref={cardRefSetter(assistant.id)}
         data-testid={`assistant-card-${assistant.id}`}
-        className={`group border border-solid rd-12px px-16px py-14px flex items-center justify-between cursor-pointer transition-all duration-180 hover:border-[var(--color-primary-light-4)] hover:bg-bg-1 ${highlightedId === assistant.id ? 'border-primary-5 bg-primary-1' : 'border-arco-2 bg-fill-0'}`}
+        className={`group border border-solid rd-12px px-16px py-14px flex items-center justify-between cursor-pointer transition-all duration-180 hover:border-[var(--color-primary-light-4)] hover:bg-3 ${highlightedId === assistant.id ? 'border-primary-5 bg-primary-1' : 'border-arco-2 bg-2'}`}
         onClick={() => {
           setActiveAssistantId(assistant.id);
           onEdit(assistant);
@@ -188,7 +188,7 @@ const AssistantListPanel: React.FC<AssistantListPanelProps> = ({
 
   return (
     <div className='py-2'>
-      <div className={`bg-[var(--color-bg-2)] rounded-24px ${isMobile ? 'p-16px' : 'p-20px'}`}>
+      <div className={`bg-[var(--color-bg-2)] rd-16px ${isMobile ? 'p-16px' : 'p-20px'}`}>
         <div className='flex flex-col gap-14px mb-20px'>
           <div className={`flex gap-12px ${isMobile ? 'flex-col' : 'items-end justify-end'}`}>
             <div className={`${isMobile ? 'w-full' : 'flex-shrink-0'}`}>

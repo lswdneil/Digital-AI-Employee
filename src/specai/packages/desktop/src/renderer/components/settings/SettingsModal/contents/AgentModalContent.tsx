@@ -45,13 +45,17 @@ const AgentModalContent: React.FC = () => {
       >
         <Tabs.TabPane key='local' title={t('settings.agentManagement.localAgents')}>
           <AionScrollArea className='flex-1 min-h-0 pb-16px scrollbar-hide' disableOverflow={isPageMode}>
-            <LocalAgents />
+            <div className='bg-2 rd-16px overflow-hidden'>
+              <LocalAgents />
+            </div>
           </AionScrollArea>
         </Tabs.TabPane>
         {process.env.NODE_ENV === 'development' && (
           <Tabs.TabPane key='remote' title={t('settings.agentManagement.remoteAgents')}>
             <AionScrollArea className='flex-1 min-h-0 pb-16px scrollbar-hide' disableOverflow={isPageMode}>
-              <RemoteAgents />
+              <div className='bg-2 rd-16px overflow-hidden'>
+                <RemoteAgents />
+              </div>
             </AionScrollArea>
           </Tabs.TabPane>
         )}
