@@ -77,23 +77,68 @@ const ChannelsPage: React.FC = () => {
     ? isWeixinConnected(connectedLocally)
     : isPluginChannelConnected(connectedPlugin);
 
-  // Auto-scroll: only follow when user is near the bottom (matches main conversation behavior)
-  const [isNearBottom, setIsNearBottom] = useState(true);
+  // Auto-scroll: only follow when user is near the bottom (matches main conversation behavior).
+  // Use the container's scrollTop = scrollHeight (like the main conversation's
+  // useAutoScroll) instead of chatEndRef.scrollIntoView — scrollIntoView on the
+  // trailing empty div can land mid-list and, with behavior:'smooth', visibly
+  // sweep from a stale position on every channel switch.
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  // True right after switching platform — snap to bottom instantly instead of
+  // smooth-scrolling from the previous channel's scroll position.
+  const snapToBottomRef = useRef(true);
+  // Latest near-bottom state in a ref so scroll following reads fresh value
+  // without being gated by an async state update.
+  const nearBottomRef = useRef(true);
 
   const handleScroll = useCallback(() => {
     const el = scrollContainerRef.current;
     if (!el) return;
     const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
-    setIsNearBottom(gap < 150);
+    nearBottomRef.current = gap < 150;
   }, []);
 
+  const scrollToBottom = useCallback((behavior: ScrollBehavior) => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior });
+  }, []);
+
+  // Reset the snap flag whenever the platform changes (the same ChannelsPage
+  // instance is reused across /channels/:platformId).
   useEffect(() => {
-    if (!isNearBottom) return;
+    snapToBottomRef.current = true;
+    nearBottomRef.current = true;
+    // Scroll after the next paint + a tick so the new channel's messages are
+    // laid out — otherwise scrollHeight is still the previous channel's.
     requestAnimationFrame(() => {
-      chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      requestAnimationFrame(() => scrollToBottom('auto'));
     });
-  }, [messages, isNearBottom]);
+  }, [platform, scrollToBottom]);
+
+  // The chat container only mounts once the channel connects (QR page → chat
+  // UI), so effects that ran earlier had no element to scroll. When the
+  // connection flips, re-arm the snap so the first scroll is instant instead
+  // of a visible sweep from the top (the reported WeChat channel bug).
+  const wasConnectedRef = useRef(false);
+  useEffect(() => {
+    if (isConnected && !wasConnectedRef.current) {
+      snapToBottomRef.current = true;
+      requestAnimationFrame(() => requestAnimationFrame(() => scrollToBottom('auto')));
+    }
+    wasConnectedRef.current = isConnected;
+  }, [isConnected, scrollToBottom]);
+
+  useEffect(() => {
+    // Follow the bottom on new messages, but never sweep: on a platform
+    // switch snap instantly; on subsequent messages scroll smoothly. User
+    // scrolling up (nearBottom=false) pauses following until they return.
+    if (!nearBottomRef.current) return;
+    const behavior: ScrollBehavior = snapToBottomRef.current ? 'auto' : 'smooth';
+    snapToBottomRef.current = false;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => scrollToBottom(behavior));
+    });
+  }, [messages, scrollToBottom]);
 
   const loadPlugins = useCallback(async () => {
     try { const list = await channel.getPluginStatus.invoke(); if (list) setPlugins(list); }
