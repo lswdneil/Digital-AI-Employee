@@ -153,16 +153,20 @@ describe('P1: API 端点覆盖', () => {
   });
 
   it('所有 /api/fs/* 路径都被定义', () => {
-    const content = readSource('packages/desktop/src/process/services/employee1/routes/services.ts');
-    const paths = [
-      "'/api/fs/dir'", "'/api/fs/list'", "'/api/fs/read'", "'/api/fs/read-buffer'",
+    // /api/fs/list 的真实实现在 server.ts（异步遍历，替换了 services.ts 的
+    // 同步递归版本）；其余 /api/fs/* 路径在 services.ts 的 handleFsEndpoint。
+    const servicesContent = readSource('packages/desktop/src/process/services/employee1/routes/services.ts');
+    const serverContent = readSource('packages/desktop/src/process/services/employee1/server.ts');
+    const servicesPaths = [
+      "'/api/fs/dir'", "'/api/fs/read'", "'/api/fs/read-buffer'",
       "'/api/fs/write'", "'/api/fs/metadata'", "'/api/fs/temp'", "'/api/fs/copy'",
       "'/api/fs/remove'", "'/api/fs/rename'", "'/api/fs/zip'",
       "'/api/fs/image-base64'", "'/api/fs/fetch-remote-image'",
     ];
-    for (const p of paths) {
-      expect(content).toContain(p);
+    for (const p of servicesPaths) {
+      expect(servicesContent).toContain(p);
     }
+    expect(serverContent).toContain("'/api/fs/list'");
   });
 });
 
