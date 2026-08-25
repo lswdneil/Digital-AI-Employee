@@ -135,19 +135,19 @@ describe('updateBridge CDN URL rewriting', () => {
 
       const macAsset = assets.find((a: { name: string }) => a.name === 'specai-1.9.22-mac-arm64.dmg');
       expect(macAsset).toBeDefined();
-      expect(macAsset?.url).toBe('https://static.specai.com/releases/1.9.22/specai-1.9.22-mac-arm64.dmg');
+      expect(macAsset?.url).toBe('https://specai-agent-no1-installer.oss-cn-shanghai.aliyuncs.com/specai-1.9.22-mac-arm64.dmg');
       expect(macAsset?.fallbackUrl).toBe(
         'https://github.com/lswdneil/Digital-AI-Employee/releases/download/v1.9.22/specai-1.9.22-mac-arm64.dmg'
       );
 
       const linuxAsset = assets.find((a: { name: string }) => a.name === 'specai-1.9.22-linux-amd64.deb');
-      expect(linuxAsset?.url).toBe('https://static.specai.com/releases/1.9.22/specai-1.9.22-linux-amd64.deb');
+      expect(linuxAsset?.url).toBe('https://specai-agent-no1-installer.oss-cn-shanghai.aliyuncs.com/specai-1.9.22-linux-amd64.deb');
     } finally {
       vi.unstubAllGlobals();
     }
   });
 
-  it('uses the normalized version (no v prefix) in the CDN path', async () => {
+  it('writes the CDN asset at the OSS bucket root (no version dir, no v prefix)', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => makeGitHubReleaseResponse(),
@@ -158,7 +158,8 @@ describe('updateBridge CDN URL rewriting', () => {
       const handler = await getCheckHandler();
       const result = await handler({ repo: 'lswdneil/Digital-AI-Employee' });
       const asset = result.data?.latest?.assets?.[0];
-      expect(asset?.url).toMatch(/^https:\/\/static\.specai\.com\/releases\/1\.9\.22\//);
+      expect(asset?.url).toMatch(/^https:\/\/specai-agent-no1-installer\.oss-cn-shanghai\.aliyuncs\.com\//);
+      expect(asset?.url).not.toMatch(/\/releases\//);
       expect(asset?.url).not.toMatch(/\/v1\.9\.22\//);
     } finally {
       vi.unstubAllGlobals();
@@ -167,7 +168,7 @@ describe('updateBridge CDN URL rewriting', () => {
 });
 
 describe('updateBridge allowlist includes CDN host', () => {
-  it('accepts static.specai.com URLs for download', async () => {
+  it('accepts OSS CDN URLs for download', async () => {
     vi.resetModules();
     vi.clearAllMocks();
 
@@ -194,7 +195,7 @@ describe('updateBridge allowlist includes CDN host', () => {
       const handler = lastCall[0];
 
       const result = await handler({
-        url: 'https://static.specai.com/releases/1.9.22/specai-1.9.22-mac-arm64.dmg',
+        url: 'https://specai-agent-no1-installer.oss-cn-shanghai.aliyuncs.com/specai-1.9.22-mac-arm64.dmg',
         file_name: 'specai-1.9.22-mac-arm64.dmg',
       });
 

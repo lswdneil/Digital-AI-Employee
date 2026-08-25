@@ -57,8 +57,10 @@ interface AutoUpdateCheckParams {
 const DEFAULT_REPO = 'lswdneil/Digital-AI-Employee';
 const DEFAULT_USER_AGENT = 'specai';
 const ALLOWED_ASSET_EXTS = new Set(['.exe', '.msi', '.dmg', '.zip', '.deb', '.rpm']);
-const CDN_HOST = 'static.specai.com';
-const CDN_BASE_URL = `https://${CDN_HOST}/releases`;
+// 国内加速 CDN：阿里云 OSS 华东上海（与官网 releases.json 权威地址一致）
+// Domestic-accel CDN: Aliyun OSS Shanghai (matches the official site releases.json).
+const CDN_HOST = 'specai-agent-no1-installer.oss-cn-shanghai.aliyuncs.com';
+const CDN_BASE_URL = `https://${CDN_HOST}`;
 const ALLOWED_DOWNLOAD_HOSTS = new Set<string>([
   CDN_HOST,
   'github.com',
@@ -83,11 +85,12 @@ const normalizeTagToSemver = (tag: string): string | null => {
 
 /**
  * Rewrite a GitHub release asset URL to the CDN URL for faster download.
- * The CDN path follows the fixed convention `{base}/{version}/{original-filename}`,
- * matching electron-builder's artifactName output, so no name conversion is needed.
+ * The OSS bucket stores installers at the bucket root with the original
+ * filename ({base}/{original-filename}), matching the official site's
+ * releases.json primary URL convention — no version directory is used.
  */
-const rewriteAssetUrlToCDN = (assetName: string, version: string): string => {
-  return `${CDN_BASE_URL}/${version}/${assetName}`;
+const rewriteAssetUrlToCDN = (assetName: string, _version: string): string => {
+  return `${CDN_BASE_URL}/${assetName}`;
 };
 
 const mapAsset = (asset: GitHubReleaseApiAsset, version: string): GitHubReleaseAsset => ({
