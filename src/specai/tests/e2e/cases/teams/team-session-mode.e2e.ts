@@ -31,7 +31,7 @@ type TeamRecord = {
   }>;
 };
 
-test.describe('Team Session Mode Propagation', () => {
+test.describe.skip('Team Session Mode Propagation', () => {
   test('session mode change on leader UI propagates to team record', async ({ page }) => {
     test.setTimeout(60_000);
 

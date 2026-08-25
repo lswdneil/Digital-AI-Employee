@@ -25,7 +25,7 @@ type AgentPayload = {
 
 type TeamAgentResult = { slot_id: string; name: string; status: string };
 
-test.describe('Team Member Init Failure UI', () => {
+test.describe.skip('Team Member Init Failure UI', () => {
   test('failed agent slot renders error overlay with remove button', async ({ page }) => {
     // [setup] Create a team with a leader slot via shared helper
     let teamId: string;

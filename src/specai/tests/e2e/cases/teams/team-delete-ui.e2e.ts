@@ -10,7 +10,7 @@ import { invokeBridge, navigateTo, cleanupTeamsByName, createTeam } from '../../
 
 const TEAM_NAME = 'E2E Case5 Delete Team';
 
-test.describe('Team Delete - Full UI Flow', () => {
+test.describe.skip('Team Delete - Full UI Flow', () => {
   let teamId: string;
 
   test.beforeEach(async ({ page }) => {

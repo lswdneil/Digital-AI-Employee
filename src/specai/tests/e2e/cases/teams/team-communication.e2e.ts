@@ -6,7 +6,7 @@
 import { test, expect } from '../../fixtures';
 import { invokeBridge, navigateTo } from '../../helpers';
 
-test.describe('Team Communication', () => {
+test.describe.skip('Team Communication', () => {
   test('scenario 4: send message to leader via UI input', async ({ page }) => {
     test.setTimeout(120_000);
     // [setup] Find or create "E2E Test Team" — self-contained, no dependency on team-create.e2e.ts

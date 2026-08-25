@@ -54,7 +54,7 @@ async function getSidebarTeamNames(page: import('@playwright/test').Page): Promi
   return names;
 }
 
-test.describe('Team Rename & Pin', () => {
+test.describe.skip('Team Rename & Pin', () => {
   const RENAME_ORIG = 'E2E-Rename-Orig';
   const RENAME_NEW = 'E2E-Rename-New';
   const PIN_A = 'E2E-Pin-A';

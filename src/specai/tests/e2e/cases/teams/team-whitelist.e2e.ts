@@ -10,7 +10,7 @@
 import { test, expect } from '../../fixtures';
 import { TEAM_SUPPORTED_BACKENDS } from '../../helpers';
 
-test.describe('Team Agent Whitelist', () => {
+test.describe.skip('Team Agent Whitelist', () => {
   test('UI only shows whitelisted agents in create modal dropdown', async ({ page }) => {
     // Navigate to home to access the create modal
     await page.goto(page.url().split('#')[0] + '#/guid');

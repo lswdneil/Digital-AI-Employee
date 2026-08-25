@@ -10,6 +10,7 @@
   "multiAgentOrchestrate": "워크플로 오케스트레이션",
   "multiAgentAgents": "Agent 관리",
   "featureLocked": "개발 중 · 곧 제공",
+  "featureComingSoon": "개발 중 · 곧 공개 예정",
   "expandSider": "대화 패널 펼치기",
   "collapseSider": "대화 패널 접기",
   "emailComingSoon": "이메일 - 곧 출시",

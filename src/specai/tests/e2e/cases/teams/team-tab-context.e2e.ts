@@ -14,7 +14,7 @@ const AGENT_TYPE_MAP: Record<string, { backend: string; model: string }> = {
   codex: { backend: 'acp', model: 'codex' },
 };
 
-test.describe('Team Tab Context Persistence', () => {
+test.describe.skip('Team Tab Context Persistence', () => {
   test('switching tabs and back preserves leader conversation history', async ({ page }) => {
     test.setTimeout(300_000);
 

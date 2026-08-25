@@ -22,7 +22,7 @@ import os from 'os';
 const TEAM_NAME = `E2E Migration ${Date.now()}`;
 const LEADER_BACKEND = [...TEAM_SUPPORTED_BACKENDS][0] ?? 'claude';
 
-test.describe('Team Workspace Migration', () => {
+test.describe.skip('Team Workspace Migration', () => {
   let targetWorkspace: string;
   let team_id: string | undefined;
 

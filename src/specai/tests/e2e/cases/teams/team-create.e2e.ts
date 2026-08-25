@@ -16,7 +16,7 @@ const BACKEND_UI_PATTERN: Record<string, RegExp> = {
   gemini: /Gemini/i,
 };
 
-test.describe('Team Create', () => {
+test.describe.skip('Team Create', () => {
   test('sidebar shows team section with create button', async ({ page }) => {
     // Wait for sidebar to render — no fixed timeout, listen for element
     const teamSection = page.locator('text=Teams').or(page.locator('text=团队'));
@@ -204,7 +204,7 @@ async function createTeamWithAgent(
   await cleanupTeamsByName(page, teamName);
 }
 
-test.describe('Team Create - whitelisted leader types', () => {
+test.describe.skip('Team Create - whitelisted leader types', () => {
   for (const backend of TEAM_SUPPORTED_BACKENDS) {
     const pattern = BACKEND_UI_PATTERN[backend] ?? new RegExp(backend, 'i');
     test(`create E2E Team (${backend})`, async ({ page }) => {

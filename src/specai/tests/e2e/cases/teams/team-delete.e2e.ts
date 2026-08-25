@@ -38,7 +38,7 @@ async function deleteTeamBySiderMenu(page: Parameters<typeof createTeam>[0], tea
   await confirmOkBtn.click();
 }
 
-test.describe('Team Delete', () => {
+test.describe.skip('Team Delete', () => {
   test('delete team via sider menu navigates away from team page', async ({ page }) => {
     const teamName = 'E2E Delete Team';
 

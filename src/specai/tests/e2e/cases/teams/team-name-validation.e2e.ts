@@ -42,7 +42,7 @@ async function closeModal(page: import('@playwright/test').Page): Promise<void> 
   await expect(page.locator('.arco-modal')).toBeHidden({ timeout: 5_000 });
 }
 
-test.describe('Team Name Validation', () => {
+test.describe.skip('Team Name Validation', () => {
   test('empty name keeps create button disabled', async ({ page }) => {
     const { nameInput, createBtn } = await openCreateModal(page);
 

@@ -2168,6 +2168,7 @@ export type I18nKey =
   | 'sider.emailSetup'
   | 'sider.emailTasks'
   | 'sider.expandSider'
+  | 'sider.featureComingSoon'
   | 'sider.featureLocked'
   | 'sider.multiAgent'
   | 'sider.multiAgentAgents'

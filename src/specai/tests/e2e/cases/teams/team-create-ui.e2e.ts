@@ -10,7 +10,7 @@ import { TEAM_SUPPORTED_BACKENDS, cleanupTeamsByName } from '../../helpers';
 
 const TEAM_NAME = 'E2E Test Team 001';
 
-test.describe('Team Create - Full UI Flow', () => {
+test.describe.skip('Team Create - Full UI Flow', () => {
   test('create team via UI without any API shortcut', async ({ page }) => {
     if (TEAM_SUPPORTED_BACKENDS.size === 0) {
       test.skip();

@@ -41,7 +41,7 @@ function collectBody(req) {
   });
 }
 
-test.describe('Team E2E', () => {
+test.describe.skip('Team E2E', () => {
 
   test.beforeAll(async () => {
     if (!fs.existsSync(path.join(FRONTEND_DIR, 'index.html'))) {

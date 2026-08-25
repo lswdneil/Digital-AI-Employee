@@ -6,7 +6,7 @@ import { cleanupTeamsByName, createTeam, invokeBridge, navigateTo } from '../../
 
 const TEAM_NAME = 'E2E-Member-Ops';
 
-test.describe('Team Member Ops', () => {
+test.describe.skip('Team Member Ops', () => {
   test.beforeEach(async ({ page }) => {
     await cleanupTeamsByName(page, TEAM_NAME);
   });

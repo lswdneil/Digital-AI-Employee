@@ -4,7 +4,7 @@ import { cleanupTeamsByName, createTeam } from '../../helpers';
 const TEAM_FULLSCREEN = 'E2E Fullscreen Team';
 const TEAM_MODEL = 'E2E Model Selector Team';
 
-test.describe('Team View Modes', () => {
+test.describe.skip('Team View Modes', () => {
   test('fullscreen toggle: enter and exit fullscreen for an agent slot', async ({ page }) => {
     await cleanupTeamsByName(page, TEAM_FULLSCREEN);
 

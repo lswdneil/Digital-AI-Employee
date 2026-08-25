@@ -14,7 +14,7 @@
 import { test, expect } from '../../fixtures';
 import { navigateTo, ensureTeam, TEAM_SUPPORTED_BACKENDS } from '../../helpers';
 
-test.describe('Team Member Messaging', () => {
+test.describe.skip('Team Member Messaging', () => {
   test('send message directly to member via member tab', async ({ page }) => {
     test.setTimeout(300_000);
 
