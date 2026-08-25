@@ -780,9 +780,15 @@ export class Employee1AgentService {
    * is on) as a `<thinking>…</thinking>` block inside the text part — neither
    * is user-visible and both leak the model's chain-of-thought to the user.
    */
-  getLastAssistantResponse(): string | null {
-    if (!this.session) return null;
-    const msgs = this.session.messages;
+  /**
+   * Extract the last visible assistant text from a message list (shared by
+   * getLastAssistantResponse and getLastAssistantResponseForConversation).
+   * Strips reasoning/thinking content: Pi SDK may deliver thinking as a
+   * dedicated `type: "thinking"` part, or (when convertThinkingBlocksToText
+   * is on) as a `<thinking>…</thinking>` block inside the text part — neither
+   * is user-visible and both leak the model's chain-of-thought to the user.
+   */
+  private static extractVisibleAssistantText(msgs: AgentSession['messages'] | null | undefined): string | null {
     if (!msgs) return null;
     for (let i = msgs.length - 1; i >= 0; i--) {
       const m = msgs[i] as { role?: string; content?: unknown };
@@ -804,6 +810,59 @@ export class Employee1AgentService {
       }
     }
     return null;
+  }
+
+  /**
+   * Get the last assistant message content from the current session.
+   * Used by WeChat bridge to extract the AI response after prompt() completes.
+   */
+  getLastAssistantResponse(): string | null {
+    if (!this.session) return null;
+    return Employee1AgentService.extractVisibleAssistantText(this.session.messages);
+  }
+
+  /**
+   * Get the last assistant message content from a conversation's pooled
+   * session. Used by channel bridges (WeChat / Telegram / Lark / WeCom) after
+   * promptForConversation() completes — each sender owns a bounded, isolated
+   * session so replies never leak another sender's context.
+   */
+  getLastAssistantResponseForConversation(convId: string): string | null {
+    return Employee1AgentService.extractVisibleAssistantText(this.getPoolSessionMessages(convId));
+  }
+
+  /**
+   * Bound a pooled session's context to the most recent `keepLatest`
+   * messages. Channel bridges call this after each reply so a sender's
+   * session never grows unboundedly (the shared main session used to absorb
+   * every channel message, which made each subsequent prompt slower as
+   * context accumulated). Safe: only trims when the session is idle, and the
+   * Pi SDK re-reads `agent.state.messages` at the start of every prompt.
+   */
+  trimPoolSessionMessages(convId: string, keepLatest: number): void {
+    const entry = this.sessionPool.get(convId);
+    if (!entry || entry.isPrompting) return;
+    const msgs = entry.session.messages;
+    if (!msgs || msgs.length <= keepLatest) return;
+    // Keep the newest `keepLatest` messages; retain the leading system
+    // message (if any) so the model keeps its persona/instructions.
+    const firstIsSystem = (msgs[0] as { role?: string } | undefined)?.role === 'system';
+    // Drop everything before the newest `keepLatest` messages. When the first
+    // message is a system message, keep it too: delete from index 1 and drop
+    // one fewer so the window is [system, ...newest keepLatest].
+    if (firstIsSystem) {
+      const dropCount = msgs.length - keepLatest - 1;
+      if (dropCount > 0) {
+        msgs.splice(1, dropCount);
+        console.log(`[Employee1AgentService] Trimmed ${convId} context to ${msgs.length} messages`);
+      }
+      return;
+    }
+    const dropCount = msgs.length - keepLatest;
+    if (dropCount > 0) {
+      msgs.splice(0, dropCount);
+      console.log(`[Employee1AgentService] Trimmed ${convId} context to ${msgs.length} messages`);
+    }
   }
 
   /** All messages from the current agent session (empty when none). */

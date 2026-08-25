@@ -48,6 +48,55 @@ import { setupWebSocketServer } from './websocket';
 // Server entry point
 // ---------------------------------------------------------------------------
 
+/**
+ * Bound a channel sender's pooled session context. Channel bridges (WeChat /
+ * Telegram / Lark / WeCom) must not grow an unbounded shared context — every
+ * message used to land in the main session, so each reply got slower as the
+ * conversation accumulated. Each sender keeps an isolated session trimmed to
+ * the most recent turns, restoring fast replies.
+ */
+const CHANNEL_CONTEXT_KEEP_LATEST = 12;
+const CHANNEL_PROMPT_TIMEOUT_MS = 120_000;
+
+/**
+ * Run a channel message through the agent on a per-sender pooled session and
+ * return the visible reply. Isolated sessions mean sender A's context never
+ * leaks into sender B's, and the bounded window keeps replies fast.
+ */
+async function channelReply(
+  agentService: Employee1AgentService,
+  text: string,
+  fromUserId: string
+): Promise<string | null> {
+  const convId = `chan:${fromUserId}`;
+  const { ProviderPool } = await import('./provider-pool');
+  const pool = await ProviderPool.getInstance();
+  const model = pool.getCurrentModel() ?? undefined;
+  // Ensure this sender's own pooled agent session is live (fresh on first
+  // message, reused afterwards — same pattern as UI conversations).
+  const sessionBound = await agentService.ensureSession(convId, model as never, null);
+  if (!sessionBound) {
+    console.warn('[Channel] ensureSession failed for', convId);
+    return null;
+  }
+  // Timeout must abort this sender's Pi SDK turn (mirrors conversations.ts).
+  const timeoutPromise = new Promise<never>((_, reject) =>
+    setTimeout(() => {
+      void agentService.abortPool(convId).catch(() => {});
+      reject(new Error('Prompt timed out after ' + CHANNEL_PROMPT_TIMEOUT_MS + 'ms'));
+    }, CHANNEL_PROMPT_TIMEOUT_MS)
+  );
+  await Promise.race([
+    agentService.promptForConversation(convId, text),
+    timeoutPromise,
+  ]);
+  const reply = agentService.getLastAssistantResponseForConversation(convId);
+  // Bound the context after the reply so the next message starts from a
+  // fresh, fast window instead of an ever-growing shared session.
+  agentService.trimPoolSessionMessages(convId, CHANNEL_CONTEXT_KEEP_LATEST);
+  return reply;
+}
+
 export async function startEmployee1Server(
   agentService: Employee1AgentService,
   userStore?: UserStore,
@@ -1363,8 +1412,9 @@ export async function startEmployee1Server(
             console.log('[WeChat] Pi SDK Agent initialized, model:', model);
           }
           console.log('[WeChat] Sending to Pi SDK:', text.slice(0, 50));
-          await agentService.prompt(`[来自微信用户 ${fromUserId}] ${text}`);
-          const reply = agentService.getLastAssistantResponse();
+          // Per-sender isolated, bounded session (see channelReply below) so
+          // one user's chat never accumulates into a shared unbounded context.
+          const reply = await channelReply(agentService, text, fromUserId);
           console.log('[WeChat] Pi SDK reply:', reply ? reply.slice(0, 50) + '...' : '(empty)');
           return reply || '已收到，正在处理中（模型未返回可见回复）。';
         } catch (err) {
@@ -1384,8 +1434,7 @@ export async function startEmployee1Server(
             const model = pool.getCurrentModel();
             await agentService.initialize({ model });
           }
-          await agentService.prompt(`[来自通讯用户 ${fromUserId}] ${text}`);
-          const reply = agentService.getLastAssistantResponse();
+          const reply = await channelReply(agentService, text, fromUserId);
           return reply || '已收到，正在处理中（模型未返回可见回复）。';
         } catch (err) {
           console.error('[Channels] Pi SDK error:', err);

@@ -217,6 +217,72 @@ describe('Employee1AgentService', () => {
     expect(callArgs[0]).toBe('Describe this');
   });
 
+  // ── Channel pooled sessions (WeChat / Telegram / Lark / WeCom) ────────
+
+  it('getLastAssistantResponseForConversation() returns visible text and strips thinking blocks', async () => {
+    await service.ensureSession('chan:user1');
+    h.session.messages.push(
+      { role: 'user', content: 'hi' },
+      { role: 'assistant', content: '<thinking>内部推理</thinking>\n\n你好，有什么可以帮你？' },
+    );
+    expect(service.getLastAssistantResponseForConversation('chan:user1')).toBe('你好，有什么可以帮你？');
+  });
+
+  it('getLastAssistantResponseForConversation() skips thinking parts in content arrays', async () => {
+    await service.ensureSession('chan:user2');
+    h.session.messages.push(
+      { role: 'user', content: 'hi' },
+      {
+        role: 'assistant',
+        content: [
+          { type: 'thinking', thinking: '思考过程' },
+          { type: 'text', text: '最终回复' },
+        ],
+      },
+    );
+    expect(service.getLastAssistantResponseForConversation('chan:user2')).toBe('最终回复');
+  });
+
+  it('getLastAssistantResponseForConversation() returns null when the conversation has no pooled session', () => {
+    expect(service.getLastAssistantResponseForConversation('chan:missing')).toBeNull();
+  });
+
+  it('trimPoolSessionMessages() bounds the context to the newest messages', async () => {
+    await service.ensureSession('chan:user3');
+    h.session.messages.length = 0;
+    for (let i = 0; i < 20; i++) {
+      h.session.messages.push({ role: i % 2 === 0 ? 'user' : 'assistant', content: `msg-${i}` });
+    }
+    service.trimPoolSessionMessages('chan:user3', 6);
+    expect(h.session.messages.length).toBe(6);
+    expect(h.session.messages[0].content).toBe('msg-14');
+    expect(h.session.messages[5].content).toBe('msg-19');
+  });
+
+  it('trimPoolSessionMessages() keeps a leading system message with the window', async () => {
+    await service.ensureSession('chan:user4');
+    h.session.messages.length = 0;
+    h.session.messages.push({ role: 'system', content: '你是一位数字员工' });
+    for (let i = 0; i < 10; i++) {
+      h.session.messages.push({ role: i % 2 === 0 ? 'user' : 'assistant', content: `msg-${i}` });
+    }
+    service.trimPoolSessionMessages('chan:user4', 4);
+    expect(h.session.messages.length).toBe(5);
+    expect(h.session.messages[0].role).toBe('system');
+    expect(h.session.messages[0].content).toBe('你是一位数字员工');
+    expect(h.session.messages[4].content).toBe('msg-9');
+  });
+
+  it('trimPoolSessionMessages() is a no-op below the window size or for unknown convs', async () => {
+    await service.ensureSession('chan:user5');
+    h.session.messages.length = 0;
+    h.session.messages.push({ role: 'user', content: 'only' });
+    service.trimPoolSessionMessages('chan:user5', 10);
+    expect(h.session.messages.length).toBe(1);
+    service.trimPoolSessionMessages('chan:unknown', 4);
+    expect(h.session.messages.length).toBe(1);
+  });
+
   // ── Steer (inject into running turn) ───────────────────────────────
 
   it('steerMessage() while streaming calls session.steer()', async () => {

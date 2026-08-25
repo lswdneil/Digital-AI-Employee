@@ -192,7 +192,7 @@ function headers(token?: string) {
 }
 
 // ── HTTP Client ───────────────────────────────────────────────────────
-async function wxPost(baseUrl: string, ep: string, body: any, token?: string, timeout = DEFAULT_API_TIMEOUT) {
+async function wxPost(baseUrl: string, ep: string, body: any, token?: string, timeout = DEFAULT_API_TIMEOUT, validate?: (data: any) => string | null) {
   const url = new URL(ep, baseUrl.endsWith('/') ? baseUrl : baseUrl + '/');
   const res = await fetch(url.toString(), {
     method: 'POST', headers: headers(token), body: JSON.stringify(body),
@@ -205,7 +205,27 @@ async function wxPost(baseUrl: string, ep: string, body: any, token?: string, ti
     const detail = parsed?.message || (parsed ? JSON.stringify(parsed).slice(0, 200) : t.slice(0, 200) || res.statusText);
     throw new Error(ep + ' ' + res.status + ': ' + detail);
   }
+  // Business-level validation: the WeChat bot API returns HTTP 200 with
+  // ret/errcode set on failed operations (the "200 fake success" trap that
+  // DeepSeek-GUI fixed with validateWeixinBusinessOk). Without this, a failed
+  // reply send is swallowed and the server stops pushing further messages.
+  if (validate) {
+    const businessError = validate(parsed ?? {});
+    if (businessError) {
+      throw new Error(ep + ' ' + businessError + ': ' + (parsed ? JSON.stringify(parsed).slice(0, 200) : t.slice(0, 200)));
+    }
+  }
   return parsed ?? {};
+}
+/** Business validator: HTTP 200 may still carry a failed ret/errcode. */
+function validateWeixinBusinessOk(data: any): string | null {
+  if (!data || typeof data !== 'object') return null;
+  const ret = data.ret ?? data.errcode ?? data.code;
+  if (ret !== undefined && ret !== null && Number(ret) !== 0) {
+    return `business error ret=${String(ret)}`;
+  }
+  if (data.ok === false) return 'business error ok=false';
+  return null;
 }
 async function wxGet(baseUrl: string, ep: string, timeout: number) {
   const url = new URL(ep, baseUrl.endsWith('/') ? baseUrl : baseUrl + '/');
@@ -341,8 +361,13 @@ function dispatchToSender(dm: DispatchMessage): void {
           timestamp: Date.now(), platform: 'weixin',
         });
       }
-    } catch {
-      /* handler error - user message already saved */
+    } catch (error) {
+      // A failed reply send (HTTP 200 + ret!=0) can leave the WeChat server
+      // thinking the bot never answered, so it stops pushing this account's
+      // messages. Rebuild the monitor connection to recover (DeepSeek-GUI
+      // surfaced this with validateWeixinBusinessOk; we also self-heal).
+      console.warn('[WeChatBridge] dispatch failed:', error instanceof Error ? error.message : String(error));
+      try { startAccountMonitor(dm.accountId); } catch { /* best-effort */ }
     } finally {
       if (dm.msgId) processingMessages.delete(dm.msgId);
     }
@@ -421,7 +446,7 @@ async function sendWeixinMessage(baseUrl: string, token: string, toUserId: strin
     base_info: baseInfo(),
   };
   if (contextToken) body.msg.context_token = contextToken;
-  await wxPost(baseUrl, 'ilink/bot/sendmessage', body, token, DEFAULT_API_TIMEOUT);
+  await wxPost(baseUrl, 'ilink/bot/sendmessage', body, token, DEFAULT_API_TIMEOUT, validateWeixinBusinessOk);
 }
 
 /**
