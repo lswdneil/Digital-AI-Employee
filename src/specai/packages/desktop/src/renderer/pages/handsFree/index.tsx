@@ -33,7 +33,7 @@ const HandsFreePage: React.FC = () => {
         <div className={styles.desc}>{t('handsFree.description')}</div>
       </div>
 
-      <div className='bg-[var(--color-bg-2)] rd-12px border-1 border-solid border-arco-2 px-20px py-32px'>
+      <div className={styles.emptyCard}>
         <Empty description={t('handsFree.empty')} />
         <div className={styles.emptyHint}>{t('handsFree.emptyHint')}</div>
       </div>

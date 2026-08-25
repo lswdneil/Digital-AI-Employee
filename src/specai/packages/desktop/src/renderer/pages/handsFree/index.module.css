@@ -1,10 +1,15 @@
+/* 无人类参与模式 — 遵循 UI-GUIDELINES：页面底 bg-1，卡片 bg-2，hover bg-3 */
 .page {
+  width: 100%;
+  box-sizing: border-box;
   padding: 24px;
-  max-width: 860px;
+  max-width: 960px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 20px;
+  /* 页面底：比卡片浅一级 */
+  background: var(--bg-1);
 }
 
 .header {
@@ -40,17 +45,25 @@
 .title {
   font-size: 20px;
   font-weight: 600;
-  color: var(--text-1);
+  color: var(--text-primary);
 }
 
 .desc {
   font-size: 13px;
-  color: var(--text-3);
+  color: var(--bg-6);
+}
+
+/* 空状态卡片：标准 card 语言（bg-2 + 12px 圆角 + border-arco-2） */
+.emptyCard {
+  border: 1px solid var(--color-border-2);
+  border-radius: 12px;
+  background: var(--bg-2);
+  padding: 32px 20px;
 }
 
 .emptyHint {
   text-align: center;
   font-size: 13px;
-  color: var(--text-3);
+  color: var(--bg-6);
   padding: 8px 0 0;
 }
