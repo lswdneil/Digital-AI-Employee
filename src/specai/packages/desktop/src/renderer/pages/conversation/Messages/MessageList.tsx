@@ -405,6 +405,18 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
     itemCount: processedList.length,
   });
 
+  // Delay the skeleton (striped shimmer) so fast loads — especially the
+  // near-instant empty conversation loads when switching chats — do not flash
+  // a striped background for a single frame. Only slow first loads show it.
+  const [showSkeleton, setShowSkeleton] = useState(false);
+  useEffect(() => {
+    if (isMessageListLoading) {
+      const timer = window.setTimeout(() => setShowSkeleton(true), 200);
+      return () => window.clearTimeout(timer);
+    }
+    setShowSkeleton(false);
+  }, [isMessageListLoading]);
+
   // This component instance is reused across conversations (no key on
   // MessageList), so switching conversations keeps the previous scroll
   // position — the user lands at the top of the newly opened conversation
@@ -537,7 +549,7 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
     return <MessageItem message={item as TMessage} key={(item as TMessage).id} highlighted={highlighted}></MessageItem>;
   };
 
-  if (processedList.length === 0 && isMessageListLoading) {
+  if (processedList.length === 0 && isMessageListLoading && showSkeleton) {
     return <MessageListSkeleton />;
   }
 

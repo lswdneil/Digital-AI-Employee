@@ -483,6 +483,10 @@ export const useMessageLstCache = (key: string) => {
   useEffect(() => {
     if (!key) return;
     let cancelled = false;
+    // Switch conversations cleanly: the message list is a shared provider
+    // context, so without this the previous chat's messages would keep
+    // rendering (stale content flash) while the new conversation loads.
+    update(() => []);
     setLoading(true);
     void loadMessages()
       .catch((error) => {
@@ -496,7 +500,7 @@ export const useMessageLstCache = (key: string) => {
     return () => {
       cancelled = true;
     };
-  }, [key, loadMessages, setLoading]);
+  }, [key, loadMessages, setLoading, update]);
 };
 
 export const beforeUpdateMessageList = (fn: (list: TMessage[]) => TMessage[]) => {

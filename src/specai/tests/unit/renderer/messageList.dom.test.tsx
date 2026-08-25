@@ -5,7 +5,7 @@
  */
 
 import React, { type PropsWithChildren } from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { IMessageText } from '@/common/chat/chatLib';
 import { MessageListLoadingProvider, MessageListProvider } from '@/renderer/pages/conversation/Messages/hooks';
@@ -170,7 +170,7 @@ describe('MessageList', () => {
     expect(screen.getByText('empty state')).toBeInTheDocument();
   });
 
-  it('renders a skeleton while the initial message batch is loading', () => {
+  it('renders a skeleton while the initial message batch is loading', async () => {
     render(<MessageList emptySlot={<div>empty state</div>} />, {
       wrapper: ({ children }) => (
         <Wrapper messages={[]} loading>
@@ -179,7 +179,9 @@ describe('MessageList', () => {
       ),
     });
 
-    expect(screen.getByTestId('message-list-skeleton')).toBeInTheDocument();
+    // The skeleton is intentionally delayed ~200ms so fast loads (chat
+    // switches) never flash a striped background; slow initial loads show it.
+    await waitFor(() => expect(screen.getByTestId('message-list-skeleton')).toBeInTheDocument());
     expect(screen.queryByText('empty state')).not.toBeInTheDocument();
   });
 });
