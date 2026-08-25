@@ -10,6 +10,7 @@ import type * as http from 'http';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
+import { exec } from 'child_process';
 import { getDataPath } from '@process/utils/utils';
 import { detectProviderFromUrl } from './detect-provider';
 
@@ -265,7 +266,7 @@ export function handleShellEndpoint(req: http.IncomingMessage, res: http.ServerR
 
   if (pathname === '/api/shell/open-file' && req.method === 'POST') {
     return bodyReader((raw) => {
-      try { const { file_path } = JSON.parse(raw); if (file_path) execShellCmd(`${process.platform === 'win32' ? 'start' : 'open'} "${sanitizePath(file_path)}"`); } catch (e) { console.error('[Shell] open-file error:', e); }
+      try { const { file_path } = JSON.parse(raw); if (file_path) execShellCmd(`${process.platform === 'win32' ? 'start ""' : 'open'} "${sanitizePath(file_path)}"`); } catch (e) { console.error('[Shell] open-file error:', e); }
       send(null);
     });
   }
@@ -286,7 +287,10 @@ export function handleShellEndpoint(req: http.IncomingMessage, res: http.ServerR
     return bodyReader((raw) => {
       try {
         const { url } = JSON.parse(raw);
-        if (url) { const safeUrl = sanitizeUrl(url); if (safeUrl) execShellCmd(`${process.platform === 'win32' ? 'start' : 'open'} "${safeUrl}"`); }
+        // Windows: `start "" "url"` — the empty quoted title is required, otherwise
+        // `start "url"` treats the URL as the new window TITLE and pops a bare cmd
+        // window instead of opening the URL in the default browser.
+        if (url) { const safeUrl = sanitizeUrl(url); if (safeUrl) execShellCmd(`${process.platform === 'win32' ? 'start ""' : 'open'} "${safeUrl}"`); }
       } catch (e) { console.error('[Shell] open-external error:', e); }
       send(null);
     });
@@ -385,7 +389,7 @@ export function sanitizeUrl(input: string): string | null {
 }
 
 export function execShellCmd(cmd: string): void {
-  try { const { exec } = require('child_process'); exec(cmd, { stdio: 'ignore', timeout: 10000 }, () => {}); } catch (e) { console.warn('[Shell] exec failed:', e); }
+  try { exec(cmd, { stdio: 'ignore', timeout: 10000 }, () => {}); } catch (e) { console.warn('[Shell] exec failed:', e); }
 }
 
 // ---------------------------------------------------------------------------
