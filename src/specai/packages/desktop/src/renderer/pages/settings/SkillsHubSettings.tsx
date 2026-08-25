@@ -58,7 +58,6 @@ const SkillsHubSettings: React.FC<SkillsHubSettingsProps> = ({ withWrapper = tru
   const skillRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [loading, setLoading] = useState(false);
   const [availableSkills, setAvailableSkills] = useState<SkillInfo[]>([]);
-  const [skillPaths, setSkillPaths] = useState<{ user_skills_dir: string; builtin_skills_dir: string } | null>(null);
   const [search_query, setSearchQuery] = useState('');
   const [builtinAutoSkills, setBuiltinAutoSkills] = useState<Array<{ name: string; description: string }>>([]);
 
@@ -80,8 +79,6 @@ const SkillsHubSettings: React.FC<SkillsHubSettingsProps> = ({ withWrapper = tru
       const skills = await ipcBridge.fs.listAvailableSkills.invoke();
       setAvailableSkills(skills);
 
-      const paths = await ipcBridge.fs.getSkillPaths.invoke();
-      setSkillPaths(paths);
 
       const autoSkills = await ipcBridge.fs.listBuiltinAutoSkills.invoke();
       setBuiltinAutoSkills(autoSkills);
@@ -150,14 +147,6 @@ const SkillsHubSettings: React.FC<SkillsHubSettingsProps> = ({ withWrapper = tru
     }
   };
 
-  const openSkillDir = async (dir: string) => {
-    try {
-      await ipcBridge.shell.openFolderWith.invoke({ folder_path: dir, tool: 'explorer' });
-    } catch (error) {
-      console.error('Failed to open skills folder:', error);
-    }
-  };
-
   const mainContent = (
     <div className='flex flex-col h-full w-full'>
       <div className='space-y-16px pb-24px'>
@@ -211,21 +200,6 @@ const SkillsHubSettings: React.FC<SkillsHubSettingsProps> = ({ withWrapper = tru
               </span>
             </Button>
           </div>
-
-          {/* Path Display moved below the toolbar — click to open the skills folder */}
-          {skillPaths && (
-            <div className='flex items-center gap-8px text-12px text-t-tertiary font-mono mt-12px mb-16px relative z-10'>
-              <button
-                type='button'
-                className='flex items-center gap-8px min-w-0 border-none bg-transparent p-0 cursor-pointer text-inherit hover:text-primary-6 transition-colors'
-                onClick={() => void openSkillDir(skillPaths.user_skills_dir)}
-                title={t('settings.skillsHub.openSkillDir', { defaultValue: 'Open skills folder' })}
-              >
-                <FolderOpen size={16} className='shrink-0' />
-                <span className='truncate'>{skillPaths.user_skills_dir}</span>
-              </button>
-            </div>
-          )}
 
           {mySkills.length > 0 ? (
             <div className='w-full flex flex-col gap-6px relative z-10'>
