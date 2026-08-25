@@ -51,7 +51,7 @@ function getCommit() {
 
 function getChangeSummary(version) {
   try {
-    const out = execSync(`git log --oneline -8 --format='%h %s'`, { cwd: root, encoding: 'utf-8' }).trim();
+    const out = execSync('git log --oneline -8 --format=%h%x20%s', { cwd: root, encoding: 'utf-8' }).trim();
     return out || '（无提交记录）';
   } catch {
     return '（无法读取 git 日志）';
