@@ -308,6 +308,54 @@ function clearStaleAccountsForUserId(currentAccountId: string, userId: string): 
 /** Set of message_ids currently being processed by _messageHandler. */
 const processingMessages = new Set<string>();
 
+// ── Per-sender dispatch chains ───────────────────────────────────────────
+// A single agent turn (Pi SDK prompt) can run for many seconds. Awaiting it
+// inside the long-poll loop froze the whole channel — the WeChat server's
+// long-poll connection idles out while we are busy, and it stops pushing
+// further messages for this account (the "one turn then silent" hang).
+// Chaining per sender keeps one conversation ordered while the poll loop
+// keeps moving (ported from DeepSeek-GUI's weixin-bridge-channel).
+const senderChains = new Map<string, Promise<void>>();
+
+interface DispatchMessage {
+  accountId: string;
+  baseUrl: string;
+  token: string;
+  from: string;
+  text: string;
+  ctxToken?: string;
+  msgId: string;
+}
+
+function dispatchToSender(dm: DispatchMessage): void {
+  const task = async (): Promise<void> => {
+    try {
+      if (!_messageHandler) return;
+      const reply = await _messageHandler(dm.text, dm.from);
+      if (reply) {
+        const savedCtx = dm.ctxToken || getContextToken(dm.accountId, dm.from);
+        await sendWeixinMessage(dm.baseUrl, dm.token, dm.from, reply, savedCtx);
+        appendChannelMessage('weixin', {
+          id: crypto.randomUUID().slice(0, 8),
+          role: 'assistant', content: reply,
+          timestamp: Date.now(), platform: 'weixin',
+        });
+      }
+    } catch {
+      /* handler error - user message already saved */
+    } finally {
+      if (dm.msgId) processingMessages.delete(dm.msgId);
+    }
+  };
+  const chained = (senderChains.get(dm.from) ?? Promise.resolve())
+    .then(task)
+    .catch(() => { /* chain-level error already surfaced by task */ });
+  senderChains.set(dm.from, chained);
+  void chained.finally(() => {
+    if (senderChains.get(dm.from) === chained) senderChains.delete(dm.from);
+  });
+}
+
 // ── Message handler callback (set by employee1 server for AI processing) ──
 export type WechatMessageHandler = (text: string, fromUserId: string) => Promise<string | null>;
 let _messageHandler: WechatMessageHandler | null = null;
@@ -472,6 +520,11 @@ async function monitorAccount(accountId: string, signal: AbortSignal): Promise<v
       if (loopCount === 1 || loopCount % 10 === 0) {
         flog('[WeChatBridge] getUpdates loop=' + loopCount + ' timeout=' + timeout);
       }
+      // DEBUG: surface the raw response shape so we can see whether the
+      // server returns a sync cursor with no messages or an unexpected field.
+      if (loopCount === 1 || loopCount % 10 === 0) {
+        flog('[WeChatBridge] getUpdates resp keys=' + Object.keys(resp).join(',') + ' msgs=' + (Array.isArray(resp.msgs) ? resp.msgs.length : 'n/a'));
+      }
       if (typeof resp.longpolling_timeout_ms === 'number' && resp.longpolling_timeout_ms > 0) {
         timeout = resp.longpolling_timeout_ms;
       }
@@ -507,24 +560,14 @@ async function monitorAccount(accountId: string, signal: AbortSignal): Promise<v
           id: m.message_id || crypto.randomUUID().slice(0, 8),
           role: 'user', content: text, timestamp: m.create_time_ms || Date.now(), platform: 'weixin',
         });
-      // Forward to AI handler and send reply (dedup: skip if another monitor is processing)
+      // Forward to AI handler and send reply — async per-sender chain so the
+      // long-poll loop is never blocked by a slow agent turn (DeepSeek-GUI
+      // pattern). Dedup via processingMessages.
       if (_messageHandler) {
         const msgId = m.message_id || '';
         if (msgId && processingMessages.has(msgId)) continue;
         if (msgId) processingMessages.add(msgId);
-        try {
-          const reply = await _messageHandler(text, from);
-          if (reply) {
-            const savedCtx = getContextToken(accountId, from);
-            await sendWeixinMessage(baseUrl, token, from, reply, savedCtx);
-            appendChannelMessage('weixin', {
-              id: crypto.randomUUID().slice(0, 8),
-              role: 'assistant', content: reply,
-              timestamp: Date.now(), platform: 'weixin',
-            });
-          }
-        } catch { /* handler error - message already saved */ }
-        finally { if (msgId) processingMessages.delete(msgId); }
+        dispatchToSender({ accountId, baseUrl, token, from, text, ctxToken, msgId });
       }
 
     }
