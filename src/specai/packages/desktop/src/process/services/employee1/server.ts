@@ -20,7 +20,7 @@ import { generateId, collectBody, MAX_BODY_SIZE } from './utils';
 import { serveLogo, handleFsEndpoint, handleShellEndpoint, injectProviderEnv, sanitizePath, sanitizeUrl, execShellCmd, probeCliOnPath } from './routes/services';
 import { discoverModels } from './routes/model-discovery';
 import { handleExtensionsRoute, handleHubRoute, handleSkillsRoute, handleMiscStubs, handleWebuiRoutes } from './routes/stubs';
-import { handleChannelRoute } from './routes/channels';
+import { handleChannelRoute, initChannelMessageHandlers } from './routes/channels';
 import { ensureWeixinBridge, setWechatMessageHandler, stopWeixinBridge } from './channels/weixin-bridge';
 import { handleRemoteAgentRoutes } from './routes/remote-agents';
 import { handleCronRoutes } from './routes/cron';
@@ -1358,6 +1358,26 @@ export async function startEmployee1Server(
           return reply || '已收到，处理中...';
         } catch (err) {
           console.error('[WeChat] Pi SDK error:', err);
+          return '已收到，处理中...';
+        }
+      });
+      // Wire the same Pi SDK routing onto the plugin channels (Telegram,
+      // Lark, WeCom) — same auto-init + prompt + reply pattern as WeChat.
+      initChannelMessageHandlers(async (text: string, fromUserId: string) => {
+        try {
+          const state = agentService.getState();
+          if (!state.model) {
+            console.log('[Channels] Auto-initializing Pi SDK Agent...');
+            const { ProviderPool } = await import('./provider-pool');
+            const pool = await ProviderPool.getInstance();
+            const model = pool.getCurrentModel();
+            await agentService.initialize({ model });
+          }
+          await agentService.prompt(`[来自通讯用户 ${fromUserId}] ${text}`);
+          const reply = agentService.getLastAssistantResponse();
+          return reply || '已收到，处理中...';
+        } catch (err) {
+          console.error('[Channels] Pi SDK error:', err);
           return '已收到，处理中...';
         }
       });

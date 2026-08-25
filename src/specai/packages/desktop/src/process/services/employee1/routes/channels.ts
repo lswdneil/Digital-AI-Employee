@@ -16,10 +16,11 @@ import type http from 'http';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as crypto from 'crypto';
-import type { ChannelPlugin, ChannelConfig } from '../channels/channel-plugin';
+import type { ChannelPlugin, ChannelConfig, ChannelMessage } from '../channels/channel-plugin';
 import { ChannelManager } from '../channels/channel-plugin';
 import { LarkChannel } from '../channels/lark';
 import { WeComChannel } from '../channels/wecom';
+import { TelegramChannel } from '../channels/telegram';
 import { getDataPath } from '@process/utils/utils';
 import { getMonitorStatus, getBridgeToken, disconnectWeixinAccounts } from '../channels/weixin-bridge';
 import type {
@@ -91,6 +92,7 @@ const PLUGIN_CONFIGS_FILE = 'employee1-channel-configs.json';
 let _manager: ChannelManager | null = null;
 const _lark = new LarkChannel();
 const _wecom = new WeComChannel();
+const _telegram = new TelegramChannel();
 
 interface PluginConfig extends ChannelConfig {
   enabled: boolean;
@@ -129,8 +131,9 @@ function getManager(): ChannelManager {
     _manager = new ChannelManager();
     _manager.register(_lark);
     _manager.register(_wecom);
+    _manager.register(_telegram);
     const store = readStore();
-    for (const plugin of [_lark, _wecom]) {
+    for (const plugin of [_lark, _wecom, _telegram]) {
       const cfg = store.plugins[plugin.id] || { enabled: false, credentials: {}, extra: {} };
       plugin.initialize(cfg).catch((err: Error) =>
         console.error('[Channels] Failed to init ' + plugin.id + ':', errMsg(err))
@@ -147,6 +150,14 @@ async function applyConfig(pluginId: string, cfg: PluginConfig): Promise<void> {
   const manager = getManager();
   const plugin = manager.getPlugin(pluginId);
   if (!plugin) throw new Error('Plugin "' + pluginId + '" not found');
+  // Telegram: the frontend form posts credentials.token; TelegramChannel
+  // reads config.botToken — bridge the field names here so the saved config
+  // initializes the channel correctly.
+  if (plugin instanceof TelegramChannel) {
+    const creds = cfg.credentials || {};
+    const token = String(creds.token || creds.botToken || '');
+    cfg = { ...cfg, botToken: token };
+  }
   if (cfg.enabled) {
     await plugin.initialize(cfg);
     if (!plugin.isRunning()) await plugin.start();
@@ -851,4 +862,31 @@ function clearChannelMessages(platformId: string): void {
 
 function generateMsgId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+/**
+ * Wire the AI reply handler onto every registered channel plugin so inbound
+ * messages (Telegram long-poll, Lark/WeCom webhooks) are routed to the agent
+ * core and responses delivered back. Mirrors the WeChat bridge pattern in
+ * server.ts (agentService.prompt -> getLastAssistantResponse). The handler is
+ * set lazily here — plugins created after this call (e.g. via applyConfig)
+ * reuse the same function through a module-level reference.
+ */
+type ChannelReplyHandler = (text: string, fromUserId: string, chatId: string) => Promise<string>;
+let _channelReplyHandler: ChannelReplyHandler | null = null;
+
+export function initChannelMessageHandlers(handler: ChannelReplyHandler): void {
+  _channelReplyHandler = handler;
+  const manager = getManager();
+  for (const plugin of [_lark, _wecom, _telegram]) {
+    const p = plugin as unknown as { setMessageHandler?: (h: (msg: ChannelMessage) => Promise<string>) => void };
+    if (typeof p.setMessageHandler === 'function') {
+      p.setMessageHandler(async (msg) => {
+        const reply = _channelReplyHandler
+          ? await _channelReplyHandler(msg.text, msg.userId, msg.chatId)
+          : '(no reply handler)';
+        return reply;
+      });
+    }
+  }
 }
