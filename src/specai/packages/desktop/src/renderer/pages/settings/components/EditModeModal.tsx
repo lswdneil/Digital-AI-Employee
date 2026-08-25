@@ -311,8 +311,8 @@ const EditModeModal = ModalHOC<{ data?: IProvider; onChange(data: IProvider): vo
                         }) || [];
                       // Update the model list state manually
                       void modelListState.mutate({ models }, false);
-                    } catch (error: any) {
-                      message.error?.(error.message || 'Failed to fetch models');
+                    } catch (error: unknown) {
+                      message.error?.((error instanceof Error ? error.message : String(error)) || 'Failed to fetch models');
                     }
                     return;
                   }

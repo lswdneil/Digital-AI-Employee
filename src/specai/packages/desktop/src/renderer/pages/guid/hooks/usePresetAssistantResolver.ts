@@ -72,7 +72,7 @@ export const usePresetAssistantResolver = ({
           assistant_id: custom_agent_id,
           locale: localeKey,
         });
-      } catch (_error) {
+      } catch {
         // skills may not exist, this is normal
       }
 

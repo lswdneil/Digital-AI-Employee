@@ -89,7 +89,7 @@ export async function specAiFetch<T>(
       headers,
       signal: requestOptions.signal,
     });
-  } catch (error) {
+  } catch {
     throw new SpecAiError(0, 'unknown', undefined, 'network_error');
   }
 

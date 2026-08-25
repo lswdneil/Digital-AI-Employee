@@ -66,7 +66,7 @@ export const usePasteService = ({
           event.stopPropagation();
         }
         return handled;
-      } catch (err) {
+      } catch {
         Message.error(t('common.fileAttach.failed'));
         return false;
       }

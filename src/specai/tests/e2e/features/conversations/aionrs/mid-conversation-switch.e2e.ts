@@ -43,6 +43,9 @@ test.describe('Aionrs Chat - Mid-Conversation Switch (P1)', () => {
 
   test.afterEach(async ({ page }) => {
     // Cleanup order: ESC × 5 → DB → sessionStorage
+    // Sequential key presses are intentional — parallel Escape presses would
+    // race and leave modals half-closed. (oxlint no-await-in-loop is waived.)
+    // eslint-disable-next-line no-await-in-loop
     for (let i = 0; i < 5; i++) {
       await page.keyboard.press('Escape');
     }
