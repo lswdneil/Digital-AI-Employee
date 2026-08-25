@@ -5,7 +5,29 @@
 
 ## 待办
 
-### 1. [PENDING] 移植 DSH 顶部状态栏：子 agent 状态 + 任务执行情况  <!-- 用户 2026-08 要求：先记录，暂不执行，后续提醒 -->
+### 1. [PENDING] 本地 CLI Agent 多 Agent 对话（ACP 同屏对比）P2/P3  <!-- 用户 2026-08 要求：先记录，后续提醒 -->
+
+**状态**：P1（单 Agent ACP 通路）已完成并提交（`routes/acp-client.ts`，commit 已入库：`spawn agent ACP server → SDK initialize/newSession/prompt → 流式 text chunk → message.stream 广播`；`smokeTestCli` 标记坏安装不可用；nanobot 已 available=false）。**下一步**：用户主动要求继续时，从 P2 开始。
+
+**任务来源**：用户核心诉求——"同一问题/需求在同一窗口看到不同 agent 的回复和建议，不用开很多窗口交互，解决人类和 AGENT 交流注意力不集中的问题"。设计方向为 AI-native：一条消息喂多个本地 CLI agent（opencode/codex/claude 等，均走 ACP），同屏分栏对比。
+
+**P2 — 多 Agent 并行 + 同屏分栏**：
+- 会话模型支持 `type: 'acp-multi'`，`extra` 记录参与的 agent 列表
+- 主进程按 agent 建 ACP session，并行 `runAcpPrompt`（复用 P1 的 `acp-client.ts`），逐条 stream 广播（每个 agent 独立 msg_id）
+- renderer 分栏渲染：问题置顶，每个 agent 一栏（头像+名字+流式回复），横向滚动或网格布局；复用现有 `MessageAcpToolCall`/`MessageAcpPermission` 组件
+- 会话持久化：各 agent 回复合并存为多条 assistant 消息（带 sender backend 标记，参考现有 `teammate_message` 结构）
+
+**P3 — 对比体验产品化**：
+- 每栏显示 agent 名 / 模型 / 耗时 / 成本
+- "采纳"按钮：把某 agent 的回复设为主对话继续追问
+- 差异高亮：标记某 agent 独有的洞见/方案（跨 agent diff）
+- 会话恢复：ACP session 持久化（`acp_session` 表已存在，migration v26），断线/重启后 resume
+
+**质量门禁**：tsc + employee1 vitest（新增 acp-multi 编排单测：并行失败隔离/msg_id 独立/持久化）+ CDP 端到端验证；不引入新依赖；i18n 新文案走 check-i18n；UI 遵循系统规则（语义 token/Arco/i18n）。
+
+---
+
+### 2. [PENDING] 移植 DSH 顶部状态栏：子 agent 状态 + 任务执行情况  <!-- 用户 2026-08 要求：先记录，暂不执行，后续提醒 -->
 
 **状态**：方案已确认（2026-08 会话中完整评审，用户批准方案但要求暂不执行）。**下一步**：用户主动要求继续时，从 P1 开始。
 
