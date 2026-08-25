@@ -30,6 +30,7 @@ import { AgentTeamEngine } from './orchestration/agent-team-engine';
 import { ChannelManager } from './channels/channel-plugin';
 import { CronScheduler, type CronSchedule } from './channels/cron-scheduler'
 import { TelegramChannel } from './channels/telegram'
+import { EmailService } from './email-service'
 import type { SkillRegistryEntry } from './orchestration/team-strategy'
 import { tracer } from './tracing';
 import { guardrails, type GuardrailResult } from './guardrails';
@@ -134,6 +135,8 @@ export class Employee1AgentService {
   channelManager: ChannelManager = new ChannelManager();
   cronScheduler: CronScheduler = new CronScheduler()
   skills: Map<string, SkillRegistryEntry> = new Map()
+  /** Email assistant MCP client (external npx email-mcp server). */
+  email = new EmailService()
 
   // -----------------------------------------------------------------------
   // Performance Stats
@@ -164,6 +167,10 @@ export class Employee1AgentService {
    * reply. The route persists the partial assistant text accumulated so far.
    */
   private static readonly MAX_TOOL_STEPS_PER_PROMPT = 12;
+
+  /** Custom tool names that must be active on every session (Pi SDK only
+   * activates tools listed in `tools`). Names match buildEmailTools(). */
+  private static readonly EMAIL_TOOL_NAMES = ['email_list_recent', 'email_search', 'email_get'];
 
   /** Per-prompt state of the MAIN session (channels / default / health). */
   private mainRunState: PromptRunState = {
@@ -271,6 +278,8 @@ export class Employee1AgentService {
       createBashToolDefinition(options.cwd ?? process.cwd(), {
         operations: createBashOperationsWithDefaultTimeout(),
       }),
+      // Email assistant tools (thin MCP client over npx email-mcp).
+      ...this.buildEmailTools(),
     ];
 
     let result: Awaited<ReturnType<typeof createAgentSession>>;
@@ -283,7 +292,7 @@ export class Employee1AgentService {
       const modelRegistry = ModelRegistry.create(authStorage);
       result = await createAgentSession({
         model: model ?? getModel('anthropic', 'claude-sonnet-4-20250514'),
-        tools: options.tools ?? ['read', 'bash', 'edit', 'write'],
+        tools: options.tools ?? [...Employee1AgentService.EMAIL_TOOL_NAMES, 'read', 'bash', 'edit', 'write'],
         customTools: allCustomTools as NonNullable<Parameters<typeof createAgentSession>[0]>['customTools'],
         cwd: options.cwd ?? process.cwd(),
         sessionManager,
@@ -389,12 +398,14 @@ export class Employee1AgentService {
       createBashToolDefinition(process.cwd(), {
         operations: createBashOperationsWithDefaultTimeout(),
       }),
+      // Email assistant tools (thin MCP client over npx email-mcp).
+      ...this.buildEmailTools(),
     ];
     const authStorage = AuthStorage.create();
     const modelRegistry = ModelRegistry.create(authStorage);
     const result = await createAgentSession({
       model: model ?? getModel('anthropic', 'claude-sonnet-4-20250514'),
-      tools: ['read', 'bash', 'edit', 'write'],
+      tools: [...Employee1AgentService.EMAIL_TOOL_NAMES, 'read', 'bash', 'edit', 'write'],
       customTools: allCustomTools as NonNullable<Parameters<typeof createAgentSession>[0]>['customTools'],
       cwd: process.cwd(),
       sessionManager,
@@ -1074,6 +1085,7 @@ export class Employee1AgentService {
   async dispose(): Promise<void> {
     this.teardownEventForwarding();
     await this.disposeAllPoolEntries();
+    await this.email.close().catch(() => {});
 
     // Stop channel plugins to release resources
     if (this.channelManager) {
@@ -1403,6 +1415,83 @@ Complete this task and provide your result below.
     }
     prompt += `\nWhen a task requires expertise outside your capabilities, use handoff_to_agent to delegate the appropriate specialist. They will return their results for you to incorporate.\n`
     return prompt
+  }
+
+  /**
+   * Email assistant tools — thin wrappers over the external email-mcp server
+   * (read/search/get). Send tools are added in a later phase behind the
+   * user-approval flow. The MCP client is the open-source email-mcp package
+   * pulled on demand via npx, so the installer stays small.
+   *
+   * Execute must return the Pi SDK AgentToolResult shape
+   * ({ content: [{ type: 'text', text }] }) — a bare string is treated as a
+   * malformed message and breaks the agent loop ("content is not iterable").
+   */
+  buildEmailTools(): Array<{
+    name: string;
+    label: string;
+    description: string;
+    parameters: { type: string; properties: Record<string, unknown>; required: string[] };
+    execute: (args: Record<string, unknown>) => Promise<{ content: Array<{ type: 'text'; text: string }> }>;
+  }> {
+    const textResult = (text: string) => ({ content: [{ type: 'text' as const, text }] });
+    return [
+      {
+        name: 'email_list_recent',
+        label: 'List Recent Emails',
+        description: 'List the most recent emails in a folder (default INBOX) with subject/sender/date. Use this to check the mailbox or find what arrived recently.',
+        parameters: {
+          type: 'object',
+          properties: {
+            folder: { type: 'string', description: 'Mailbox folder, default "INBOX"' },
+            limit: { type: 'number', description: 'Max items, default 20' },
+          },
+          required: [],
+        },
+        execute: async (args: Record<string, unknown>) => {
+          const folder = String(args.folder || 'INBOX');
+          const limit = Number(args.limit ?? 20);
+          const msgs = await this.email.listMessages(folder, limit);
+          return textResult(JSON.stringify(msgs));
+        },
+      },
+      {
+        name: 'email_search',
+        label: 'Search Emails',
+        description: 'Search emails by keyword across subject/sender/body. Use for "summarize emails from X" or "find emails about Y".',
+        parameters: {
+          type: 'object',
+          properties: {
+            query: { type: 'string', description: 'Search keyword' },
+            limit: { type: 'number', description: 'Max items, default 20' },
+          },
+          required: ['query'],
+        },
+        execute: async (args: Record<string, unknown>) => {
+          const query = String(args.query || '');
+          const limit = Number(args.limit ?? 20);
+          const msgs = await this.email.searchMessages(query, limit);
+          return textResult(JSON.stringify(msgs));
+        },
+      },
+      {
+        name: 'email_get',
+        label: 'Read Email',
+        description: 'Read the full content of a single email by uid (from email_list_recent / email_search results).',
+        parameters: {
+          type: 'object',
+          properties: {
+            uid: { type: 'string', description: 'Email uid' },
+          },
+          required: ['uid'],
+        },
+        execute: async (args: Record<string, unknown>) => {
+          const uid = String(args.uid ?? '');
+          const detail = await this.email.getMessage(uid);
+          return textResult(JSON.stringify(detail ?? { error: 'not found' }));
+        },
+      },
+    ];
   }
 
   // -----------------------------------------------------------------------
