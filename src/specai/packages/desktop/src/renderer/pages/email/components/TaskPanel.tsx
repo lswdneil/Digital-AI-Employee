@@ -32,17 +32,6 @@ interface DailyBrief {
   opportunity: number;
 }
 
-const CATEGORY_LABEL: Record<string, string> = {
-  transactional: '事务',
-  relational: '关系',
-  informational: '信息',
-  opportunity: '机会',
-  risk: '风险',
-  junk: '垃圾',
-  subscription: '订阅',
-  unknown: '未分类',
-};
-
 const CATEGORY_COLOR: Record<string, string> = {
   transactional: 'orange',
   relational: 'blue',
@@ -54,14 +43,6 @@ const CATEGORY_COLOR: Record<string, string> = {
   unknown: 'gray',
 };
 
-const STATE_LABEL: Record<string, string> = {
-  new: '新',
-  pending: '待你决策',
-  handled: '已处理',
-  ignored: '已忽略',
-  escalated: '需升级',
-};
-
 const STATE_COLOR: Record<string, string> = {
   new: 'arcoblue',
   pending: 'orange',
@@ -69,6 +50,12 @@ const STATE_COLOR: Record<string, string> = {
   ignored: 'gray',
   escalated: 'red',
 };
+
+const CATEGORY_LABEL = (t: (k: string, o?: { defaultValue?: string }) => string) =>
+  ({ transactional: t('email.catTransactional', { defaultValue: '事务' }), relational: t('email.catRelational', { defaultValue: '关系' }), informational: t('email.catInformational', { defaultValue: '信息' }), opportunity: t('email.catOpportunity', { defaultValue: '机会' }), risk: t('email.catRisk', { defaultValue: '风险' }), junk: t('email.catJunk', { defaultValue: '垃圾' }), subscription: t('email.catSubscription', { defaultValue: '订阅' }), unknown: t('email.catUnknown', { defaultValue: '未分类' }) } as Record<string, string>);
+
+const STATE_LABEL = (t: (k: string, o?: { defaultValue?: string }) => string) =>
+  ({ new: t('email.stateNew', { defaultValue: '新' }), pending: t('email.statePending', { defaultValue: '待你决策' }), handled: t('email.stateHandled', { defaultValue: '已处理' }), ignored: t('email.stateIgnored', { defaultValue: '已忽略' }), escalated: t('email.stateEscalated', { defaultValue: '需升级' }) } as Record<string, string>);
 
 const fmtTime = (ts: number): string => {
   const d = new Date(ts);
@@ -235,14 +222,14 @@ const TaskPanel: React.FC<TaskPanelProps> = ({ accountId }) => {
             >
               <div className='flex items-center gap-8px mb-6px'>
                 <Tag color={CATEGORY_COLOR[task.category] ?? 'gray'} size='small'>
-                  {CATEGORY_LABEL[task.category] ?? task.category}
+                  {CATEGORY_LABEL(t)[task.category] ?? task.category}
                 </Tag>
                 <Tag color={STATE_COLOR[task.state] ?? 'gray'} size='small'>
-                  {STATE_LABEL[task.state] ?? task.state}
+                  {STATE_LABEL(t)[task.state] ?? task.state}
                 </Tag>
                 <span className='text-11px text-t-tertiary ml-auto'>{fmtTime(task.updated_at)}</span>
               </div>
-              <div className='text-13px font-500 text-t-primary truncate'>{task.subject || '(无主题)'}</div>
+              <div className='text-13px font-500 text-t-primary truncate'>{task.subject || t('email.noSubject', { defaultValue: '(无主题)' })}</div>
               <div className='text-11px text-t-tertiary truncate'>{task.from}</div>
 
               {/* Employee decision card */}

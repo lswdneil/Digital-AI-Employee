@@ -1129,5 +1129,16 @@
   "emailAssistantCleared": "已清除郵件助理設定",
   "emailAssistantAddAnother": "新增帳戶",
   "emailNewMailTitle": "新郵件",
-  "emailNewMailMore": "共 {{count}} 封新郵件"
+  "emailNewMailMore": "共 {{count}} 封新郵件",
+  "contactUs": "聯絡我們",
+  "featureWip": "功能開發中，敬請期待",
+  "cloudUpdateWip": "雲端更新服務開發中，敬請期待",
+  "companyName": "玄同未來（上海）人工智慧（內部測試）",
+  "versionBadge": "SPEC 1# 數字員工 v{{version}}",
+  "channels.wecomCallback.title": "企微回調位址說明",
+  "channels.wecomCallback.local": "本機 Callback URL: {{url}}",
+  "channels.wecomCallback.lan": "區域網路 Callback URL: {{url}}",
+  "channels.wecomCallback.public": "公網 Callback URL(設定值): {{url}}",
+  "channels.wecomCallback.hint": "僅開啟 WebUI 遠端存取（LAN）通常不能直接通過企微回調。企微伺服器需要可存取的公網 HTTPS 位址。",
+  "channels.wecomCallback.suggest": "建議：使用反向代理 + 憑證，或 Cloudflare Tunnel / ngrok 映射到本機。"
 }

@@ -71,5 +71,16 @@
     "conversation_idLabel": "会话 ID",
     "file_nameLabel": "文件名",
     "file_namePlaceholder": "conversation-export"
+  },
+  "stats": {
+    "turnsSteps": "{{turns}} 轮 · {{steps}} 步",
+    "model": "模型 {{duration}}",
+    "tool": "工具 {{duration}}",
+    "cacheHit": "缓存命中",
+    "input": "输入",
+    "output": "输出",
+    "throughput": "{{tokens}} tok/s",
+    "cost": "成本",
+    "label": "tokens · 本回合"
   }
 }

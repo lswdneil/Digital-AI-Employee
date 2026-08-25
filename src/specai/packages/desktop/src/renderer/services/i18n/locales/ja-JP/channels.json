@@ -6,5 +6,18 @@
     "telegram": "Telegram",
     "dingtalk": "DingTalk",
     "weixin": "WeChat"
+  },
+  "phone": {
+    "online": "携帯オンライン",
+    "offline": "携帯オフライン"
+  },
+  "weixin": {
+    "emptyTitle": "📱 まずスマホのWeChatでロボットにメッセージを送ってください",
+    "emptyHint": "QRコード接続後、スマホのWeChatでロボットに最初のメッセージを送ってセッションを開始すると、以降のメッセージは自動的にここへ同期されます。",
+    "emptySync": "ローカルで送信したメッセージはWeChatに同期されません。"
+  },
+  "status": {
+    "binding": "接続中...",
+    "connected": "接続済み!"
   }
 }

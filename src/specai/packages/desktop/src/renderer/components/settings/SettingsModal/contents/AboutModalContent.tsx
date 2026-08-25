@@ -33,7 +33,7 @@ const AboutModalContent: React.FC = () => {
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [message, messageContext] = Message.useMessage();
   const { deviceId, loading } = useDeviceId();
-  const notYet = () => message.info?.('功能开发中，敬请期待');
+  const notYet = () => message.info?.(t('settings.featureWip', { defaultValue: '功能开发中，敬请期待' }));
   const GITHUB_URL = 'https://github.com/lswdneil/Digital-AI-Employee';
   const openGitHub = () => window.open(GITHUB_URL, '_blank', 'noopener');
 
@@ -62,7 +62,7 @@ const AboutModalContent: React.FC = () => {
       icon: <Right theme='outline' size='16' />,
     },
     {
-      title: '联系我们',
+      title: t('settings.contactUs', { defaultValue: '联系我们' }),
       onClick: notYet,
       icon: <Right theme='outline' size='16' />,
     },
@@ -93,14 +93,14 @@ const AboutModalContent: React.FC = () => {
             </Typography.Text>
             <div className='flex items-center justify-center gap-8px mb-16px'>
               <span className='px-10px py-4px rd-6px text-13px bg-fill-2 text-t-primary font-500'>
-                SPEC 1# 数字员工 v1.1.3
+                {t('settings.versionBadge', { defaultValue: 'SPEC 1# 数字员工 v{{version}}', version: __APP_VERSION__ })}
               </span>
               <div className='text-t-primary p-4px cursor-pointer hover:text-primary-6 transition-colors' onClick={openGitHub} title={GITHUB_URL}>
                 <Github theme='outline' size='20' />
               </div>
             </div>
             <div className='text-12px text-t-secondary text-center mb-8px'>
-              玄同未来（上海）人工智能（内部测试）
+              {t('settings.companyName', { defaultValue: '玄同未来（上海）人工智能（内部测试）' })}
             </div>
             <div className='text-11px text-t-tertiary text-center mb-4px'>
               Build {__BUILD_DATE__}
@@ -136,7 +136,7 @@ const AboutModalContent: React.FC = () => {
                 type='primary'
                 long
                 onClick={() =>
-                  message.info?.('云端更新服务开发中，敬请期待')
+                  message.info?.(t('settings.cloudUpdateWip', { defaultValue: '云端更新服务开发中，敬请期待' }))
                 }
               >
                 {t('settings.checkForUpdates')}

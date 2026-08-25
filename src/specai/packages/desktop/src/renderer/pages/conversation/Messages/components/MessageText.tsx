@@ -201,7 +201,7 @@ const MessageText: React.FC<{ message: IMessageText }> = ({ message }) => {
           })}
           style={{
             ...(isUserMessage || cronMeta
-              ? { borderRadius: '8px 0 8px 8px', color: '#fff', backgroundColor: 'var(--brand)' }
+              ? { borderRadius: '8px 0 8px 8px', color: 'var(--text-white)', backgroundColor: 'var(--brand)' }
               : isTeammateMessage
                 ? { borderRadius: '0 8px 8px 8px' }
                 : undefined),

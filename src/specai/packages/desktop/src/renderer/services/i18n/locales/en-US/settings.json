@@ -1121,5 +1121,16 @@
   "emailAssistantCleared": "Email assistant configuration cleared",
   "emailAssistantAddAnother": "Add account",
   "emailNewMailTitle": "New email",
-  "emailNewMailMore": "{{count}} new emails in total"
+  "emailNewMailMore": "{{count}} new emails in total",
+  "contactUs": "Contact Us",
+  "featureWip": "Feature under development, stay tuned",
+  "cloudUpdateWip": "Cloud update service under development, stay tuned",
+  "companyName": "Xuantong Future (Shanghai) AI (Internal Test)",
+  "versionBadge": "SPEC Employee #1 v{{version}}",
+  "channels.wecomCallback.title": "WeCom callback URL guide",
+  "channels.wecomCallback.local": "Local Callback URL: {{url}}",
+  "channels.wecomCallback.lan": "LAN Callback URL: {{url}}",
+  "channels.wecomCallback.public": "Public Callback URL (configured): {{url}}",
+  "channels.wecomCallback.hint": "Enabling WebUI remote access (LAN) alone is usually not enough for WeCom callbacks. WeCom servers need an accessible public HTTPS address.",
+  "channels.wecomCallback.suggest": "Suggestion: use a reverse proxy with a certificate, or map to this machine via Cloudflare Tunnel / ngrok."
 }

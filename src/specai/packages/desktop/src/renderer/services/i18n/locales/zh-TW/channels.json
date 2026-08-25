@@ -6,5 +6,18 @@
     "telegram": "Telegram",
     "dingtalk": "DingTalk",
     "weixin": "WeChat"
+  },
+  "phone": {
+    "online": "手機在線",
+    "offline": "手機離線"
+  },
+  "weixin": {
+    "emptyTitle": "📱 請先在手機微信中發送一條訊息給機器人",
+    "emptyHint": "掃碼連接後，需要在手機微信中給機器人發第一條訊息建立會話，之後訊息會自動同步到此處。",
+    "emptySync": "本地發送的訊息暫不支援同步到微信"
+  },
+  "status": {
+    "binding": "綁定中...",
+    "connected": "已連接!"
   }
 }

@@ -11,7 +11,23 @@ import MessageStatsLine from '@/renderer/pages/conversation/Messages/components/
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key,
+    // Minimal i18next-compatible mock supporting both call shapes:
+    //   t(key, { defaultValue })        — two-arg form
+    //   t(key, defaultValue, options)   — three-arg form with {{var}} interpolation
+    t: (key: string, second?: string | { defaultValue?: string }, options?: Record<string, unknown>) => {
+      let s = key;
+      if (typeof second === 'string') {
+        s = second;
+      } else if (second && typeof second === 'object' && 'defaultValue' in second) {
+        s = second.defaultValue ?? key;
+      }
+      if (options) {
+        for (const [k, v] of Object.entries(options)) {
+          s = s.split(`{{${k}}}`).join(String(v));
+        }
+      }
+      return s;
+    },
   }),
 }));
 

@@ -1124,5 +1124,16 @@
   "emailAssistantCleared": "已清除邮件助理配置",
   "emailAssistantAddAnother": "添加账户",
   "emailNewMailTitle": "新邮件",
-  "emailNewMailMore": "共 {{count}} 封新邮件"
+  "emailNewMailMore": "共 {{count}} 封新邮件",
+  "contactUs": "联系我们",
+  "featureWip": "功能开发中，敬请期待",
+  "cloudUpdateWip": "云端更新服务开发中，敬请期待",
+  "companyName": "玄同未来（上海）人工智能（内部测试）",
+  "versionBadge": "SPEC 1# 数字员工 v{{version}}",
+  "channels.wecomCallback.title": "企微回调地址说明",
+  "channels.wecomCallback.local": "本机 Callback URL: {{url}}",
+  "channels.wecomCallback.lan": "局域网 Callback URL: {{url}}",
+  "channels.wecomCallback.public": "公网 Callback URL(配置值): {{url}}",
+  "channels.wecomCallback.hint": "仅开启 WebUI 远程访问（LAN）通常不能直接通过企微回调。企微服务器需要可访问的公网 HTTPS 地址。",
+  "channels.wecomCallback.suggest": "建议：使用反向代理 + 证书，或 Cloudflare Tunnel / ngrok 映射到本机。"
 }

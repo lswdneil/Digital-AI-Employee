@@ -71,5 +71,16 @@
     "conversation_idLabel": "ID диалога",
     "file_nameLabel": "Имя файла",
     "file_namePlaceholder": "conversation-export"
+  },
+  "stats": {
+    "turnsSteps": "{{turns}} циклов · {{steps}} шагов",
+    "model": "Модель {{duration}}",
+    "tool": "Инструмент {{duration}}",
+    "cacheHit": "Попадание в кэш",
+    "input": "Вход",
+    "output": "Выход",
+    "throughput": "{{tokens}} tok/s",
+    "cost": "Стоимость",
+    "label": "tokens · этот цикл"
   }
 }

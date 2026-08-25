@@ -88,7 +88,7 @@ const EmailChatPanel: React.FC<EmailChatPanelProps> = ({ accountId }) => {
         setSending(false);
       } else if (msg.type === 'error') {
         setSending(false);
-        setError(typeof msg.data === 'string' ? msg.data : '处理失败');
+        setError(typeof msg.data === 'string' ? msg.data : t('email.chatFailed', { defaultValue: '处理失败' }));
         void loadChat();
       }
     });
@@ -131,15 +131,17 @@ const EmailChatPanel: React.FC<EmailChatPanelProps> = ({ accountId }) => {
   const quickActions = useCallback(
     (action: 'inbox' | 'search' | 'organize' | 'triage') => {
       const prompts: Record<string, string> = {
-        inbox: '请用 email_list_recent 查看收件箱最近邮件，列出主题、发件人、时间。',
-        search: '请用 email_search 搜索邮件。请先告诉我你想搜索什么关键词。',
-        organize: '请帮我整理收件箱：按发件人/主题归类最近邮件并总结要点。',
-        triage:
-          '请以我的利益为出发点，用 email_list_recent 查看最近的邮件，逐封用 email_get 读取后用 email_triage 分类判断（事务/关系/信息/机会/风险/垃圾/订阅），并给出每封的建议动作和理由。重点提示需要我决策或值得我注意的邮件。',
+        inbox: t('email.chatPromptInbox', { defaultValue: '请用 email_list_recent 查看收件箱最近邮件，列出主题、发件人、时间。' }),
+        search: t('email.chatPromptSearch', { defaultValue: '请用 email_search 搜索邮件。请先告诉我你想搜索什么关键词。' }),
+        organize: t('email.chatPromptOrganize', { defaultValue: '请帮我整理收件箱：按发件人/主题归类最近邮件并总结要点。' }),
+        triage: t('email.chatPromptTriage', {
+          defaultValue:
+            '请以我的利益为出发点，用 email_list_recent 查看最近的邮件，逐封用 email_get 读取后用 email_triage 分类判断（事务/关系/信息/机会/风险/垃圾/订阅），并给出每封的建议动作和理由。重点提示需要我决策或值得我注意的邮件。',
+        }),
       };
       void send(prompts[action]);
     },
-    [send]
+    [send, t]
   );
 
   return (

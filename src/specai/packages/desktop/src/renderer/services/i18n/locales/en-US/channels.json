@@ -6,5 +6,18 @@
     "telegram": "Telegram",
     "dingtalk": "DingTalk",
     "weixin": "WeChat"
+  },
+  "phone": {
+    "online": "Phone online",
+    "offline": "Phone offline"
+  },
+  "weixin": {
+    "emptyTitle": "📱 Send the robot a message in WeChat first",
+    "emptyHint": "After scanning the QR code, send the robot its first message in WeChat to start the session; messages will then sync here automatically.",
+    "emptySync": "Messages sent locally are not synced back to WeChat."
+  },
+  "status": {
+    "binding": "Binding...",
+    "connected": "Connected!"
   }
 }

@@ -71,5 +71,16 @@
     "conversation_idLabel": "会話 ID",
     "file_nameLabel": "ファイル名",
     "file_namePlaceholder": "conversation-export"
+  },
+  "stats": {
+    "turnsSteps": "{{turns}} ターン · {{steps}} ステップ",
+    "model": "モデル {{duration}}",
+    "tool": "ツール {{duration}}",
+    "cacheHit": "キャッシュヒット",
+    "input": "入力",
+    "output": "出力",
+    "throughput": "{{tokens}} tok/s",
+    "cost": "コスト",
+    "label": "tokens · このターン"
   }
 }

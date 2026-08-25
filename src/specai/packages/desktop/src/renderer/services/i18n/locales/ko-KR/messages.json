@@ -71,5 +71,16 @@
     "conversation_idLabel": "대화 ID",
     "file_nameLabel": "파일 이름",
     "file_namePlaceholder": "conversation-export"
+  },
+  "stats": {
+    "turnsSteps": "{{turns}} 턴 · {{steps}} 단계",
+    "model": "모델 {{duration}}",
+    "tool": "도구 {{duration}}",
+    "cacheHit": "캐시 적중",
+    "input": "입력",
+    "output": "출력",
+    "throughput": "{{tokens}} tok/s",
+    "cost": "비용",
+    "label": "tokens · 이번 턴"
   }
 }

@@ -6,5 +6,18 @@
     "telegram": "Telegram",
     "dingtalk": "钉钉",
     "weixin": "微信"
+  },
+  "phone": {
+    "online": "手机在线",
+    "offline": "手机离线"
+  },
+  "weixin": {
+    "emptyTitle": "📱 请先在手机微信中发送一条消息给机器人",
+    "emptyHint": "扫码连接后，需要在手机微信中给机器人发第一条消息建立会话，之后消息会自动同步到此处。",
+    "emptySync": "本地发送的消息暂不支持同步到微信"
+  },
+  "status": {
+    "binding": "绑定中...",
+    "connected": "已连接!"
   }
 }

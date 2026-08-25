@@ -389,7 +389,7 @@ export function sanitizeUrl(input: string): string | null {
 }
 
 export function execShellCmd(cmd: string): void {
-  try { exec(cmd, { stdio: 'ignore', timeout: 10000 }, () => {}); } catch (e) { console.warn('[Shell] exec failed:', e); }
+  try { exec(cmd, { windowsHide: true, timeout: 10000 }, () => {}); } catch (e) { console.warn('[Shell] exec failed:', e); }
 }
 
 // ---------------------------------------------------------------------------

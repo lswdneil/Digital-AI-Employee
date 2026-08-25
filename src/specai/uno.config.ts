@@ -153,6 +153,7 @@ export default defineConfig({
     ['bg-fill-0', { 'background-color': 'var(--fill-0)' }],
     ['bg-fill-white-to-black', { 'background-color': 'var(--fill-white-to-black)' }],
     ['border-special', { 'border-color': 'var(--border-special)' }],
+    ['bg-mask', { 'background-color': 'var(--mask-bg)' }],
 
     // Wiggle animation for attention indicators (e.g. pending permission badge)
     // Shakes briefly then pauses — 3s cycle, active in first ~20%

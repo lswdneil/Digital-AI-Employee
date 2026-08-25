@@ -160,19 +160,19 @@
 }
 
 .app-titlebar__button:hover {
-  background-color: rgba(0, 0, 0, 0.08);
+  background-color: var(--color-fill-2);
 }
 
 .app-titlebar__button:active {
-  background-color: rgba(0, 0, 0, 0.14);
+  background-color: var(--color-fill-3);
 }
 
 [data-theme='dark'] .app-titlebar__button:hover {
-  background-color: rgba(255, 255, 255, 0.1);
+  background-color: var(--color-fill-2);
 }
 
 [data-theme='dark'] .app-titlebar__button:active {
-  background-color: rgba(255, 255, 255, 0.16);
+  background-color: var(--color-fill-3);
 }
 
 .app-titlebar__button:disabled,
@@ -229,19 +229,19 @@
 }
 
 .app-window-controls__button:hover {
-  background-color: rgba(128, 128, 128, 0.2);
+  background-color: var(--color-fill-2);
 }
 
 .app-window-controls__button:active {
-  background-color: rgba(128, 128, 128, 0.3);
+  background-color: var(--color-fill-3);
 }
 
 .app-window-controls__button--close:hover {
-  background-color: #e81123;
-  color: #fff;
+  background-color: rgb(var(--danger-6));
+  color: var(--color-white);
 }
 
 .app-window-controls__button--close:active {
-  background-color: #c10f1f;
-  color: #fff;
+  background-color: rgb(var(--danger-7));
+  color: var(--color-white);
 }

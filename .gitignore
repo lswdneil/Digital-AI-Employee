@@ -28,3 +28,6 @@ Desktop.ini
 
 # Embedded read-only references
 refer/*
+
+# stray resource copies (not part of repo)
+/logo/logo.png

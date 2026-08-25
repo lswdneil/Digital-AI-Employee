@@ -1123,5 +1123,16 @@
   "emailAssistantCleared": "メールアシスタント設定をクリアしました",
   "emailAssistantAddAnother": "アカウントを追加",
   "emailNewMailTitle": "新しいメール",
-  "emailNewMailMore": "合計 {{count}} 件の新着メール"
+  "emailNewMailMore": "合計 {{count}} 件の新着メール",
+  "contactUs": "お問い合わせ",
+  "featureWip": "機能開発中です。ご期待ください",
+  "cloudUpdateWip": "クラウド更新サービスは開発中です",
+  "companyName": "玄同未来（上海）人工知能（内部テスト）",
+  "versionBadge": "SPEC 1号 デジタル従業員 v{{version}}",
+  "channels.wecomCallback.title": "企業微信コールバック URL の説明",
+  "channels.wecomCallback.local": "ローカル Callback URL: {{url}}",
+  "channels.wecomCallback.lan": "LAN Callback URL: {{url}}",
+  "channels.wecomCallback.public": "公開 Callback URL（設定値）: {{url}}",
+  "channels.wecomCallback.hint": "WebUI リモートアクセス（LAN）を有効にするだけでは、通常は企業微信コールバックを直接通過できません。企業微信サーバーにはアクセス可能な公開 HTTPS アドレスが必要です。",
+  "channels.wecomCallback.suggest": "提案：リバースプロキシ + 証明書を使用するか、Cloudflare Tunnel / ngrok で本機にマッピングしてください。"
 }

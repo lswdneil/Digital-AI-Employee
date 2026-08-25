@@ -73,12 +73,15 @@ const MessageStatsLine: React.FC<{
   if (runtimeStats && (runtimeStats.steps > 0 || runtimeStats.turns > 0)) {
     groups.push(
       <span key='counts' className={styles.groupCounts}>
-        {runtimeStats.turns} 轮 · {runtimeStats.steps} 步
+        {t('messages.stats.turnsSteps', '{{turns}} 轮 · {{steps}} 步', {
+          turns: runtimeStats.turns,
+          steps: runtimeStats.steps,
+        })}
       </span>
     );
     const durations: string[] = [];
-    if (runtimeStats.llmMs > 0) durations.push(`模型 ${formatDuration(runtimeStats.llmMs)}`);
-    if (runtimeStats.toolMs > 0) durations.push(`工具 ${formatDuration(runtimeStats.toolMs)}`);
+    if (runtimeStats.llmMs > 0) durations.push(t('messages.stats.model', '模型 {{duration}}', { duration: formatDuration(runtimeStats.llmMs) }));
+    if (runtimeStats.toolMs > 0) durations.push(t('messages.stats.tool', '工具 {{duration}}', { duration: formatDuration(runtimeStats.toolMs) }));
     if (durations.length > 0) {
       groups.push(
         <span key='durations' className={styles.groupDurations}>
@@ -93,21 +96,22 @@ const MessageStatsLine: React.FC<{
   if (cacheHit !== null) {
     groups.push(
       <span key='cacheHit' className={styles.groupCacheHit}>
-        缓存命中 <b className={styles.cacheHit}>{cacheHit}%</b>
+        {t('messages.stats.cacheHit', '缓存命中')} <b className={styles.cacheHit}>{cacheHit}%</b>
       </span>
     );
   }
 
   groups.push(
     <span key='tokens' className={styles.groupTokens}>
-      输入 <b className={styles.input}>{formatTokens(inputTokens ?? 0)}</b>
+      {t('messages.stats.input', '输入')} <b className={styles.input}>{formatTokens(inputTokens ?? 0)}</b>
       {' · '}
-      输出 <b className={styles.output}>{formatTokens(outputTokens ?? 0)}</b>
+      {t('messages.stats.output', '输出')} <b className={styles.output}>{formatTokens(outputTokens ?? 0)}</b>
       {runtimeStats && runtimeStats.outputTokens > 0 && runtimeStats.llmMs > 0 ? (
         <span className={styles.throughput}>
           {' · '}
-          {formatTokens(Math.round((runtimeStats.outputTokens / (runtimeStats.llmMs / 1000)) * 10) / 10)}
-          tok/s
+          {t('messages.stats.throughput', '{{tokens}} tok/s', {
+            tokens: formatTokens(Math.round((runtimeStats.outputTokens / (runtimeStats.llmMs / 1000)) * 10) / 10),
+          })}
         </span>
       ) : null}
     </span>
@@ -116,7 +120,7 @@ const MessageStatsLine: React.FC<{
   if (costText) {
     groups.push(
       <span key='cost' className={styles.groupCost}>
-        成本 <b className={styles.cost}>{costText}</b>
+        {t('messages.stats.cost', '成本')} <b className={styles.cost}>{costText}</b>
       </span>
     );
   }
@@ -129,7 +133,7 @@ const MessageStatsLine: React.FC<{
           {group}
         </React.Fragment>
       ))}
-      <span className={styles.label}>tokens · 本回合</span>
+      <span className={styles.label}>{t('messages.stats.label', 'tokens · 本回合')}</span>
     </div>
   );
 };

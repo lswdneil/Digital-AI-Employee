@@ -71,5 +71,16 @@
     "conversation_idLabel": "Conversation ID",
     "file_nameLabel": "File Name",
     "file_namePlaceholder": "conversation-export"
+  },
+  "stats": {
+    "turnsSteps": "{{turns}} turns · {{steps}} steps",
+    "model": "Model {{duration}}",
+    "tool": "Tool {{duration}}",
+    "cacheHit": "Cache hit",
+    "input": "In",
+    "output": "Out",
+    "throughput": "{{tokens}} tok/s",
+    "cost": "Cost",
+    "label": "tokens · this turn"
   }
 }

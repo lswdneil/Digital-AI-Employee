@@ -564,7 +564,7 @@ const MultiAgentOrchestrator: React.FC<{ teamId: string; conversationId: string 
 
       {/* Quality Check Result Modal */}
       {qualityOpen && qualityResult && (
-        <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/30' onClick={() => setQualityOpen(false)}>
+        <div className='fixed inset-0 z-50 flex items-center justify-center bg-mask' onClick={() => setQualityOpen(false)}>
           <div className='w-[480px] max-w-[90vw] max-h-[70vh] bg-bg-1 rd-12px shadow-xl flex flex-col' onClick={(e) => e.stopPropagation()}>
             <div className='flex items-center justify-between px-16px py-12px border-b-1 border-solid border-arco-2'>
               <Typography.Text className='text-15px font-semibold'>
@@ -608,7 +608,7 @@ const MultiAgentOrchestrator: React.FC<{ teamId: string; conversationId: string 
 
       {/* Clarify Dialogue Modal */}
       {clarifyOpen && (
-        <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/30' onClick={() => setClarifyOpen(false)}>
+        <div className='fixed inset-0 z-50 flex items-center justify-center bg-mask' onClick={() => setClarifyOpen(false)}>
           <div className='w-[500px] max-w-[90vw] max-h-[80vh] bg-bg-1 rd-12px shadow-xl flex flex-col' onClick={(e) => e.stopPropagation()}>
             <div className='flex items-center justify-between px-16px py-12px border-b-1 border-solid border-arco-2'>
               <Typography.Text className='text-15px font-semibold'>

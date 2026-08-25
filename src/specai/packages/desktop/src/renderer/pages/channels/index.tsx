@@ -318,7 +318,7 @@ const ChannelsPage: React.FC = () => {
               {platform === 'weixin' ? (
                 <>
                   <span className={`inline-block w-6px h-6px rd-50% ${monitorRunning ? 'bg-success-6' : 'bg-danger-6'}`} />
-                  <span>{monitorRunning ? '手机在线' : '手机离线'}</span>
+                  <span>{monitorRunning ? t('channels.phone.online', '手机在线') : t('channels.phone.offline', '手机离线')}</span>
                 </>
               ) : (
                 <span>
@@ -345,15 +345,15 @@ const ChannelsPage: React.FC = () => {
                 <img src={info.logo} alt={platform} className='w-24px h-24px object-contain' />
               </div>
               <div className='font-500 text-14px text-t-secondary'>
-                {platform === 'weixin' ? '📱 请先在手机微信中发送一条消息给机器人' : t('clawEmptyHeroNeedsInbound', 'Send the first message from the channel to start')}
+                {platform === 'weixin' ? t('channels.weixin.emptyTitle') : t('clawEmptyHeroNeedsInbound', 'Send the first message from the channel to start')}
               </div>
               <div className='max-w-300px text-center leading-5'>
                 {platform === 'weixin'
-                  ? '扫码连接后，需要在手机微信中给机器人发第一条消息建立会话，之后消息会自动同步到此处。'
+                  ? t('channels.weixin.emptyHint')
                   : 'Connect to the channel and send your first message there.'}
               </div>
               <div className='text-12px bg-fill-2 rd-8px px-12px py-8px mt-4px text-t-tertiary'>
-                {platform === 'weixin' ? '本地发送的消息暂不支持同步到微信' : 'Messages sent locally will sync to the channel.'}
+                {platform === 'weixin' ? t('channels.weixin.emptySync') : 'Messages sent locally will sync to the channel.'}
               </div>
             </div>
           )}
@@ -457,7 +457,7 @@ const ChannelsPage: React.FC = () => {
             )}
           </div>
           {qr.status === 'showing' && <div className='text-12px text-t-tertiary'>{t('clawAddImOfficialQrTimeLeft', '剩余 {{seconds}}s', { seconds: qr.timeLeft })}</div>}
-          {qr.status === 'success' && <div className='text-13px font-500 text-success-6'>{saving ? '绑定中...' : '已连接!'}</div>}
+          {qr.status === 'success' && <div className='text-13px font-500 text-success-6'>{saving ? t('channels.status.binding') : t('channels.status.connected')}</div>}
         </div>
         <div className='text-13px text-t-tertiary text-center max-w-320px leading-6'>
           <div className='font-500 mb-2px text-t-secondary'>{t('connectPhoneScanHint', '用手机扫描二维码连接')}</div>

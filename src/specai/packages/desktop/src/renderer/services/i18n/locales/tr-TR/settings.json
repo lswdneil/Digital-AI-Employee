@@ -1121,5 +1121,16 @@
   "emailAssistantCleared": "E-posta asistanı yapılandırması temizlendi",
   "emailAssistantAddAnother": "Hesap Ekle",
   "emailNewMailTitle": "Yeni e-posta",
-  "emailNewMailMore": "Toplam {{count}} yeni e-posta"
+  "emailNewMailMore": "Toplam {{count}} yeni e-posta",
+  "contactUs": "Bize Ulaşın",
+  "featureWip": "Özellik geliştirme aşamasında, takipte kalın",
+  "cloudUpdateWip": "Bulut güncelleme servisi geliştirme aşamasında",
+  "companyName": "Xuantong Future (Şanghay) AI (İç Test)",
+  "versionBadge": "SPEC 1# Dijital Çalışan v{{version}}",
+  "channels.wecomCallback.title": "WeCom callback URL rehberi",
+  "channels.wecomCallback.local": "Yerel Callback URL: {{url}}",
+  "channels.wecomCallback.lan": "LAN Callback URL: {{url}}",
+  "channels.wecomCallback.public": "Genel Callback URL (yapılandırılmış): {{url}}",
+  "channels.wecomCallback.hint": "Yalnızca WebUI uzaktan erişimini (LAN) açmak genellikle WeCom callback'leri için yeterli değildir. WeCom sunucuları erişilebilir bir genel HTTPS adresi gerektirir.",
+  "channels.wecomCallback.suggest": "Öneri: sertifikalı bir ters proxy kullanın veya Cloudflare Tunnel / ngrok ile bu makineye yönlendirin."
 }

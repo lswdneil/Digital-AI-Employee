@@ -6,5 +6,18 @@
     "telegram": "Telegram",
     "dingtalk": "DingTalk",
     "weixin": "WeChat"
+  },
+  "phone": {
+    "online": "Telefon çevrimiçi",
+    "offline": "Telefon çevrimdışı"
+  },
+  "weixin": {
+    "emptyTitle": "📱 Önce telefonda WeChat'ten robota bir mesaj gönderin",
+    "emptyHint": "QR kod ile bağlandıktan sonra, oturumu başlatmak için telefonda WeChat'ten robota ilk mesajı gönderin; sonrasında mesajlar otomatik olarak buraya senkronize edilir.",
+    "emptySync": "Yerel olarak gönderilen mesajlar WeChat'e senkronize edilmez."
+  },
+  "status": {
+    "binding": "Bağlanıyor...",
+    "connected": "Bağlandı!"
   }
 }

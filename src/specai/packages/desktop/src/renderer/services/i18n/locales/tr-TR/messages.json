@@ -71,5 +71,16 @@
     "conversation_idLabel": "Konuşma ID",
     "file_nameLabel": "Dosya adı",
     "file_namePlaceholder": "conversation-export"
+  },
+  "stats": {
+    "turnsSteps": "{{turns}} tur · {{steps}} adım",
+    "model": "Model {{duration}}",
+    "tool": "Araç {{duration}}",
+    "cacheHit": "Önbellek isabeti",
+    "input": "Giriş",
+    "output": "Çıkış",
+    "throughput": "{{tokens}} tok/s",
+    "cost": "Maliyet",
+    "label": "tokens · bu tur"
   }
 }

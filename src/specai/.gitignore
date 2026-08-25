@@ -216,3 +216,7 @@ graphify-out/
 
 .snow/
 .employee1-sessions/
+
+# oxlint output scratch
+oxlint-*.txt
+

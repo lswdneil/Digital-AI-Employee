@@ -1123,5 +1123,16 @@
   "emailAssistantCleared": "이메일 어시스턴트 구성이 삭제되었습니다",
   "emailAssistantAddAnother": "계정 추가",
   "emailNewMailTitle": "새 이메일",
-  "emailNewMailMore": "총 {{count}}개의 새 이메일"
+  "emailNewMailMore": "총 {{count}}개의 새 이메일",
+  "contactUs": "문의하기",
+  "featureWip": "기능 개발 중입니다. 기대해 주세요",
+  "cloudUpdateWip": "클라우드 업데이트 서비스 개발 중입니다",
+  "companyName": "쉬안퉁 퓨처 (상하이) AI (내부 테스트)",
+  "versionBadge": "SPEC 1호 디지털 직원 v{{version}}",
+  "channels.wecomCallback.title": "위챗 워크 콜백 URL 안내",
+  "channels.wecomCallback.local": "로컬 Callback URL: {{url}}",
+  "channels.wecomCallback.lan": "LAN Callback URL: {{url}}",
+  "channels.wecomCallback.public": "공개 Callback URL(설정값): {{url}}",
+  "channels.wecomCallback.hint": "WebUI 원격 액세스(LAN)만 활성화하면 일반적으로 위챗 워크 콜백을 직접 통과할 수 없습니다. 위챗 워크 서버에는 접근 가능한 공개 HTTPS 주소가 필요합니다.",
+  "channels.wecomCallback.suggest": "제안: 리버스 프록시 + 인증서를 사용하거나 Cloudflare Tunnel / ngrok으로 이 컴퓨터에 매핑하세요."
 }

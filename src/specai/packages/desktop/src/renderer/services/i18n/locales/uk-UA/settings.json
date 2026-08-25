@@ -1122,5 +1122,16 @@
   "emailAssistantCleared": "Конфігурацію поштового асистента видалено",
   "emailAssistantAddAnother": "Додати акаунт",
   "emailNewMailTitle": "Новий лист",
-  "emailNewMailMore": "Усього {{count}} нових листів"
+  "emailNewMailMore": "Усього {{count}} нових листів",
+  "contactUs": "Зв'язатися з нами",
+  "featureWip": "Функція в розробці, слідкуйте за оновленнями",
+  "cloudUpdateWip": "Сервіс хмарних оновлень у розробці",
+  "companyName": "Xuantong Future (Шанхай) AI (внутрішнє тестування)",
+  "versionBadge": "SPEC 1# цифровий співробітник v{{version}}",
+  "channels.wecomCallback.title": "Інструкція з callback URL WeCom",
+  "channels.wecomCallback.local": "Локальний Callback URL: {{url}}",
+  "channels.wecomCallback.lan": "LAN Callback URL: {{url}}",
+  "channels.wecomCallback.public": "Публічний Callback URL (налаштовано): {{url}}",
+  "channels.wecomCallback.hint": "Лише ввімкнення віддаленого доступу WebUI (LAN) зазвичай недостатньо для callback WeCom. Серверам WeCom потрібна доступна публічна HTTPS-адреса.",
+  "channels.wecomCallback.suggest": "Рекомендація: використовуйте зворотний проксі з сертифікатом або Cloudflare Tunnel / ngrok для переадресації на цю машину."
 }
