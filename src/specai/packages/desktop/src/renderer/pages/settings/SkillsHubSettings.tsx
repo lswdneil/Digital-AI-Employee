@@ -150,6 +150,14 @@ const SkillsHubSettings: React.FC<SkillsHubSettingsProps> = ({ withWrapper = tru
     }
   };
 
+  const openSkillDir = async (dir: string) => {
+    try {
+      await ipcBridge.shell.openFolderWith.invoke({ folder_path: dir, tool: 'explorer' });
+    } catch (error) {
+      console.error('Failed to open skills folder:', error);
+    }
+  };
+
   const mainContent = (
     <div className='flex flex-col h-full w-full'>
       <div className='space-y-16px pb-24px'>
@@ -194,22 +202,28 @@ const SkillsHubSettings: React.FC<SkillsHubSettingsProps> = ({ withWrapper = tru
             <Button
               data-testid='btn-manual-import'
               onClick={handleManualImport}
+              type='primary'
               className='shrink-0'
             >
-              <FolderOpen size={15} className='text-t-secondary' />
+              <FolderOpen size={15} />
               <span className='text-13px font-medium'>
                 {t('settings.skillsHub.manualImport', { defaultValue: 'Import from Folder' })}
               </span>
             </Button>
           </div>
 
-          {/* Path Display moved below the toolbar */}
+          {/* Path Display moved below the toolbar — click to open the skills folder */}
           {skillPaths && (
-            <div className='flex items-center gap-8px text-12px text-t-tertiary font-mono bg-transparent py-4px mb-16px relative z-10 pt-4px border-t border-t-transparent'>
-              <FolderOpen size={16} className='shrink-0' />
-              <span className='truncate' title={skillPaths.user_skills_dir}>
-                {skillPaths.user_skills_dir}
-              </span>
+            <div className='flex items-center gap-8px text-12px text-t-tertiary font-mono mt-12px mb-16px relative z-10'>
+              <button
+                type='button'
+                className='flex items-center gap-8px min-w-0 border-none bg-transparent p-0 cursor-pointer text-inherit hover:text-primary-6 transition-colors'
+                onClick={() => void openSkillDir(skillPaths.user_skills_dir)}
+                title={t('settings.skillsHub.openSkillDir', { defaultValue: 'Open skills folder' })}
+              >
+                <FolderOpen size={16} className='shrink-0' />
+                <span className='truncate'>{skillPaths.user_skills_dir}</span>
+              </button>
             </div>
           )}
 

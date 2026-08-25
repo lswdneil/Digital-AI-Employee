@@ -28,7 +28,8 @@
     "customPathLabel": "スキルディレクトリパス",
     "customPathPlaceholder": "例：C:\\Users\\me\\.mytools\\skills",
     "searchPlaceholder": "スキルを検索...",
-    "noSearchResults": "関連するスキルが見つかりません"
+    "noSearchResults": "関連するスキルが見つかりません",
+    "openSkillDir": "スキルフォルダを開く"
   },
   "authMethod": "認証",
   "geminiApiKey": "Gemini API キー",

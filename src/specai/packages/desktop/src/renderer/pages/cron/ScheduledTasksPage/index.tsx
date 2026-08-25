@@ -152,7 +152,7 @@ const ScheduledTasksPage: React.FC = () => {
                 <div
                   key={job.id}
                   className={classNames(
-                    'group flex cursor-pointer flex-col border border-solid border-[var(--color-border-2)] bg-fill-1 transition-colors duration-200 hover:border-[var(--color-border-3)] hover:shadow-sm',
+                    'group flex cursor-pointer flex-col card transition-colors duration-200 hover:shadow-sm',
                     isMobile ? 'rounded-12px px-16px py-16px' : 'rounded-12px px-20px py-18px'
                   )}
                   onClick={() => handleGoToDetail(job)}

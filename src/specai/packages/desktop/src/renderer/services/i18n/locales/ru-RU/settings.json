@@ -28,7 +28,8 @@
     "customPathLabel": "Путь к директории навыков",
     "customPathPlaceholder": "например, C:\\Users\\me\\.mytools\\skills",
     "searchPlaceholder": "Поиск навыков...",
-    "noSearchResults": "Навыки не найдены"
+    "noSearchResults": "Навыки не найдены",
+    "openSkillDir": "Открыть папку навыков"
   },
   "authMethod": "Аутентификация",
   "geminiApiKey": "API-ключ Gemini",

@@ -28,7 +28,8 @@
     "customPathLabel": "Beceri Dizin Yolu",
     "customPathPlaceholder": "Örn: C:\\Users\\me\\.mytools\\skills",
     "searchPlaceholder": "Beceri ara...",
-    "noSearchResults": "İlgili beceri bulunamadı"
+    "noSearchResults": "İlgili beceri bulunamadı",
+    "openSkillDir": "Beceri klasörünü aç"
   },
   "authMethod": "Kimlik Doğrulama",
   "geminiApiKey": "Gemini API Anahtarı",

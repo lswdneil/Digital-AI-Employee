@@ -178,8 +178,26 @@ export default defineConfig({
     },
   ],
   // 基础配置
+  // 品牌 UI 语义快捷类：全项目卡片/交互语言统一（见 UI-GUIDELINES.md）
+  // Brand UI semantic shortcuts — the single card/interaction language for the whole app.
   shortcuts: {
     'flex-center': 'flex items-center justify-center',
+
+    // 标准卡片：实色底 + 细边框 + 12px 圆角（唯一卡片语言）
+    // hover 直接内嵌（UnoCSS 快捷类内嵌套 hover 变体可能不生成，故平铺）
+    card: 'bg-2 rd-12px border-1 border-solid border-arco-2 hover:bg-3 hover:border-arco-3',
+
+    // 卡片选中态：品牌浅底 + 品牌边框
+    'card-selected': 'bg-primary-1 border-primary-5',
+
+    // 卡片内可点区域 hover（轻量反馈，适合列表行）
+    'row-hover': 'hover:bg-fill-2',
+
+    // 品牌主按钮（系统主题色）
+    'btn-primary': 'bg-primary-6 text-white hover:bg-primary-7',
+
+    // 卡片工具行（标题/搜索/操作按钮所在行，与内容拉开间距）
+    'card-toolbar': 'flex items-center justify-between gap-12px mb-16px',
   },
   theme: {
     colors: {

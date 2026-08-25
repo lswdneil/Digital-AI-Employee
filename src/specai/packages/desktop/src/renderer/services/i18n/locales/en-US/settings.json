@@ -28,7 +28,8 @@
     "customPathLabel": "Skill Directory Path",
     "customPathPlaceholder": "e.g. C:\\Users\\me\\.mytools\\skills",
     "searchPlaceholder": "Search skills...",
-    "noSearchResults": "No matching skills found"
+    "noSearchResults": "No matching skills found",
+    "openSkillDir": "Open skills folder"
   },
   "authMethod": "Authentication",
   "geminiApiKey": "Gemini API Key",
