@@ -15,6 +15,7 @@ import { useDeviceId } from '@/renderer/hooks/system/useDeviceId';
 import FeedbackReportModal from './FeedbackReportModal';
 import HelpDocModal from './HelpDocModal';
 import ChangelogModal from './ChangelogModal';
+import ContactModal from './ContactModal';
 
 // __APP_VERSION__ is injected by electron.vite.config.ts `define:` from the
 // repo-root package.json. The previous `import packageJson from
@@ -35,9 +36,9 @@ const AboutModalContent: React.FC = () => {
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [showChangelogModal, setShowChangelogModal] = useState(false);
+  const [showContactModal, setShowContactModal] = useState(false);
   const [message, messageContext] = Message.useMessage();
   const { deviceId, loading } = useDeviceId();
-  const notYet = () => message.info?.(t('settings.featureWip', { defaultValue: '功能开发中，敬请期待' }));
   const GITHUB_URL = 'https://github.com/lswdneil/Digital-AI-Employee';
   const OFFICIAL_WEBSITE_URL = 'https://www.spec-ai.cn';
   const openGitHub = () => window.open(GITHUB_URL, '_blank', 'noopener');
@@ -69,7 +70,7 @@ const AboutModalContent: React.FC = () => {
     },
     {
       title: t('settings.contactUs', { defaultValue: '联系我们' }),
-      onClick: notYet,
+      onClick: () => setShowContactModal(true),
       icon: <Right theme='outline' size='16' />,
     },
     {
@@ -175,6 +176,7 @@ const AboutModalContent: React.FC = () => {
       <FeedbackReportModal visible={showFeedbackModal} onCancel={() => setShowFeedbackModal(false)} />
       <HelpDocModal visible={showHelpModal} onCancel={() => setShowHelpModal(false)} />
       <ChangelogModal visible={showChangelogModal} onCancel={() => setShowChangelogModal(false)} />
+      <ContactModal visible={showContactModal} onCancel={() => setShowContactModal(false)} />
     </div>
   );
 };

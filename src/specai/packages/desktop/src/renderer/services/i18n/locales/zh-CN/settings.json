@@ -1135,5 +1135,12 @@
   "channels.wecomCallback.lan": "局域网 Callback URL: {{url}}",
   "channels.wecomCallback.public": "公网 Callback URL(配置值): {{url}}",
   "channels.wecomCallback.hint": "仅开启 WebUI 远程访问（LAN）通常不能直接通过企微回调。企微服务器需要可访问的公网 HTTPS 地址。",
-  "channels.wecomCallback.suggest": "建议：使用反向代理 + 证书，或 Cloudflare Tunnel / ngrok 映射到本机。"
+  "channels.wecomCallback.suggest": "建议：使用反向代理 + 证书，或 Cloudflare Tunnel / ngrok 映射到本机。",
+  "contactEmailLabel": "邮箱",
+  "contactEmailHint": "发送邮件给我们，通常在 1-2 个工作日内回复",
+  "contactEmailCopy": "复制邮箱",
+  "contactEmailCopied": "邮箱已复制",
+  "contactWechatLabel": "微信",
+  "contactWechatHint": "扫描二维码添加 1号员工 企业微信，随时联系",
+  "contactTitle": "联系我们"
 }

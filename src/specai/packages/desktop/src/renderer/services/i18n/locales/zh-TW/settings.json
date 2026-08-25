@@ -1140,5 +1140,12 @@
   "channels.wecomCallback.lan": "區域網路 Callback URL: {{url}}",
   "channels.wecomCallback.public": "公網 Callback URL(設定值): {{url}}",
   "channels.wecomCallback.hint": "僅開啟 WebUI 遠端存取（LAN）通常不能直接通過企微回調。企微伺服器需要可存取的公網 HTTPS 位址。",
-  "channels.wecomCallback.suggest": "建議：使用反向代理 + 憑證，或 Cloudflare Tunnel / ngrok 映射到本機。"
+  "channels.wecomCallback.suggest": "建議：使用反向代理 + 憑證，或 Cloudflare Tunnel / ngrok 映射到本機。",
+  "contactEmailLabel": "信箱",
+  "contactEmailHint": "寄信給我們，通常 1-2 個工作日內回覆",
+  "contactEmailCopy": "複製信箱",
+  "contactEmailCopied": "信箱已複製",
+  "contactWechatLabel": "微信",
+  "contactWechatHint": "掃描 QR Code 加入 1號員工 企業微信，隨時聯絡",
+  "contactTitle": "聯絡我們"
 }

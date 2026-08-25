@@ -1134,5 +1134,12 @@
   "channels.wecomCallback.lan": "LAN Callback URL: {{url}}",
   "channels.wecomCallback.public": "公開 Callback URL（設定値）: {{url}}",
   "channels.wecomCallback.hint": "WebUI リモートアクセス（LAN）を有効にするだけでは、通常は企業微信コールバックを直接通過できません。企業微信サーバーにはアクセス可能な公開 HTTPS アドレスが必要です。",
-  "channels.wecomCallback.suggest": "提案：リバースプロキシ + 証明書を使用するか、Cloudflare Tunnel / ngrok で本機にマッピングしてください。"
+  "channels.wecomCallback.suggest": "提案：リバースプロキシ + 証明書を使用するか、Cloudflare Tunnel / ngrok で本機にマッピングしてください。",
+  "contactEmailLabel": "メール",
+  "contactEmailHint": "メールでご連絡ください（通常 1〜2 営業日で返信）",
+  "contactEmailCopy": "メールをコピー",
+  "contactEmailCopied": "メールをコピーしました",
+  "contactWechatLabel": "WeChat",
+  "contactWechatHint": "QRコードをスキャンして WeChat で 1号社員 を追加",
+  "contactTitle": "お問い合わせ"
 }

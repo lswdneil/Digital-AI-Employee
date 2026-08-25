@@ -1132,5 +1132,12 @@
   "channels.wecomCallback.lan": "LAN Callback URL: {{url}}",
   "channels.wecomCallback.public": "Public Callback URL (configured): {{url}}",
   "channels.wecomCallback.hint": "Enabling WebUI remote access (LAN) alone is usually not enough for WeCom callbacks. WeCom servers need an accessible public HTTPS address.",
-  "channels.wecomCallback.suggest": "Suggestion: use a reverse proxy with a certificate, or map to this machine via Cloudflare Tunnel / ngrok."
+  "channels.wecomCallback.suggest": "Suggestion: use a reverse proxy with a certificate, or map to this machine via Cloudflare Tunnel / ngrok.",
+  "contactEmailLabel": "Email",
+  "contactEmailHint": "Send us an email — usually replied within 1-2 business days",
+  "contactEmailCopy": "Copy email",
+  "contactEmailCopied": "Email copied",
+  "contactWechatLabel": "WeChat",
+  "contactWechatHint": "Scan the QR code to add Employee #1 on WeChat",
+  "contactTitle": "Contact Us"
 }

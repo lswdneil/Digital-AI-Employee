@@ -1132,5 +1132,12 @@
   "channels.wecomCallback.lan": "LAN Callback URL: {{url}}",
   "channels.wecomCallback.public": "Genel Callback URL (yapılandırılmış): {{url}}",
   "channels.wecomCallback.hint": "Yalnızca WebUI uzaktan erişimini (LAN) açmak genellikle WeCom callback'leri için yeterli değildir. WeCom sunucuları erişilebilir bir genel HTTPS adresi gerektirir.",
-  "channels.wecomCallback.suggest": "Öneri: sertifikalı bir ters proxy kullanın veya Cloudflare Tunnel / ngrok ile bu makineye yönlendirin."
+  "channels.wecomCallback.suggest": "Öneri: sertifikalı bir ters proxy kullanın veya Cloudflare Tunnel / ngrok ile bu makineye yönlendirin.",
+  "contactEmailLabel": "E-posta",
+  "contactEmailHint": "Bize e-posta gönderin — genellikle 1-2 iş günü içinde yanıtlarız",
+  "contactEmailCopy": "E-postayı kopyala",
+  "contactEmailCopied": "E-posta kopyalandı",
+  "contactWechatLabel": "WeChat",
+  "contactWechatHint": "1 Nolu Çalışanı WeChat'te eklemek için QR kodu tarayın",
+  "contactTitle": "Bize Ulaşın"
 }

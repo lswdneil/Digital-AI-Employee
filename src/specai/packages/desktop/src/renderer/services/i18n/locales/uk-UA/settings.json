@@ -1133,5 +1133,12 @@
   "channels.wecomCallback.lan": "LAN Callback URL: {{url}}",
   "channels.wecomCallback.public": "Публічний Callback URL (налаштовано): {{url}}",
   "channels.wecomCallback.hint": "Лише ввімкнення віддаленого доступу WebUI (LAN) зазвичай недостатньо для callback WeCom. Серверам WeCom потрібна доступна публічна HTTPS-адреса.",
-  "channels.wecomCallback.suggest": "Рекомендація: використовуйте зворотний проксі з сертифікатом або Cloudflare Tunnel / ngrok для переадресації на цю машину."
+  "channels.wecomCallback.suggest": "Рекомендація: використовуйте зворотний проксі з сертифікатом або Cloudflare Tunnel / ngrok для переадресації на цю машину.",
+  "contactEmailLabel": "Пошта",
+  "contactEmailHint": "Надішліть нам лист — зазвичай відповідаємо за 1-2 робочі дні",
+  "contactEmailCopy": "Копіювати",
+  "contactEmailCopied": "Пошту скопійовано",
+  "contactWechatLabel": "WeChat",
+  "contactWechatHint": "Відскануйте QR-код, щоб додати співробітника №1 у WeChat",
+  "contactTitle": "Зв'язатися з нами"
 }
