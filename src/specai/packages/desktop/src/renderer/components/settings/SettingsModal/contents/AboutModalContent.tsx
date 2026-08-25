@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import classNames from 'classnames';
 import { useSettingsViewMode } from '../settingsViewContext';
 import { useDeviceId } from '@/renderer/hooks/system/useDeviceId';
+import { openExternalUrl } from '@/renderer/utils/platform';
 
 import FeedbackReportModal from './FeedbackReportModal';
 import HelpDocModal from './HelpDocModal';
@@ -41,8 +42,9 @@ const AboutModalContent: React.FC = () => {
   const { deviceId, loading } = useDeviceId();
   const GITHUB_URL = 'https://github.com/lswdneil/Digital-AI-Employee';
   const OFFICIAL_WEBSITE_URL = 'https://www.spec-ai.cn';
-  const openGitHub = () => window.open(GITHUB_URL, '_blank', 'noopener');
-  const openOfficialWebsite = () => window.open(OFFICIAL_WEBSITE_URL, '_blank', 'noopener');
+  // 外链统一走外部浏览器（shell.openExternal），避免在应用内窗口加载外站（安全 + 一致）。
+  const openGitHub = () => void openExternalUrl(GITHUB_URL);
+  const openOfficialWebsite = () => void openExternalUrl(OFFICIAL_WEBSITE_URL);
 
   const handleCopyDeviceId = useCallback(() => {
     if (!deviceId) return;

@@ -12,6 +12,7 @@ import { Info } from '@icon-park/react';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import type { RefTextAreaType } from '@arco-design/web-react/es/Input/textarea';
 import { useTranslation } from 'react-i18next';
+import { openExternalUrl } from '@/renderer/utils/platform';
 
 // __APP_VERSION__ is injected by electron.vite.config.ts `define:` from the
 // repo-root package.json (same source as AboutModalContent).
@@ -208,7 +209,7 @@ const FeedbackReportModal: React.FC<FeedbackReportModalProps> = ({
       issueUrl.searchParams.set('title', title);
       issueUrl.searchParams.set('body', body);
 
-      window.open(issueUrl.toString(), '_blank', 'noopener,noreferrer');
+      await openExternalUrl(issueUrl.toString());
 
       Message.success(t('settings.bugReportSuccess'));
       resetForm();
