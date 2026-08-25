@@ -222,6 +222,20 @@ function getPluginConfig(pluginId: string): PluginConfig {
   return store.plugins[pluginId] || { enabled: false, credentials: {}, extra: {} };
 }
 
+/**
+ * Persist a plugin's config (credentials/extra) to disk without restarting it.
+ * Used by channels themselves (e.g. Lark approving a pairing code by reply)
+ * so authorizations survive app restarts — mirrors what the approve endpoint
+ * does after a settings-page approval.
+ */
+export function persistChannelPluginConfig(pluginId: string, extra: Record<string, unknown>): void {
+  const cfg = getPluginConfig(pluginId);
+  const newCfg: PluginConfig = { ...cfg, extra: { ...cfg.extra, ...extra } };
+  const s = readStore();
+  s.plugins[pluginId] = newCfg;
+  writeStore(s);
+}
+
 function buildPluginStatus(plugin: ChannelPlugin): IChannelPluginStatus {
   const cfg = getPluginConfig(plugin.id);
   const running = plugin.isRunning();

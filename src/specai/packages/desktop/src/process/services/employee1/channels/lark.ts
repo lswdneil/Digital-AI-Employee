@@ -25,7 +25,9 @@
  * - Bot self-messages are filtered to avoid self-reply loops.
  */
 
+import { randomUUID } from 'node:crypto'
 import type { ChannelPlugin, ChannelMessage, ChannelConfig } from './channel-plugin'
+import { appendChannelMessage, persistChannelPluginConfig } from '../routes/channels'
 
 // ---------------------------------------------------------------------------
 // Lark SDK – createLarkChannel (WebSocket long-connection transport)
@@ -381,6 +383,9 @@ export class LarkChannel implements ChannelPlugin {
     }
     this.authorizedUsers.set(pairing.platformUserId, user)
     this.pendingPairings.delete(code)
+    // Persist so the authorization survives an app restart (mirrors the
+    // settings-page approve endpoint).
+    persistChannelPluginConfig('lark', { authorizedUsers: this.getAuthorizedUsers() })
     if (this.onUserAuthorized) {
       this.onUserAuthorized(user)
     }
@@ -428,6 +433,13 @@ export class LarkChannel implements ChannelPlugin {
       }
       if (!openId || !text) return
 
+      // Persist the inbound message so the desktop channel UI can display it
+      // (mirrors weixin-bridge appendChannelMessage behavior).
+      appendChannelMessage('lark', {
+        id: messageId,
+        role: 'user', content: text, timestamp: message.createTime || Date.now(), platform: 'lark',
+      })
+
       // Fetch user display name if we haven't yet
       const displayName = message.senderName || this.authorizedUsers.get(openId)?.display_name
 
@@ -439,7 +451,12 @@ export class LarkChannel implements ChannelPlugin {
         const codeMatch = /^[A-Z0-9]{6}$/.exec(text)
         const approved = codeMatch ? this.tryApproveByCode(codeMatch[0], openId) : false
         if (approved) {
-          await this.send(chatId, '✅ 配对成功，现在可以开始对话了！', messageId)
+          const ok = '✅ 配对成功，现在可以开始对话了！'
+          await this.send(chatId, ok, messageId)
+          appendChannelMessage('lark', {
+            id: randomUUID().slice(0, 8),
+            role: 'assistant', content: ok, timestamp: Date.now(), platform: 'lark',
+          })
           return
         }
         await this.initiatePairing(openId, messageId, displayName)
@@ -470,16 +487,29 @@ export class LarkChannel implements ChannelPlugin {
 
       if (this.messageHandler) {
         try {
+          const t0 = Date.now()
+          console.log('[LarkChannel] forwarding to agent:', text.slice(0, 40))
           const response = await this.messageHandler(channelMsg)
+          console.log(`[LarkChannel] agent reply (${Date.now() - t0}ms):`, response ? response.slice(0, 40) : '(empty)')
           if (response) {
             await this.send(chatId, response, messageId)
+            appendChannelMessage('lark', {
+              id: randomUUID().slice(0, 8),
+              role: 'assistant', content: response, timestamp: Date.now(), platform: 'lark',
+            })
           }
         } catch (err: unknown) {
           console.error('[LarkChannel] Message handler error:', errMsg(err))
           try {
             await this.send(chatId, `❌ Error: ${errMsg(err)}`, messageId)
+            appendChannelMessage('lark', {
+              id: randomUUID().slice(0, 8),
+              role: 'assistant', content: `❌ Error: ${errMsg(err)}`, timestamp: Date.now(), platform: 'lark',
+            })
           } catch { /* ignore secondary send failures */ }
         }
+      } else {
+        console.warn('[LarkChannel] no messageHandler set — inbound dropped:', text.slice(0, 40))
       }
     } catch (err: unknown) {
       console.error('[LarkChannel] handleInboundMessage error:', errMsg(err))
@@ -527,6 +557,10 @@ export class LarkChannel implements ChannelPlugin {
       // Fallback to send if reply fails
       await this.send(openId, pairingText)
     }
+    appendChannelMessage('lark', {
+      id: randomUUID().slice(0, 8),
+      role: 'assistant', content: pairingText, timestamp: Date.now(), platform: 'lark',
+    })
   }
 
   /**
