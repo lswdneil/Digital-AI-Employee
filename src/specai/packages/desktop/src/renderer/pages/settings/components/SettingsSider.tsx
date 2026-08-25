@@ -4,6 +4,7 @@ import { type IExtensionSettingsTab } from '@/common/adapter/ipcBridge';
 import { useExtI18n } from '@/renderer/hooks/system/useExtI18n';
 import { useExtensionSettingsTabs } from '@/renderer/hooks/system/useExtensionSettingsTabs';
 import {
+  ArrowLeft,
   Cat,
   Communication,
   Computer,
@@ -198,12 +199,58 @@ const SettingsSider: React.FC<{ collapsed?: boolean; tooltipEnabled?: boolean }>
   }, [t, isDesktop, extensionTabs, resolveExtTabName]);
 
   const siderTooltipProps = getSiderTooltipProps(tooltipEnabled);
+
+  // 返回聊天/主界面：标题栏历史按钮只回退浏览栈，不保证能回到主界面（应用
+  // 启动即在设置页时栈底就是设置路径）。这里复用 Titlebar 维护的
+  // aion:last-non-settings-path（进入设置前的最后一个非设置路径），让设置
+  // 页左侧导航顶部始终能一键回到主界面。
+  const handleBackToChat = () => {
+    let target = '/guid';
+    try {
+      const stored = sessionStorage.getItem('aion:last-non-settings-path');
+      if (stored && !stored.startsWith('/settings')) target = stored;
+    } catch {
+      // ignore storage errors
+    }
+    Promise.resolve(navigate(target)).catch((error) => {
+      console.error('Navigation failed:', error);
+    });
+  };
+
   return (
     <div
       className={classNames('h-full settings-sider flex flex-col gap-2px overflow-y-auto overflow-x-hidden', {
         'settings-sider--collapsed': collapsed,
       })}
     >
+      {/* 返回聊天入口（替代原 footer 设置按钮的“返回聊天”功能） */}
+      <Tooltip {...siderTooltipProps} content={t('common.back', { defaultValue: 'Back to Chat' })} position='right'>
+        <div
+          data-testid='settings-sider-back'
+          className={classNames(
+            'settings-sider__back h-34px rd-8px flex items-center gap-8px group cursor-pointer relative overflow-hidden shrink-0 transition-colors mb-2px',
+            collapsed ? 'w-full justify-center px-0' : 'justify-start px-10px',
+            'hover:bg-fill-3 active:bg-fill-4'
+          )}
+          onClick={handleBackToChat}
+        >
+          <span className='size-22px flex items-center justify-center shrink-0 line-height-0'>
+            <ArrowLeft
+              theme='outline'
+              size='16'
+              strokeWidth={3}
+              className='block leading-none text-t-secondary'
+            />
+          </span>
+          <FlexFullContainer className='h-24px collapsed-hidden'>
+            <div className='settings-sider__item-label text-nowrap overflow-hidden inline-block w-full text-14px font-[500] lh-24px whitespace-nowrap text-t-primary'>
+              {t('common.back', { defaultValue: 'Back to Chat' })}
+            </div>
+          </FlexFullContainer>
+        </div>
+      </Tooltip>
+      {/* 分割线：返回入口与设置项之间 */}
+      {!collapsed && <div className='shrink-0 mb-2px h-1px bg-[var(--color-border-2)] mx-10px' />}
       {menus.map((item, index) => {
         const isSelected = pathname.includes(item.path);
         const groupHeaderKey = groupHeaderAt.get(index);
