@@ -31,6 +31,7 @@ import {
   recordEmailTaskDecision,
   setEmailTaskState,
   removeEmailTask,
+  classifyByRule,
   type EmailTaskCategory,
   type EmailTaskState,
 } from './email-task-store';
@@ -300,12 +301,21 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
       try {
         const input = JSON.parse(body) as { mails?: Array<{ uid: string | number; subject: string; from: string; date?: string }> };
         const mails = Array.isArray(input.mails) ? input.mails : [];
-        const synced = mails.map((m) => upsertEmailTask(getDataPath(), accountId, {
-          uid: m.uid,
-          subject: String(m.subject ?? ''),
-          from: String(m.from ?? ''),
-          date: m.date,
-        }));
+        const synced = mails.map((m) => {
+          const task = upsertEmailTask(getDataPath(), accountId, {
+            uid: m.uid,
+            subject: String(m.subject ?? ''),
+            from: String(m.from ?? ''),
+            date: m.date,
+          });
+          // Apply the same rule-based silent handling as the watcher
+          const cat = classifyByRule(m);
+          if (cat) {
+            const updated = setEmailTaskCategory(getDataPath(), accountId, m.uid, cat);
+            return updated ?? task;
+          }
+          return task;
+        });
         send(200, { ok: true, data: synced });
       } catch (e) {
         send(400, { ok: false, error: errMsg(e) });

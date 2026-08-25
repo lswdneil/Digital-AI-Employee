@@ -272,24 +272,7 @@ export class Employee1AgentService {
       : SessionManager.create(options.cwd ?? process.cwd(), sessionDir);
 
     // Build handoff tool(s) if we have registered targets
-    let handoffTools: Array<{ name: string; label: string; description: string; parameters: { type: string; properties: Record<string, unknown>; required: string[] }; execute: (args: Record<string, unknown>) => Promise<string> }> = [];
-    if (this._handoffTargets.size > 0) {
-      handoffTools = this.buildHandoffToolDefinitions();
-    }
-    const allCustomTools = [
-      ...(options.customTools || []),
-      ...handoffTools,
-      // Override the built-in bash tool with one that enforces a default
-      // timeout (see createBashOperationsWithDefaultTimeout). The SDK tool
-      // registry replaces built-ins by name, so registering 'bash' here swaps
-      // in the guarded version while keeping the standard behaviour and
-      // rendering. The model can still pass an explicit timeout per command.
-      createBashToolDefinition(options.cwd ?? process.cwd(), {
-        operations: createBashOperationsWithDefaultTimeout(),
-      }),
-      // Email assistant tools (thin MCP client over npx email-mcp).
-      ...this.buildEmailTools(),
-    ];
+    const tooling = this.buildSessionTooling();
 
     let result: Awaited<ReturnType<typeof createAgentSession>>;
     try {
@@ -301,8 +284,8 @@ export class Employee1AgentService {
       const modelRegistry = ModelRegistry.create(authStorage);
       result = await createAgentSession({
         model: model ?? getModel('anthropic', 'claude-sonnet-4-20250514'),
-        tools: options.tools ?? [...Employee1AgentService.EMAIL_TOOL_NAMES, 'read', 'bash', 'edit', 'write'],
-        customTools: allCustomTools as NonNullable<Parameters<typeof createAgentSession>[0]>['customTools'],
+        tools: options.tools ?? tooling.tools,
+        customTools: tooling.customTools,
         cwd: options.cwd ?? process.cwd(),
         sessionManager,
         authStorage,
@@ -397,31 +380,47 @@ export class Employee1AgentService {
   private async buildPoolSession(model?: CreateAgentSessionOptions['model']): Promise<{ session: AgentSession; sessionManager: SessionManager }> {
     const sessionDir = this.getSessionDir();
     const sessionManager = SessionManager.create(process.cwd(), sessionDir);
-    let handoffTools: Array<{ name: string; label: string; description: string; parameters: { type: string; properties: Record<string, unknown>; required: string[] }; execute: (args: Record<string, unknown>) => Promise<string> }> = [];
-    if (this._handoffTargets.size > 0) {
-      handoffTools = this.buildHandoffToolDefinitions();
-    }
-    const allCustomTools = [
-      ...handoffTools,
-      // bash with a default timeout — same guarded definition as initialize().
-      createBashToolDefinition(process.cwd(), {
-        operations: createBashOperationsWithDefaultTimeout(),
-      }),
-      // Email assistant tools (thin MCP client over npx email-mcp).
-      ...this.buildEmailTools(),
-    ];
+    const tooling = this.buildSessionTooling();
     const authStorage = AuthStorage.create();
     const modelRegistry = ModelRegistry.create(authStorage);
     const result = await createAgentSession({
       model: model ?? getModel('anthropic', 'claude-sonnet-4-20250514'),
-      tools: [...Employee1AgentService.EMAIL_TOOL_NAMES, 'read', 'bash', 'edit', 'write'],
-      customTools: allCustomTools as NonNullable<Parameters<typeof createAgentSession>[0]>['customTools'],
+      tools: tooling.tools,
+      customTools: tooling.customTools,
       cwd: process.cwd(),
       sessionManager,
       authStorage,
       modelRegistry,
     });
     return { session: result.session, sessionManager };
+  }
+
+  /** Shared tool allowlist + custom tool definitions for EVERY session kind
+   * (fresh initialize / fresh pool / restored pool / loadSession). Restored
+   * sessions MUST pass the same tools & customTools as fresh ones — otherwise
+   * the Pi SDK only activates the SDK defaults and email tools vanish after
+   * the first prompt ("Tool not found" on the second turn). */
+  private buildSessionTooling(): {
+    tools: string[];
+    customTools: NonNullable<Parameters<typeof createAgentSession>[0]>['customTools'];
+  } {
+    let handoffTools: Array<{ name: string; label: string; description: string; parameters: { type: string; properties: Record<string, unknown>; required: string[] }; execute: (args: Record<string, unknown>) => Promise<string> }> = [];
+    if (this._handoffTargets.size > 0) {
+      handoffTools = this.buildHandoffToolDefinitions();
+    }
+    const customTools = [
+      ...handoffTools,
+      // bash with a default timeout — same guarded definition everywhere.
+      createBashToolDefinition(process.cwd(), {
+        operations: createBashOperationsWithDefaultTimeout(),
+      }),
+      // Email assistant tools (thin MCP client over npx email-mcp).
+      ...this.buildEmailTools(),
+    ] as NonNullable<Parameters<typeof createAgentSession>[0]>['customTools'];
+    return {
+      tools: [...Employee1AgentService.EMAIL_TOOL_NAMES, 'read', 'bash', 'edit', 'write'],
+      customTools,
+    };
   }
 
   /** Restore a conversation's persisted session file into the pool. */
@@ -443,7 +442,13 @@ export class Employee1AgentService {
     if (!sessionFile) return null;
     try {
       const sessionManager = SessionManager.open(sessionFile, sessionDir, process.cwd());
-      const result = await createAgentSession({ cwd: process.cwd(), sessionManager });
+      const tooling = this.buildSessionTooling();
+      const result = await createAgentSession({
+        cwd: process.cwd(),
+        sessionManager,
+        tools: tooling.tools,
+        customTools: tooling.customTools,
+      });
       const entry: SessionPoolEntry = {
         convId,
         session: result.session,
@@ -964,9 +969,12 @@ export class Employee1AgentService {
     try {
       // Open the saved session file
       const sessionManager = SessionManager.open(sessionFile, sessionDir, process.cwd());
+      const tooling = this.buildSessionTooling();
       const result = await createAgentSession({
         cwd: process.cwd(),
         sessionManager,
+        tools: tooling.tools,
+        customTools: tooling.customTools,
       });
 
       this.session = result.session;
