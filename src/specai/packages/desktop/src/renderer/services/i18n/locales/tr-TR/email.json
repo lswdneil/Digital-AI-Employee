@@ -38,5 +38,13 @@
   "taskMarkPending": "Bekliyor işaretle",
   "taskMarkHandled": "İşlendi işaretle",
   "taskMarkIgnored": "Yoksay",
-  "chatTriage": "🧠 Çalışan sınıflaması"
+  "chatTriage": "🧠 Çalışan sınıflaması",
+  "briefToday": "Bugünkü özet",
+  "briefBody": "{{needs}} kararınızı bekliyor, {{risk}} risk, {{opp}} fırsat, {{handled}} işlendi",
+  "briefRefresh": "Yenile",
+  "taskApprove": "Onayla",
+  "taskApproveAndReply": "Onayla ve yanıtla",
+  "taskReject": "Reddet",
+  "taskLater": "Sonra",
+  "taskDecideLaterHint": "Sonra karar ver"
 }

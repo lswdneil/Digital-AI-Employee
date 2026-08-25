@@ -38,5 +38,13 @@
   "taskMarkPending": "Отметить ожидающим",
   "taskMarkHandled": "Отметить обработанным",
   "taskMarkIgnored": "Игнорировать",
-  "chatTriage": "🧠 Разбор сотрудником"
+  "chatTriage": "🧠 Разбор сотрудником",
+  "briefToday": "Сегодняшний отчёт",
+  "briefBody": "{{needs}} требуют решения, {{risk}} рисков, {{opp}} возможностей, {{handled}} обработано",
+  "briefRefresh": "Обновить",
+  "taskApprove": "Одобрить",
+  "taskApproveAndReply": "Одобрить и ответить",
+  "taskReject": "Отклонить",
+  "taskLater": "Позже",
+  "taskDecideLaterHint": "Решить позже"
 }

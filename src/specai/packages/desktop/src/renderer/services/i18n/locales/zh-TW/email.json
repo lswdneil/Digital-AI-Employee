@@ -38,5 +38,13 @@
   "taskMarkPending": "標記待處理",
   "taskMarkHandled": "標記已處理",
   "taskMarkIgnored": "忽略",
-  "chatTriage": "🧠 員工篩選"
+  "chatTriage": "🧠 員工篩選",
+  "briefToday": "今日簡報",
+  "briefBody": "{{needs}} 件待你決策，{{risk}} 件風險，{{opp}} 件機會，已處理 {{handled}} 件",
+  "briefRefresh": "重新整理",
+  "taskApprove": "批准",
+  "taskApproveAndReply": "批准並回覆",
+  "taskReject": "否決",
+  "taskLater": "稍後",
+  "taskDecideLaterHint": "稍後決定"
 }

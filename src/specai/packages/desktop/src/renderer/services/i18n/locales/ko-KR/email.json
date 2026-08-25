@@ -38,5 +38,13 @@
   "taskMarkPending": "대기로 표시",
   "taskMarkHandled": "처리됨으로 표시",
   "taskMarkIgnored": "무시",
-  "chatTriage": "🧠 직원 분류"
+  "chatTriage": "🧠 직원 분류",
+  "briefToday": "오늘 브리핑",
+  "briefBody": "{{needs}}건 처리 필요, {{risk}}건 위험, {{opp}}건 기회, {{handled}}건 처리됨",
+  "briefRefresh": "새로고침",
+  "taskApprove": "승인",
+  "taskApproveAndReply": "승인 및 답장",
+  "taskReject": "거부",
+  "taskLater": "나중에",
+  "taskDecideLaterHint": "나중에 결정"
 }

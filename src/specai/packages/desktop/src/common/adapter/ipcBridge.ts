@@ -1245,6 +1245,46 @@ export const email = {
   removeTask: httpDelete<void, { accountId: string; uid: string | number }>(
     (p) => `/api/email/${encodeURIComponent(p.accountId)}/tasks/${encodeURIComponent(String(p.uid))}`
   ),
+  respondTask: httpPost<
+    IEmailTask,
+    {
+      accountId: string;
+      uid: string | number;
+      action: 'approved' | 'rejected' | 'ignored' | 'handled';
+      sender?: string;
+      category?: string;
+    }
+  >((p) => `/api/email/${encodeURIComponent(p.accountId)}/tasks/${encodeURIComponent(String(p.uid))}/respond`),
+  listPreferences: httpGet<
+    Array<{
+      sender: string;
+      category?: string;
+      counts: Partial<Record<'approved' | 'rejected' | 'ignored' | 'handled', number>>;
+      lastAction?: string;
+      lastAt?: number;
+    }>,
+    { accountId: string }
+  >((p) => `/api/email/${encodeURIComponent(p.accountId)}/preferences`),
+  getDailyBrief: httpGet<
+    {
+      generated_at: number;
+      total: number;
+      needs_attention: number;
+      handled: number;
+      risk: number;
+      opportunity: number;
+      needs: Array<{
+        uid: string | number;
+        subject: string;
+        from: string;
+        category: string;
+        state: string;
+        decision?: IEmailTask['decision'];
+      }>;
+    },
+    { accountId: string }
+  >((p) => `/api/email/${encodeURIComponent(p.accountId)}/brief`),
+  dailyBrief: wsEmitter<{ text: string; needs: number; generated_at: number }>('email.dailyBrief'),
 };
 
 // ---------------------------------------------------------------------------

@@ -179,7 +179,7 @@ export class Employee1AgentService {
 
   /** Custom tool names that must be active on every session (Pi SDK only
    * activates tools listed in `tools`). Names match buildEmailTools(). */
-  private static readonly EMAIL_TOOL_NAMES = ['email_list_recent', 'email_search', 'email_get', 'email_triage'];
+  private static readonly EMAIL_TOOL_NAMES = ['email_list_recent', 'email_search', 'email_get', 'email_triage', 'email_preferences'];
 
   /** Per-prompt state of the MAIN session (channels / default / health). */
   private mainRunState: PromptRunState = {
@@ -1185,6 +1185,7 @@ export class Employee1AgentService {
       onNewMails: (accountId, mails) => this.onNewEmailsDetected(accountId, mails),
     });
     this.emailWatcher.start();
+    this.startEmailBrief();
     console.log('[EmailWatcher] started (15 min poll, waits for credentials)');
   }
 
@@ -1192,6 +1193,70 @@ export class Employee1AgentService {
   stopEmailWatcher(): void {
     this.emailWatcher?.stop();
     this.emailWatcher = null;
+    if (this.emailBriefTimer) {
+      clearInterval(this.emailBriefTimer);
+      this.emailBriefTimer = null;
+    }
+  }
+
+  /** Daily brief timer (fires once per day; P4-B 每日简报). */
+  private emailBriefTimer: ReturnType<typeof setInterval> | null = null;
+  private lastBriefDay = '';
+
+  /** Start the daily brief loop: every 60 min check whether the day changed;
+   * at ~9:00 local time push a summary (WS + WeChat). Uses a long interval so
+   * it stays aligned across app restarts without cron persistence. */
+  private startEmailBrief(): void {
+    if (this.emailBriefTimer) return;
+    const fire = () => {
+      const now = new Date();
+      const day = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+      if (day === this.lastBriefDay) return;
+      this.lastBriefDay = day;
+      if (now.getHours() >= 9) {
+        void this.pushDailyEmailBrief();
+      }
+    };
+    // Fire once on startup (if after 9am), then hourly
+    fire();
+    this.emailBriefTimer = setInterval(fire, 60 * 60 * 1000);
+  }
+
+  /** Best-effort daily brief: compute per-account summary and push. */
+  private async pushDailyEmailBrief(): Promise<void> {
+    try {
+      const { getEmailTasks } = await import('./routes/email-task-store');
+      const accounts = loadEmailAccounts();
+      const base = getDataPath();
+      const lines: string[] = [];
+      let totalNeeds = 0;
+      for (const acct of accounts) {
+        const tasks = getEmailTasks(base, acct.id);
+        const needs = tasks.filter((t) => t.state === 'new' || t.state === 'pending' || t.state === 'escalated');
+        const handled = tasks.filter((t) => t.state === 'handled' || t.state === 'ignored');
+        const risk = tasks.filter((t) => t.category === 'risk' && (t.state === 'new' || t.state === 'pending'));
+        totalNeeds += needs.length;
+        if (needs.length > 0 || risk.length > 0) {
+          lines.push(`📬 ${acct.email}：${needs.length} 件待你决策${risk.length > 0 ? `（含 ${risk.length} 件风险）` : ''}，已处理 ${handled.length} 件`);
+        }
+      }
+      if (lines.length === 0) return;
+      const text = `📋 今日邮件简报\n${lines.join('\n')}\n（详情见 APP → 邮箱）`;
+      Employee1AgentService.wsBroadcast('email.dailyBrief', {
+        text,
+        needs: totalNeeds,
+        generated_at: Date.now(),
+      });
+      // WeChat push (best-effort)
+      try {
+        const { canPushWeixinText, pushWeixinText } = await import('./channels/weixin-bridge');
+        if (canPushWeixinText()) await pushWeixinText(text);
+      } catch (e) {
+        console.warn('[EmailBrief] WeChat push failed:', e instanceof Error ? e.message : String(e));
+      }
+    } catch (err) {
+      console.warn('[EmailBrief] failed:', err instanceof Error ? err.message : String(err));
+    }
   }
 
   /** New mail detected — record tasks, notify the renderer (WS) + WeChat. */
@@ -1673,6 +1738,28 @@ Complete this task and provide your result below.
             source: 'agent',
           });
           return textResult(JSON.stringify(task ?? { ok: true }));
+        },
+      },
+      {
+        name: 'email_preferences',
+        label: 'Email Preferences (Learned)',
+        description:
+          'Consult what the user has decided about this sender in the past (approved/rejected/ignored/handled counts, last action). Use BEFORE email_triage when the sender is known, to align your suggestion with the user\'s established preferences. Returns an empty list for unknown senders.',
+        parameters: {
+          type: 'object',
+          properties: {
+            account: { type: 'string', description: 'Account id, email, or 1-based index (default first account)' },
+            sender: { type: 'string', description: 'Sender address to look up' },
+          },
+          required: ['sender'],
+        },
+        execute: async (args: Record<string, unknown>) => {
+          const account = resolveAccount(args);
+          const sender = String(args.sender ?? '');
+          const { getAllPreferences } = await import('./routes/email-preference-store');
+          const prefs = getAllPreferences(getDataPath(), account ?? 'default');
+          const match = prefs.filter((p) => sender.toLowerCase().includes(p.sender) || p.sender.includes(sender.toLowerCase()));
+          return textResult(JSON.stringify(match.length > 0 ? match : { sender, known: false }));
         },
       },
     ];

@@ -2,22 +2,34 @@
  * @license
  * Copyright 2025 Employee #1 (opc-employee-1-v3)
  *
- * TaskPanel — the "事务工作台" for the mail digital employee (Phase A).
+ * TaskPanel — the "事务工作台" for the mail digital employee (Phase A + B).
  *
- * Shows every tracked mail as a task with its state (new/pending/handled/
- * ignored/escalated) and, once the employee has judged it, the decision
- * (summary / suggested action / reason). Tasks needing the user's attention
- * surface first. This is the shift from "unread mail" to "what needs me".
+ * Every tracked mail is a task with state + category + the employee's
+ * decision (summary / suggested action / reason). When the employee proposes
+ * an action the user can APPROVE / REJECT / EDIT from the decision card:
+ *   • approve  → records sender preference (偏好模型) + marks handled
+ *   • reject   → records preference + ignores
+ *   • edit/reply → opens the compose modal prefilled with the suggestion
+ * A daily brief banner sits on top (P4-B 每日简报).
  */
 
-import { Button, Empty, Spin, Tag } from '@arco-design/web-react';
+import { Button, Empty, Spin, Tag, Tooltip } from '@arco-design/web-react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ipcBridge } from '@/common';
 import type { IEmailTask } from '@/common/adapter/ipcBridge';
+import EmailComposeModal from './EmailComposeModal';
 
 interface TaskPanelProps {
   accountId: string;
+}
+
+interface DailyBrief {
+  generated_at: number;
+  needs_attention: number;
+  handled: number;
+  risk: number;
+  opportunity: number;
 }
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -69,17 +81,33 @@ const TaskPanel: React.FC<TaskPanelProps> = ({ accountId }) => {
   const [tasks, setTasks] = useState<IEmailTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'needs' | 'handled'>('needs');
+  const [brief, setBrief] = useState<DailyBrief | null>(null);
+  const [compose, setCompose] = useState<{ visible: boolean; to?: string; subject?: string }>({ visible: false });
 
   const load = useCallback(async () => {
     if (!accountId) {
       setTasks([]);
+      setBrief(null);
       setLoading(false);
       return;
     }
     setLoading(true);
     try {
-      const list = await ipcBridge.email.listTasks.invoke({ accountId });
+      // Sync the live mailbox into the task store first (rule-based silent
+      // handling applies), then read tasks back.
+      const mails = await ipcBridge.email.listMessages.invoke({ accountId, limit: 50 }).catch((): never[] => []);
+      if (Array.isArray(mails) && mails.length > 0) {
+        await ipcBridge.email.syncTasks.invoke({
+          accountId,
+          mails: mails.map((m) => ({ uid: m.uid, subject: m.subject, from: m.from, date: m.date })),
+        }).catch(() => {});
+      }
+      const [list, briefRes] = await Promise.all([
+        ipcBridge.email.listTasks.invoke({ accountId }),
+        ipcBridge.email.getDailyBrief.invoke({ accountId }).catch((): null => null),
+      ]);
       setTasks(Array.isArray(list) ? list : []);
+      if (briefRes) setBrief(briefRes);
     } catch {
       setTasks([]);
     } finally {
@@ -91,11 +119,16 @@ const TaskPanel: React.FC<TaskPanelProps> = ({ accountId }) => {
     void load();
   }, [load]);
 
-  // Refresh when the account changes or a new-mail event arrives
+  // Refresh on new-mail events + live daily brief broadcasts
   useEffect(() => {
-    return ipcBridge.email.newMail.on((evt) => {
+    const unsubMail = ipcBridge.email.newMail.on((evt) => {
       if (evt.account_id === accountId) void load();
     });
+    const unsubBrief = ipcBridge.email.dailyBrief.on(() => void load());
+    return () => {
+      unsubMail();
+      unsubBrief();
+    };
   }, [accountId, load]);
 
   const visible = useMemo(() => {
@@ -108,14 +141,31 @@ const TaskPanel: React.FC<TaskPanelProps> = ({ accountId }) => {
     return tasks;
   }, [tasks, filter]);
 
-  const setState = useCallback(
-    async (uid: string | number, state: IEmailTask['state']) => {
+  /** User decision on the employee's suggestion — records preference + state. */
+  const respond = useCallback(
+    async (task: IEmailTask, action: 'approved' | 'rejected' | 'ignored' | 'handled') => {
       try {
-        await ipcBridge.email.setTaskState.invoke({ accountId, uid, state });
+        await ipcBridge.email.respondTask.invoke({
+          accountId,
+          uid: task.uid,
+          action,
+          sender: task.from,
+          category: task.category,
+        });
         await load();
       } catch { /* ignore */ }
     },
     [accountId, load]
+  );
+
+  /** Approve a reply suggestion → open compose prefilled with the target. */
+  const handleApproveWithReply = useCallback(
+    (task: IEmailTask) => {
+      const target = (task.from || '').replace(/^.*<([^>]+)>.*$/, '$1').trim();
+      setCompose({ visible: true, to: target || task.from, subject: task.decision?.suggestedAction?.includes('回复') ? `Re: ${task.subject}` : '' });
+      void respond(task, 'approved');
+    },
+    [respond]
   );
 
   if (loading) {
@@ -128,6 +178,28 @@ const TaskPanel: React.FC<TaskPanelProps> = ({ accountId }) => {
 
   return (
     <div className='h-full flex flex-col'>
+      {/* Daily brief banner */}
+      {brief && brief.needs_attention > 0 && (
+        <div className='shrink-0 mx-16px mt-12px px-14px py-10px rd-10px bg-primary-1 border-1 border-solid border-primary-3 flex items-center gap-10px'>
+          <span className='text-18px'>📋</span>
+          <div className='flex-1 text-12px leading-5 text-t-primary'>
+            <span className='font-500'>
+              {t('email.briefToday', { defaultValue: '今日简报' })}：
+            </span>
+            {t('email.briefBody', {
+              defaultValue: '{{needs}} 件待你决策，{{risk}} 件风险，{{opp}} 件机会，已处理 {{handled}} 件',
+              needs: brief.needs_attention,
+              risk: brief.risk,
+              opp: brief.opportunity,
+              handled: brief.handled,
+            })}
+          </div>
+          <Button size='mini' onClick={() => void load()}>
+            {t('email.briefRefresh', { defaultValue: '刷新' })}
+          </Button>
+        </div>
+      )}
+
       {/* Filter bar */}
       <div className='shrink-0 flex items-center gap-8px px-16px py-8px border-b-1 border-solid border-2'>
         {([
@@ -173,7 +245,7 @@ const TaskPanel: React.FC<TaskPanelProps> = ({ accountId }) => {
               <div className='text-13px font-500 text-t-primary truncate'>{task.subject || '(无主题)'}</div>
               <div className='text-11px text-t-tertiary truncate'>{task.from}</div>
 
-              {/* Employee decision */}
+              {/* Employee decision card */}
               {task.decision && (
                 <div className='mt-8px px-10px py-8px rd-8px bg-fill-1 text-12px leading-5'>
                   <div className='text-t-secondary'>
@@ -190,28 +262,55 @@ const TaskPanel: React.FC<TaskPanelProps> = ({ accountId }) => {
                 </div>
               )}
 
-              {/* Actions */}
-              <div className='flex items-center gap-8px mt-8px'>
-                {task.state === 'new' && (
-                  <Button size='mini' type='primary' onClick={() => void setState(task.uid, 'pending')}>
-                    {t('email.taskMarkPending', { defaultValue: '标记待处理' })}
+              {/* Decision-card actions (授权) */}
+              {(task.state === 'pending' || task.state === 'new') && task.decision && (
+                <div className='flex items-center gap-8px mt-8px'>
+                  <Button size='mini' type='primary' status='success' onClick={() => void respond(task, 'approved')}>
+                    {t('email.taskApprove', { defaultValue: '批准' })}
                   </Button>
-                )}
-                {task.state !== 'handled' && (
-                  <Button size='mini' status='success' onClick={() => void setState(task.uid, 'handled')}>
-                    {t('email.taskMarkHandled', { defaultValue: '标记已处理' })}
+                  {task.decision.suggestedAction.toLowerCase().includes('回复') && (
+                    <Button size='mini' type='primary' onClick={() => handleApproveWithReply(task)}>
+                      {t('email.taskApproveAndReply', { defaultValue: '批准并回复' })}
+                    </Button>
+                  )}
+                  <Button size='mini' status='danger' onClick={() => void respond(task, 'rejected')}>
+                    {t('email.taskReject', { defaultValue: '否决' })}
                   </Button>
-                )}
-                {task.state !== 'ignored' && (
-                  <Button size='mini' onClick={() => void setState(task.uid, 'ignored')}>
-                    {t('email.taskMarkIgnored', { defaultValue: '忽略' })}
-                  </Button>
-                )}
-              </div>
+                  <Tooltip content={t('email.taskDecideLaterHint', { defaultValue: '稍后决定' })}>
+                    <Button size='mini' onClick={() => void ipcBridge.email.setTaskState.invoke({ accountId, uid: task.uid, state: 'pending' }).then(() => load())}>
+                      {t('email.taskLater', { defaultValue: '稍后' })}
+                    </Button>
+                  </Tooltip>
+                </div>
+              )}
+
+              {/* Manual actions */}
+              {!task.decision && (
+                <div className='flex items-center gap-8px mt-8px'>
+                  {task.state !== 'handled' && (
+                    <Button size='mini' status='success' onClick={() => void respond(task, 'handled')}>
+                      {t('email.taskMarkHandled', { defaultValue: '标记已处理' })}
+                    </Button>
+                  )}
+                  {task.state !== 'ignored' && (
+                    <Button size='mini' onClick={() => void respond(task, 'ignored')}>
+                      {t('email.taskMarkIgnored', { defaultValue: '忽略' })}
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
           ))
         )}
       </div>
+
+      <EmailComposeModal
+        visible={compose.visible}
+        accountId={accountId}
+        initial={{ to: compose.to, subject: compose.subject }}
+        onClose={() => setCompose({ visible: false })}
+        onSent={() => void load()}
+      />
     </div>
   );
 };

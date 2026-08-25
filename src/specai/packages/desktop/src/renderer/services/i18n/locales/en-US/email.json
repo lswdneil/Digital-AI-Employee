@@ -38,5 +38,13 @@
   "taskMarkPending": "Mark pending",
   "taskMarkHandled": "Mark handled",
   "taskMarkIgnored": "Ignore",
-  "chatTriage": "🧠 Employee triage"
+  "chatTriage": "🧠 Employee triage",
+  "briefToday": "Today brief",
+  "briefBody": "{{needs}} need you, {{risk}} risk, {{opp}} opportunity, {{handled}} handled",
+  "briefRefresh": "Refresh",
+  "taskApprove": "Approve",
+  "taskApproveAndReply": "Approve & reply",
+  "taskReject": "Reject",
+  "taskLater": "Later",
+  "taskDecideLaterHint": "Decide later"
 }

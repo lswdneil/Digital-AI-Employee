@@ -38,5 +38,13 @@
   "taskMarkPending": "Позначити очікуючим",
   "taskMarkHandled": "Позначити обробленим",
   "taskMarkIgnored": "Ігнорувати",
-  "chatTriage": "🧠 Розбір співробітником"
+  "chatTriage": "🧠 Розбір співробітником",
+  "briefToday": "Сьогоднішній звіт",
+  "briefBody": "{{needs}} потребують рішення, {{risk}} ризиків, {{opp}} можливостей, {{handled}} оброблено",
+  "briefRefresh": "Оновити",
+  "taskApprove": "Схвалити",
+  "taskApproveAndReply": "Схвалити і відповісти",
+  "taskReject": "Відхилити",
+  "taskLater": "Пізніше",
+  "taskDecideLaterHint": "Вирішити пізніше"
 }

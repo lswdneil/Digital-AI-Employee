@@ -35,6 +35,12 @@ import {
   type EmailTaskCategory,
   type EmailTaskState,
 } from './email-task-store';
+import {
+  recordSenderPreference,
+  getAllPreferences,
+  normalizeSender,
+  type UserDecisionAction,
+} from './email-preference-store';
 
 const ACTIVITIES_DIR = 'employee1-email-activities';
 
@@ -400,6 +406,93 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
     const uid = decodeURIComponent(taskDelMatch[2]);
     removeEmailTask(getDataPath(), accountId, uid);
     send(200, { ok: true });
+    return true;
+  }
+
+  // POST /api/email/:accountId/tasks/:uid/respond — user decision on the
+  // employee's suggestion (approve / reject / ignore). Records the sender
+  // preference (偏好模型 v1) and updates the task state.
+  const taskRespondMatch = pathname.match(/^\/api\/email\/([^/]+)\/tasks\/([^/]+)\/respond$/);
+  if (taskRespondMatch && req.method === 'POST') {
+    const accountId = decodeURIComponent(taskRespondMatch[1]);
+    const uid = decodeURIComponent(taskRespondMatch[2]);
+    collectBody(req, res, (body: string) => {
+      try {
+        const input = JSON.parse(body) as {
+          action?: UserDecisionAction;
+          sender?: string;
+          category?: string;
+        };
+        const action = input.action;
+        if (action !== 'approved' && action !== 'rejected' && action !== 'ignored' && action !== 'handled') {
+          send(400, { ok: false, error: 'action 必填（approved/rejected/ignored/handled）' });
+          return;
+        }
+        // Record sender preference (best-effort — sender may be unknown)
+        if (input.sender) {
+          recordSenderPreference(getDataPath(), accountId, input.sender, action, input.category);
+        }
+        // Map the user's decision to a task state
+        const state: EmailTaskState =
+          action === 'approved' ? 'handled' :
+          action === 'rejected' ? 'ignored' :
+          action === 'ignored' ? 'ignored' :
+          'handled';
+        const task = setEmailTaskState(getDataPath(), accountId, uid, state);
+        if (!task) { send(404, { ok: false, error: '任务不存在' }); return; }
+        appendEmailActivity(getDataPath, {
+          accountId,
+          kind: action === 'approved' ? 'reply' : 'system',
+          title: action === 'approved'
+            ? `已批准处理：${task.subject}`
+            : `已${action === 'rejected' ? '否决' : '忽略'}：${task.subject}`,
+          detail: task.decision?.suggestedAction,
+          uid,
+        });
+        send(200, { ok: true, data: task });
+      } catch (e) {
+        send(400, { ok: false, error: errMsg(e) });
+      }
+    });
+    return true;
+  }
+
+  // ── Sender preferences (偏好模型 v1) ────────────────────────────────
+  const prefsMatch = pathname.match(/^\/api\/email\/([^/]+)\/preferences$/);
+  if (prefsMatch && req.method === 'GET') {
+    const accountId = decodeURIComponent(prefsMatch[1]);
+    send(200, { ok: true, data: getAllPreferences(getDataPath(), accountId) });
+    return true;
+  }
+
+  // ── Daily brief (每日简报) ───────────────────────────────────────────
+  const briefMatch = pathname.match(/^\/api\/email\/([^/]+)\/brief$/);
+  if (briefMatch && req.method === 'GET') {
+    const accountId = decodeURIComponent(briefMatch[1]);
+    const tasks = getEmailTasks(getDataPath(), accountId);
+    const needs = tasks.filter((t) => t.state === 'new' || t.state === 'pending' || t.state === 'escalated');
+    const handled = tasks.filter((t) => t.state === 'handled' || t.state === 'ignored');
+    const risk = tasks.filter((t) => t.category === 'risk' && (t.state === 'new' || t.state === 'pending'));
+    const opportunity = tasks.filter((t) => t.category === 'opportunity' && (t.state === 'new' || t.state === 'pending'));
+    send(200, {
+      ok: true,
+      data: {
+        generated_at: Date.now(),
+        total: tasks.length,
+        needs_attention: needs.length,
+        handled: handled.length,
+        risk: risk.length,
+        opportunity: opportunity.length,
+        needs: needs.slice(0, 10).map((t) => ({
+          uid: t.uid,
+          subject: t.subject,
+          from: t.from,
+          category: t.category,
+          state: t.state,
+          decision: t.decision,
+        })),
+      },
+    });
     return true;
   }
 

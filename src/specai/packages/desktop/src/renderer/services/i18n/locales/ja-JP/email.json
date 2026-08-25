@@ -38,5 +38,13 @@
   "taskMarkPending": "保留にマーク",
   "taskMarkHandled": "処理済みに",
   "taskMarkIgnored": "無視",
-  "chatTriage": "🧠 従業員が仕分け"
+  "chatTriage": "🧠 従業員が仕分け",
+  "briefToday": "今日のブリーフ",
+  "briefBody": "{{needs}} 件対応が必要、{{risk}} 件リスク、{{opp}} 件チャンス、{{handled}} 件処理済み",
+  "briefRefresh": "更新",
+  "taskApprove": "承認",
+  "taskApproveAndReply": "承認して返信",
+  "taskReject": "否決",
+  "taskLater": "後で",
+  "taskDecideLaterHint": "後で決定"
 }
