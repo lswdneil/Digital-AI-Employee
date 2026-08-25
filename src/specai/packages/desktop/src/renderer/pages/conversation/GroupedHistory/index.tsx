@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @license
  * Copyright 2025 specai (specai.com)
  * SPDX-License-Identifier: Apache-2.0
@@ -343,13 +343,13 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
           </div>
 
           <div className='flex items-center gap-8px mb-20px text-14px text-t-secondary'>
-            <span>💡</span>
+            <span>馃挕</span>
             <span>{t('conversation.history.exportDialogHint')}</span>
           </div>
 
           <div className='flex gap-12px justify-end'>
             <button
-              className='px-24px py-8px rounded-20px text-14px font-medium transition-all'
+              className='px-24px py-8px rd-100px text-14px font-medium transition-all'
               style={{
                 border: '1px solid var(--color-border-2)',
                 backgroundColor: 'var(--color-fill-2)',
@@ -366,7 +366,7 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
               {t('common.cancel')}
             </button>
             <button
-              className='px-24px py-8px rounded-20px text-14px font-medium transition-all'
+              className='px-24px py-8px rd-100px text-14px font-medium transition-all'
               style={{
                 border: 'none',
                 backgroundColor: exportModalLoading ? 'var(--color-fill-3)' : 'var(--color-text-1)',
@@ -436,7 +436,7 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
         </div>
       )}
 
-      {/* 移除项目确认弹窗 — 使用项目自家 AionModal + 圆角线框按钮（红色危险态） */}
+      {/* 绉婚櫎椤圭洰纭寮圭獥 鈥?浣跨敤椤圭洰鑷 AionModal + 鍦嗚绾挎鎸夐挳锛堢孩鑹插嵄闄╂€侊級 */}
       <AionModal
         visible={removeProjectTarget !== null}
         style={{ width: '400px' }}
@@ -450,7 +450,7 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
           <div className='flex justify-end gap-12px pt-16px'>
             <button
               type='button'
-              className='px-24px py-8px rounded-20px text-14px font-medium transition-all'
+              className='px-24px py-8px rd-100px text-14px font-medium transition-all'
               style={{
                 border: '1px solid var(--color-border-2)',
                 backgroundColor: 'var(--color-fill-2)',
@@ -471,7 +471,7 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
             </button>
             <button
               type='button'
-              className='px-24px py-8px rounded-20px text-14px font-medium transition-all'
+              className='px-24px py-8px rd-100px text-14px font-medium transition-all'
               style={{
                 border: '1px solid rgb(var(--danger-6))',
                 backgroundColor: 'transparent',
@@ -537,10 +537,10 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
           </DragOverlay>
         </DndContext>
 
-        {/* Slot 由父级（Sider）填入：例如 Team / CronJob sections，位于「置顶」之后、「项目」之前 */}
+        {/* Slot 鐢辩埗绾э紙Sider锛夊～鍏ワ細渚嬪 Team / CronJob sections锛屼綅浜庛€岀疆椤躲€嶄箣鍚庛€併€岄」鐩€嶄箣鍓?*/}
         {afterPinnedContent}
 
-        {/* L1: Projects section — workspace folders, peer to conversations */}
+        {/* L1: Projects section 鈥?workspace folders, peer to conversations */}
         {projectGroups.length > 0 && (
           <div className='min-w-0'>
             {!collapsed && <SectionLabel sectionKey='projects' label={t('conversation.history.projectsSection')} />}
@@ -630,7 +630,7 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
           </div>
         )}
 
-        {/* L1: Conversations section — peer to projects, internally split by timeline */}
+        {/* L1: Conversations section 鈥?peer to projects, internally split by timeline */}
         {conversationOnlySections.length > 0 && (
           <div className='min-w-0'>
             {!collapsed && (
