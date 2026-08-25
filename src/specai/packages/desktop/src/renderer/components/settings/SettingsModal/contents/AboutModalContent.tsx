@@ -14,6 +14,7 @@ import { useDeviceId } from '@/renderer/hooks/system/useDeviceId';
 
 import FeedbackReportModal from './FeedbackReportModal';
 import HelpDocModal from './HelpDocModal';
+import ChangelogModal from './ChangelogModal';
 
 // __APP_VERSION__ is injected by electron.vite.config.ts `define:` from the
 // repo-root package.json. The previous `import packageJson from
@@ -33,6 +34,7 @@ const AboutModalContent: React.FC = () => {
   const isPageMode = viewMode === 'page';
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
+  const [showChangelogModal, setShowChangelogModal] = useState(false);
   const [message, messageContext] = Message.useMessage();
   const { deviceId, loading } = useDeviceId();
   const notYet = () => message.info?.(t('settings.featureWip', { defaultValue: '功能开发中，敬请期待' }));
@@ -57,7 +59,7 @@ const AboutModalContent: React.FC = () => {
     },
     {
       title: t('settings.updateLog'),
-      onClick: notYet,
+      onClick: () => setShowChangelogModal(true),
       icon: <Right theme='outline' size='16' />,
     },
     {
@@ -172,6 +174,7 @@ const AboutModalContent: React.FC = () => {
       </div>
       <FeedbackReportModal visible={showFeedbackModal} onCancel={() => setShowFeedbackModal(false)} />
       <HelpDocModal visible={showHelpModal} onCancel={() => setShowHelpModal(false)} />
+      <ChangelogModal visible={showChangelogModal} onCancel={() => setShowChangelogModal(false)} />
     </div>
   );
 };
