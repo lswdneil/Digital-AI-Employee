@@ -1103,17 +1103,93 @@ export const notification = {
 };
 
 // ---------------------------------------------------------------------------
-// Email assistant — new-mail events pushed from the main process (REQ-004)
+// Email assistant — mailbox API + new-mail events (REQ-004 / P3)
 // ---------------------------------------------------------------------------
 
+export type IEmailAccountPublic = {
+  id: string;
+  email: string;
+  imapHost: string;
+  smtpHost: string;
+  fullName?: string;
+  imapPort?: number;
+  smtpPort?: number;
+};
+
+export type IEmailMessageSummary = {
+  uid: number | string;
+  subject: string;
+  from: string;
+  to?: string;
+  date?: string;
+  seen?: boolean;
+};
+
+export type IEmailMessageDetail = IEmailMessageSummary & {
+  text: string;
+  html?: string;
+  attachments?: Array<{ filename?: string; size?: number }>;
+};
+
+export type IEmailActivity = {
+  id: string;
+  accountId: string;
+  kind: string;
+  title: string;
+  detail?: string;
+  uid?: string | number;
+  created_at: number;
+};
+
 export type IEmailNewMailEvent = {
+  account_id?: string;
   mails: Array<{ uid: number | string; subject: string; from: string; date?: string }>;
   summary: string;
   count: number;
 };
 
+export type IEmailSendInput = {
+  accountId: string;
+  to: string;
+  subject: string;
+  text: string;
+  cc?: string;
+  bcc?: string;
+};
+
+export type IEmailAccountInput = {
+  id?: string;
+  email: string;
+  password: string;
+  imapHost: string;
+  smtpHost: string;
+  fullName?: string;
+  imapPort?: number;
+  smtpPort?: number;
+};
+
 export const email = {
   newMail: wsEmitter<IEmailNewMailEvent>('email.newMail'),
+  listAccounts: httpGet<IEmailAccountPublic[], void>('/api/email/accounts'),
+  saveAccount: httpPost<IEmailAccountPublic, IEmailAccountInput>('/api/email/accounts'),
+  removeAccount: httpDelete<void, { id: string }>((p) => `/api/email/accounts/${encodeURIComponent(p.id)}`),
+  listMessages: httpGet<IEmailMessageSummary[], { accountId: string; limit?: number }>(
+    (p) => `/api/email/${encodeURIComponent(p.accountId)}/messages?limit=${p.limit ?? 20}`
+  ),
+  getMessage: httpGet<IEmailMessageDetail, { accountId: string; uid: string }>(
+    (p) => `/api/email/${encodeURIComponent(p.accountId)}/messages/${encodeURIComponent(p.uid)}`
+  ),
+  send: httpPost<{ ok: boolean; error?: string }, IEmailSendInput>((p) => `/api/email/${encodeURIComponent(p.accountId)}/send`),
+  listActivities: httpGet<IEmailActivity[], { accountId: string }>(
+    (p) => `/api/email/${encodeURIComponent(p.accountId)}/activities`
+  ),
+  appendActivity: httpPost<IEmailActivity, { accountId: string; kind: string; title: string; detail?: string; uid?: string | number }>(
+    (p) => `/api/email/${encodeURIComponent(p.accountId)}/activities`
+  ),
+  getChat: httpGet<
+    { conversation_id: string; messages: Array<{ id: string; role: string; content: unknown; created_at: number }> },
+    { accountId: string }
+  >((p) => `/api/email/${encodeURIComponent(p.accountId)}/chat`),
 };
 
 // ---------------------------------------------------------------------------

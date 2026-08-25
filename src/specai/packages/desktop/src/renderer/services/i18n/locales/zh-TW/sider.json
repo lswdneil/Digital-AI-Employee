@@ -3,6 +3,8 @@
   "emailSetup": "新增信箱",
   "emailInbox": "收件匣",
   "emailCompose": "撰寫郵件",
+  "emailChat": "郵件對話",
+  "emailReview": "回顧",
   "multiAgent": "Multi-Agent",
   "multiAgentOrchestrate": "編排工作流程",
   "multiAgentAgents": "Agent 管理",

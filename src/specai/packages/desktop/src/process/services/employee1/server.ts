@@ -39,6 +39,7 @@ import './routes/mcp';
 import './routes/sessions';
 import './routes/teams';
 import './routes/logo';
+import './routes/email';
 import { handleEmployee1Routes } from './routes/employee1';
 import { WS_CLOSE_AUTH_FAILED, e1Global, errMsg } from './server-utils';
 import type { WsClientState } from './websocket';

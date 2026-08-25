@@ -15,10 +15,7 @@ const ModeSettings = React.lazy(() => import('@renderer/pages/settings/ModeSetti
 const SystemSettings = React.lazy(() => import('@renderer/pages/settings/SystemSettings'));
 const WebuiSettings = React.lazy(() => import('@renderer/pages/settings/WebuiSettings'));
 const PetSettings = React.lazy(() => import('@renderer/pages/settings/PetSettings'));
-function EmailPage() {
-  const { t } = useTranslation();
-  return React.createElement('div', { style: { padding: 40, fontSize: 14 } }, t('sider.emailComingSoon', { defaultValue: 'Email - Coming Soon' }));
-}
+const EmailPage = React.lazy(() => import('@renderer/pages/email'));
 const MultiAgentPage = React.lazy(() => import('@renderer/pages/MultiAgentPage'));
 function AgentManagePlaceholder() {
   const { t } = useTranslation();
@@ -136,7 +133,7 @@ const PanelRoute: React.FC<{ layout: React.ReactElement }> = ({ layout }) => {
               <FeatureGateRoute feature='teamChannels'>{withRouteFallback(ChannelsPage)}</FeatureGateRoute>
             }
           />
-          <Route path='/email/:tab' element={React.createElement(EmailPage)} />
+          <Route path='/email/:tab' element={withRouteFallback(EmailPage)} />
           <Route path='/multi-agent/orchestrate' element={withRouteFallback(MultiAgentPage)} />
           <Route path='/multi-agent/agents' element={React.createElement(AgentManagePlaceholder)} />
         </Route>

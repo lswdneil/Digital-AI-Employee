@@ -3,6 +3,8 @@
   "emailSetup": "New Email",
   "emailInbox": "Inbox",
   "emailCompose": "Compose",
+  "emailChat": "Chat",
+  "emailReview": "Review",
   "multiAgent": "Multi-Agent",
   "multiAgentOrchestrate": "Orchestrate Workflow",
   "multiAgentAgents": "Agent Management",

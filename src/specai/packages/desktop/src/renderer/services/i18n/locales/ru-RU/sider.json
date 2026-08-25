@@ -3,6 +3,8 @@
   "emailSetup": "Новый почтовый ящик",
   "emailInbox": "Входящие",
   "emailCompose": "Написать письмо",
+  "emailChat": "Чат почты",
+  "emailReview": "Обзор",
   "multiAgent": "Multi-Agent",
   "multiAgentOrchestrate": "Оркестрация рабочих процессов",
   "multiAgentAgents": "Управление Agent",

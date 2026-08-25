@@ -3,6 +3,8 @@
   "emailSetup": "Yeni Posta Kutusu",
   "emailInbox": "Gelen Kutusu",
   "emailCompose": "E-posta Oluştur",
+  "emailChat": "E-posta Sohbet",
+  "emailReview": "İnceleme",
   "multiAgent": "Multi-Agent",
   "multiAgentOrchestrate": "İş Akışı Orkestrasyonu",
   "multiAgentAgents": "Agent Yönetimi",

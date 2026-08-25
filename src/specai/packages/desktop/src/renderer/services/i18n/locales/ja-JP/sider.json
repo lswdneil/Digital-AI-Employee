@@ -3,6 +3,8 @@
   "emailSetup": "新しいメールボックス",
   "emailInbox": "受信トレイ",
   "emailCompose": "メール作成",
+  "emailChat": "メールチャット",
+  "emailReview": "振り返り",
   "multiAgent": "Multi-Agent",
   "multiAgentOrchestrate": "ワークフローをオーケストレーション",
   "multiAgentAgents": "Agent 管理",
