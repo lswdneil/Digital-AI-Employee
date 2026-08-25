@@ -52,8 +52,34 @@ import { ProviderPool } from '../provider-pool';
 function errMsg(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
+
+/** Map raw backend errors to user-safe, actionable text (never leak API keys
+ * or stack traces). Distinguishes timeout / auth / quota from generic errors
+ * so the UI can show the real outcome instead of an opaque "Error: ...". */
+export function sanitizeError(raw: string): string {
+  const s = (raw || '').trim();
+  if (!s) return '处理失败：未知错误。';
+  if (/timed out after 120s|timeout/i.test(s)) return '处理超时（120 秒），已中止。请缩短任务或重试。';
+  if (/401|unauthorized|invalid api key|no api key|missing api key|authentication/i.test(s)) {
+    return '认证失败：请检查模型 API Key 配置。';
+  }
+  if (/429|rate limit|quota|insufficient_balance|billing|usage limit|monthly usage/i.test(s)) return '请求频率或额度受限，请稍后重试或检查账户余额。';
+  if (/agent is already processing/i.test(s)) return '上一轮任务仍在处理中，请稍后再发送。';
+  const brief = s.length > 160 ? s.slice(0, 160) + '…' : s;
+  return `处理失败：${brief}`;
+}
 registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerResponse, pathname: string, url: string): boolean => {
   const { conversations, requireAuth, generateId } = ctx;
+
+  /** Persist a conversation's processing status. The renderer hydrates from it
+   * on conversation switch (previously the backend never wrote status and the
+   * UI always showed idle). Note: we deliberately do NOT broadcast an
+   * agent_status event here — the renderer's MessageAgentStatus expects an
+   * ACP-shaped payload and would crash on our simple { status } object. */
+  const setConvStatus = (conv: ConversationStub, status: NonNullable<ConversationStub['status']>): void => {
+    conv.status = status;
+    try { ctx.saveConversations(); } catch (e) { console.error('[Conversations] save after status change failed:', e); }
+  };
   // GET /api/conversations
   if (req.method === 'GET' && pathname === '/api/conversations') {
     const user = requireAuth(req, res);
@@ -115,7 +141,10 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
             created_at: Date.now(),
             modified_at: Date.now(),
             messages: [],
-            extra: convData.extra || { workspace: '' },
+            // Every conversation owns its own agent session file (per-chat
+            // model context). Force a fresh session id so cloned/new chats
+            // never share the source conversation's agent memory.
+            extra: { workspace: '', ...convData.extra, session_id: generateId() },
             model,
           };
           conversations.set(conv.id, conv);
@@ -166,7 +195,7 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
             created_at: Date.now(),
             modified_at: Date.now(),
             messages: [],
-            extra: sourceConv.extra || { workspace: '' },
+            extra: { workspace: '', ...sourceConv.extra, session_id: generateId() },
             model: sourceConv.model,
           };
           conversations.set(clone.id, clone);
@@ -184,6 +213,9 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
           created_at: Date.now(),
           modified_at: Date.now(),
           messages: Array.isArray(source.messages) ? source.messages.map((m) => ({ ...m })) : [],
+          // Cloned chat must own a fresh agent session, never inherit the
+          // source conversation's model context.
+          extra: { ...source.extra, session_id: generateId() },
         };
         conversations.set(clone.id, clone);
         ctx.saveConversations();
@@ -326,7 +358,6 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
               // reflects real providers, not the startup-time singleton).
               // Falling back to the singleton would use the anthropic default
               // and silently fail when no anthropic key is configured.
-              const state = ctx.agentService.getState();
               const convModel = conv.model as { id?: string; use_model?: string; provider?: string } | undefined;
               let model: { provider?: string; id?: string } | undefined;
               if (convModel?.use_model || convModel?.id) {
@@ -354,12 +385,23 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
                 const pool = await ProviderPool.getInstance();
                 model = pool.getCurrentModel() ?? undefined;
               }
-              // Only re-initialize when model actually changed (new provider or different model)
-              const needsRefresh = !state.modelProvider || !state.currentModelName
-                || state.modelProvider !== (model?.provider || '')
-                || state.currentModelName !== (model?.id || '');
-              if (model && needsRefresh) {
-                await ctx.agentService.initialize({ model: model as never });
+              // Ensure this conversation's own agent session is live (restores
+              // its persisted model context on switch, creates a fresh one on
+              // first use). Replaces the old needsRefresh+initialize dance that
+              // wiped session context on every warmup.
+              await ctx.agentService.ensureSession(
+                conv.id,
+                model as never,
+                (conv.extra as { session_id?: string } | undefined)?.session_id ?? null
+              );
+              // Persist the actual session id so a later switch (or app
+              // restart) can restore this conversation's context.
+              const sessionId = ctx.agentService.getSessionId();
+              const convExtra = conv.extra as { session_id?: string } | undefined;
+              if (sessionId && (!convExtra || convExtra.session_id !== sessionId)) {
+                if (convExtra) convExtra.session_id = sessionId;
+                else conv.extra = { ...conv.extra, session_id: sessionId };
+                ctx.saveConversations();
               }
               // Guard: skip if a prompt for this conversation is already in progress
               if (_activePrompts.has(conv.id)) {
@@ -378,6 +420,7 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
                 return;
               }
               _activePrompts.add(conv.id);
+              setConvStatus(conv, 'running');
               ctx.agentService.setConversationId(conv.id);
               // Stream thought/tool events under the server-assigned message id
               // so the renderer's active-request filter keeps them visible.
@@ -417,7 +460,9 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
                   if (text && text.length > 0) { replyText = text; break; }
                 }
                 if (!replyText) {
-                  replyText = `已收到：${msg.content || ''}`;
+                  // Zero-text turn (runaway tool loop / thinking-only). Never
+                  // pretend the ack is a real reply — tell the user plainly.
+                  replyText = '⚠️ 模型未返回有效回复（可能是输入触发了异常工具循环或模型输出为空）。请换一种问法重试，或检查模型配置。';
                   turnAborted = false;
                 } else if (turnAborted) {
                   replyText += '\n\n[已中止：达到最大工具调用次数限制，以上为当前进展]';
@@ -463,6 +508,8 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
                     }
                   }
                 }
+                // Normal completion (including the fallback ack path) — mark done.
+                setConvStatus(conv, 'done');
               } finally {
                 _activePrompts.delete(conv.id);
                 ctx.agentService.setBroadcastMsgId(null);
@@ -484,17 +531,24 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
                 ctx.saveConversations();
                 return;
               }
+              setConvStatus(conv, 'running');
               const reply = await execCLIAgent(agent.cmd, msg.content || '');
               if (reply) {
                 conv.messages.push({ id: generateId(), role: 'assistant', content: reply, created_at: Date.now() });
                 ctx.saveConversations();
               }
+              setConvStatus(conv, 'done');
             }
           } catch (err: unknown) {
             console.error('[Conversations] Prompt failed:', errMsg(err));
-            // Error fallback — save error message so frontend gets a response
+            // Mark the conversation as aborted (timeout) or errored so the UI
+            // can show the real outcome instead of idle.
+            const timedOut = errMsg(err).includes('timed out after 120s');
+            setConvStatus(conv, timedOut ? 'aborted' : 'error');
+            // Error fallback — save a sanitized, user-safe message so the
+            // frontend always gets a response (no raw keys / stacks).
             if (!conv.messages.some((m) => m.role === 'assistant' && m.created_at > Date.now() - 5000)) {
-              const errorText = `Error: ${errMsg(err) || 'Unknown error'}`;
+              const errorText = sanitizeError(errMsg(err));
               conv.messages.push({ id: generateId(), role: 'assistant', content: errorText, created_at: Date.now() });
               ctx.saveConversations();
               if (Employee1AgentService.wsBroadcast) {

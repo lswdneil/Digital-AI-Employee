@@ -162,9 +162,19 @@ export class Employee1AgentService {
    * leaving the user with a bare "已收到" ack instead of a real reply. */
   private _isPrompting = false;
 
+  /** Conversation id the current session belongs to. Tracks per-conversation
+   * session switching so switching chats restores each chat's own model
+   * context instead of losing it (or sharing another chat's messages). */
+  private _sessionConvId: string | null = null;
+
   /** Whether a prompt is currently running. */
   get isPrompting(): boolean {
     return this._isPrompting;
+  }
+
+  /** Session id of the current session, if any. */
+  getSessionId(): string | null {
+    return this.session?.sessionId ?? null;
   }
 
   /** Set the message id used for stream broadcasts of the current prompt. */
@@ -188,6 +198,18 @@ export class Employee1AgentService {
       // needsRefresh check re-initializes when the model actually changed.
       console.warn('[Employee1AgentService] initialize skipped: prompt in progress');
       return;
+    }
+    // Idempotent warmup: the conversations route (and the UI warmup endpoint)
+    // call initialize on every conversation mount. When the session already
+    // uses the requested model, rebuilding it would wipe the conversation's
+    // model context — skip instead so chat history/memory survives switching.
+    if (this.session && options.model && !this._isPrompting) {
+      const cur = this.session.model;
+      const same = !!cur && cur.provider === options.model.provider && cur.id === options.model.id;
+      if (same) {
+        console.log('[Employee1AgentService] initialize skipped: model unchanged');
+        return;
+      }
     }
     if (this.session) {
       await this.dispose();
@@ -274,6 +296,63 @@ export class Employee1AgentService {
 
     // Warm the session list cache so savedSessionsCount is accurate
     Employee1AgentService.getAllSessions().catch(() => {/* background warm */});
+  }
+
+  /**
+   * Ensure the live session belongs to the given conversation.
+   *
+   * Conversations keep their own Pi SDK session (persisted to a per-session
+   * jsonl file, referenced by conv.extra.session_id). Switching conversations
+   * restores that chat's own model context instead of wiping it (warmup used
+   * to rebuild an empty session on every mount) or leaking another chat's
+   * messages into this one.
+   *
+   * - Same conversation already active → no-op (rebuilds only if the model
+   *   differs from the requested one).
+   * - A persisted session id is provided → loadSession() restores it.
+   * - Otherwise → create a fresh session (tearing down the previous one via
+   *   the light teardown, not the full dispose that stops channels/cron).
+   */
+  async ensureSession(
+    convId: string,
+    model?: CreateAgentSessionOptions['model'],
+    sessionId?: string | null
+  ): Promise<void> {
+    if (this._isPrompting) {
+      // Cannot swap sessions mid-prompt. Keep the current one; the next
+      // prompt (after this turn settles) re-enters ensureSession and then
+      // switches over. Multi-conversation concurrent prompts stay unsupported
+      // by design (single session architecture) — documented limitation.
+      console.warn('[Employee1AgentService] ensureSession skipped: prompt in progress');
+      return;
+    }
+    if (this.session && this._sessionConvId === convId) {
+      if (model && this.session.model && (this.session.model.provider !== model.provider || this.session.model.id !== model.id)) {
+        await this.initialize({ model });
+      }
+      return;
+    }
+    // Try restoring this conversation's own persisted session.
+    if (sessionId && (await this.loadSession(sessionId))) {
+      this._sessionConvId = convId;
+      if (model && this.session && this.session.model && (this.session.model.provider !== model.provider || this.session.model.id !== model.id)) {
+        await this.initialize({ model });
+      }
+      return;
+    }
+    // No persisted session (or load failed) — create a fresh one. Drop the
+    // current session reference first so the idempotent warmup guard in
+    // initialize() (model unchanged) does not skip the rebuild.
+    this.teardownEventForwarding();
+    this.session = null;
+    this.sessionManager = null;
+    await this.initialize({ model: model as never });
+    this._sessionConvId = convId;
+  }
+
+  /** Clear the session↔conversation binding (used on dispose/reset). */
+  clearSessionBinding(): void {
+    this._sessionConvId = null;
   }
 
   /**

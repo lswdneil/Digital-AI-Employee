@@ -377,8 +377,13 @@ export async function startEmployee1Server(
           const ts = Date.parse(c.created_at);
           c.created_at = isNaN(ts) ? Date.now() : ts;
         }
-        if (c.modified_at === undefined || typeof c.modified_at === 'string') {
+        if (typeof c.modified_at === 'string' || c.modified_at === undefined) {
           c.modified_at = typeof c.created_at === 'number' ? c.created_at : Date.now();
+        }
+        // A status left as 'running' from a previous process means the agent
+        // died mid-turn — never restore a stale "processing" state.
+        if (c.status === 'running') {
+          c.status = 'idle';
         }
         conversations.set(c.id, c);
       }
@@ -1355,10 +1360,10 @@ export async function startEmployee1Server(
           await agentService.prompt(`[来自微信用户 ${fromUserId}] ${text}`);
           const reply = agentService.getLastAssistantResponse();
           console.log('[WeChat] Pi SDK reply:', reply ? reply.slice(0, 50) + '...' : '(empty)');
-          return reply || '已收到，处理中...';
+          return reply || '已收到，正在处理中（模型未返回可见回复）。';
         } catch (err) {
           console.error('[WeChat] Pi SDK error:', err);
-          return '已收到，处理中...';
+          return '抱歉，处理遇到问题（模型未返回回复）。请稍后重试。';
         }
       });
       // Wire the same Pi SDK routing onto the plugin channels (Telegram,
@@ -1375,10 +1380,10 @@ export async function startEmployee1Server(
           }
           await agentService.prompt(`[来自通讯用户 ${fromUserId}] ${text}`);
           const reply = agentService.getLastAssistantResponse();
-          return reply || '已收到，处理中...';
+          return reply || '已收到，正在处理中（模型未返回可见回复）。';
         } catch (err) {
           console.error('[Channels] Pi SDK error:', err);
-          return '已收到，处理中...';
+          return '抱歉，处理遇到问题（模型未返回回复）。请稍后重试。';
         }
       });
       resolve({

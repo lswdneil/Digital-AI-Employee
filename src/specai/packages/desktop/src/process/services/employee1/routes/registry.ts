@@ -62,6 +62,9 @@ export interface ConversationStub {
   type?: string;
   model?: string;
   extra?: Record<string, unknown>;
+  /** Authoritative processing state, maintained by the conversations route.
+   * The renderer hydrates from it on conversation switch. */
+  status?: 'idle' | 'running' | 'done' | 'error' | 'aborted';
   created_at: number;
   modified_at?: number;
   messages: ConversationMessage[];
