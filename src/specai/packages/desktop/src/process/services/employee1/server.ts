@@ -59,21 +59,27 @@ const CHANNEL_CONTEXT_KEEP_LATEST = 12;
 const CHANNEL_PROMPT_TIMEOUT_MS = 120_000;
 
 /**
- * Run a channel message through the agent on a per-sender pooled session and
- * return the visible reply. Isolated sessions mean sender A's context never
- * leaks into sender B's, and the bounded window keeps replies fast.
+ * Run a channel message through the agent on a per-conversation pooled
+ * session and return the visible reply. Each `platform:chatId` pair owns one
+ * isolated session:
+ *  - one session per conversation (a group chat shares one context; the
+ *    members' messages all land in the group's session)
+ *  - cross-platform ids never collide (weixin:/telegram:/lark: prefixes)
+ *  - the bounded window (trimPoolSessionMessages) keeps replies fast
  */
 async function channelReply(
   agentService: Employee1AgentService,
   text: string,
-  fromUserId: string
+  fromUserId: string,
+  chatId: string,
+  platform: string
 ): Promise<string | null> {
-  const convId = `chan:${fromUserId}`;
+  const convId = `${platform}:${chatId}`;
   const { ProviderPool } = await import('./provider-pool');
   const pool = await ProviderPool.getInstance();
   const model = pool.getCurrentModel() ?? undefined;
-  // Ensure this sender's own pooled agent session is live (fresh on first
-  // message, reused afterwards — same pattern as UI conversations).
+  // Ensure this conversation's own pooled agent session is live (fresh on
+  // first message, reused afterwards — same pattern as UI conversations).
   const sessionBound = await agentService.ensureSession(convId, model as never, null);
   if (!sessionBound) {
     console.warn('[Channel] ensureSession failed for', convId);
@@ -1412,9 +1418,10 @@ export async function startEmployee1Server(
             console.log('[WeChat] Pi SDK Agent initialized, model:', model);
           }
           console.log('[WeChat] Sending to Pi SDK:', text.slice(0, 50));
-          // Per-sender isolated, bounded session (see channelReply below) so
-          // one user's chat never accumulates into a shared unbounded context.
-          const reply = await channelReply(agentService, text, fromUserId);
+          // Per-conversation isolated, bounded session (see channelReply
+          // below) so each user's chat never accumulates into a shared
+          // unbounded context and cross-platform ids never collide.
+          const reply = await channelReply(agentService, text, fromUserId, fromUserId, 'weixin');
           console.log('[WeChat] Pi SDK reply:', reply ? reply.slice(0, 50) + '...' : '(empty)');
           return reply || '已收到，正在处理中（模型未返回可见回复）。';
         } catch (err) {
@@ -1424,7 +1431,10 @@ export async function startEmployee1Server(
       });
       // Wire the same Pi SDK routing onto the plugin channels (Telegram,
       // Lark, WeCom) — same auto-init + prompt + reply pattern as WeChat.
-      initChannelMessageHandlers(async (text: string, fromUserId: string) => {
+      // Session isolation is keyed by platform:chatId (one session per
+      // conversation — a group shares one context, cross-platform ids never
+      // collide). fromUserId is kept for logging/audit.
+      initChannelMessageHandlers(async (text: string, fromUserId: string, chatId: string, platform: string) => {
         try {
           const state = agentService.getState();
           if (!state.model) {
@@ -1434,7 +1444,7 @@ export async function startEmployee1Server(
             const model = pool.getCurrentModel();
             await agentService.initialize({ model });
           }
-          const reply = await channelReply(agentService, text, fromUserId);
+          const reply = await channelReply(agentService, text, fromUserId, chatId, platform);
           return reply || '已收到，正在处理中（模型未返回可见回复）。';
         } catch (err) {
           console.error('[Channels] Pi SDK error:', err);

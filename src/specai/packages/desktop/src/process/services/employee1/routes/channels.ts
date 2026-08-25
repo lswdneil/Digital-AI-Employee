@@ -900,8 +900,13 @@ function generateMsgId(): string {
  * server.ts (agentService.prompt -> getLastAssistantResponse). The handler is
  * set lazily here — plugins created after this call (e.g. via applyConfig)
  * reuse the same function through a module-level reference.
+ *
+ * The handler receives the platform AND both fromUserId and chatId: session
+ * isolation is keyed by `platform:chatId` (one session per conversation — a
+ * group shares one context, cross-platform ids never collide), while
+ * fromUserId is kept for audit/logging.
  */
-type ChannelReplyHandler = (text: string, fromUserId: string, chatId: string) => Promise<string>;
+type ChannelReplyHandler = (text: string, fromUserId: string, chatId: string, platform: string) => Promise<string>;
 let _channelReplyHandler: ChannelReplyHandler | null = null;
 
 export function initChannelMessageHandlers(handler: ChannelReplyHandler): void {
@@ -912,7 +917,7 @@ export function initChannelMessageHandlers(handler: ChannelReplyHandler): void {
     if (typeof p.setMessageHandler === 'function') {
       p.setMessageHandler(async (msg) => {
         const reply = _channelReplyHandler
-          ? await _channelReplyHandler(msg.text, msg.userId, msg.chatId)
+          ? await _channelReplyHandler(msg.text, msg.userId, msg.chatId, msg.platform)
           : '(no reply handler)';
         return reply;
       });
