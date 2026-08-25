@@ -893,7 +893,12 @@ export async function handleChannelRoute(
       return true;
     }
 
-    // POST /api/channel/messages/:platform — add a message to chat history
+    // POST /api/channel/messages/:platform — add a message to chat history.
+    // When the caller sets triggerAgent=true (the desktop channel chat input),
+    // the message is ALSO routed through the agent reply handler — the same
+    // handler phone-originated platform messages use — so the desktop chat
+    // window behaves like a real conversation (user types -> AI replies),
+    // mirroring the phone side instead of being a dead-end local log.
     if (req.method === 'POST' && pathname.startsWith(MSG_PREFIX)) {
       const platformId = pathname.slice(MSG_PREFIX.length).split('/')[0];
       const body = await parseBody(req) as Record<string, unknown> | null;
@@ -906,6 +911,30 @@ export async function handleChannelRoute(
         platform: platformId,
       };
       appendChannelMessage(platformId, msg);
+      const triggerAgent = body.triggerAgent === true;
+      if (triggerAgent && _channelReplyHandler) {
+        try {
+          const reply = await _channelReplyHandler(msg.content, 'desktop', platformId, platformId);
+          if (reply) {
+            appendChannelMessage(platformId, {
+              id: generateMsgId(),
+              role: 'assistant',
+              content: reply,
+              timestamp: Date.now(),
+              platform: platformId,
+            });
+          }
+        } catch (err: unknown) {
+          console.error('[Channels] triggerAgent reply failed:', errMsg(err));
+          appendChannelMessage(platformId, {
+            id: generateMsgId(),
+            role: 'assistant',
+            content: `❌ 处理出错：${errMsg(err)}`,
+            timestamp: Date.now(),
+            platform: platformId,
+          });
+        }
+      }
       json(res, msg);
       return true;
     }

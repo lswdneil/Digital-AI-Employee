@@ -1893,7 +1893,7 @@ export const channel = {
   getAuthorizedUsers: withResponseMap(httpGet<RawUser[], void>('/api/channel/users'), (raw) => raw.map(toChannelUser)),
   revokeUser: httpPost<void, { user_id: string }>('/api/channel/users/revoke'),
   getMessages: httpGet<{ messages: ChannelChatMessage[]; diag?: { running: boolean; accountExists: boolean; savedAccounts: string[]; lastError: string | null } }, { platform: string }>((p) => '/api/channel/messages/' + p.platform),
-  sendMessage: httpPost<ChannelChatMessage, { platform: string; content: string; role?: string }>((p) => '/api/channel/messages/' + p.platform),
+  sendMessage: httpPost<ChannelChatMessage, { platform: string; content: string; role?: string; triggerAgent?: boolean }>((p) => '/api/channel/messages/' + p.platform),
   clearMessages: httpPost<void, { platform: string }>((p) => '/api/channel/messages/' + p.platform + '/clear'),
   weixinStop: httpPost<void, { accountId: string }>('/api/channel/weixin/stop'),
   getActiveSessions: withResponseMap(httpGet<RawSession[], void>('/api/channel/sessions'), (raw) =>

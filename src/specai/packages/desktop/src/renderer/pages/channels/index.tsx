@@ -263,7 +263,9 @@ const ChannelsPage: React.FC = () => {
 
   useEffect(() => { if (qr.status === 'idle' && !isConnected && initializedRef.current) { void startQr(); } }, [platform, isConnected]);
 
-  // Send a test message from the chat UI
+  // Send a message from the desktop chat UI. triggerAgent=true routes it
+  // through the same agent reply path phone messages use, so the desktop
+  // window is a real conversation (and the reply lands in history).
   const handleSend = async () => {
     if (!inputText.trim()) return;
     const content = inputText.trim();
@@ -271,7 +273,8 @@ const ChannelsPage: React.FC = () => {
     const userMsg: ChannelChatMessage = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), role: 'user', content, timestamp: Date.now(), platform };
     setMessages((prev) => [...prev, userMsg]);
     try {
-      await channel.sendMessage.invoke({ platform, content, role: 'user' });
+      await channel.sendMessage.invoke({ platform, content, role: 'user', triggerAgent: true });
+      await loadMessages();
     } catch {}
   };
 
