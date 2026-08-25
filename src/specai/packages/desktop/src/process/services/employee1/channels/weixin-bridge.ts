@@ -277,11 +277,26 @@ function listAccountIds(): string[] {
 /** Delete accounts with the same userId but different accountId. */
 function clearStaleAccountsForUserId(currentAccountId: string, userId: string): void {
   if (!userId.trim()) return;
+  // Stop any live monitor whose account file maps to the same WeChat user
+  // (whether or not the file still exists on disk — a re-scanned account must
+  // own the long-poll connection exclusively, otherwise the stale monitor
+  // steals the user's inbound messages).
+  for (const id of [...monitors.keys()]) {
+    if (id === currentAccountId) continue;
+    try {
+      const data: AccountData = JSON.parse(fs.readFileSync(accountPath(id), 'utf-8'));
+      if (data.userId?.trim() === userId) stopAccountMonitor(id);
+    } catch { /* file gone — nothing to inspect */ }
+  }
   for (const id of listAccountIds()) {
     if (id === currentAccountId) continue;
     try {
       const data: AccountData = JSON.parse(fs.readFileSync(accountPath(id), 'utf-8'));
       if (data.userId?.trim() === userId) {
+        // Stop the stale account's live monitor FIRST — otherwise it keeps a
+        // second long-poll connection to the WeChat server for the same user
+        // and steals messages from the freshly re-scanned account.
+        stopAccountMonitor(id);
         for (const fp of [accountPath(id), syncBufPath(id), contextTokenPath(id)]) {
           try { fs.unlinkSync(fp); } catch {}
         }
