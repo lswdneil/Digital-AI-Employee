@@ -36,12 +36,17 @@ export function setupWebSocketServer(deps: WsServerDeps): WebSocketServer {
   // so the frontend conversation page can receive LLM responses.
   // Routes by conversation_id: only clients subscribed to that conversation
   // receive the event. If no conversation_id is set, broadcasts to all.
+  // List-change notifications (conversation.listChanged / team.list-changed)
+  // are deliberately NOT routed — every client's history list must stay in
+  // sync (e.g. a conversation deleted from another window/endpoint), so they
+  // go to all connected clients.
   Employee1AgentService.wsBroadcast = (type: string, payload: unknown) => {
     const msg = JSON.stringify({ name: type, data: payload });
     const convId = (payload as Record<string, unknown>)?.conversation_id as string | undefined;
+    const isListEvent = type === 'conversation.listChanged' || type === 'team.list-changed';
     for (const client of wssClients) {
       if (client.readyState === WebSocket.OPEN) {
-        if (convId) {
+        if (convId && !isListEvent) {
           const state = wsStates.get(client);
           if (state && state.subscribedConversations.size > 0 && !state.subscribedConversations.has(convId)) continue;
         }

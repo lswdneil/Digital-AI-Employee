@@ -5,6 +5,7 @@
  */
 
 import { ipcBridge } from '@/common';
+import { isBackendHttpError } from '@/common/adapter/httpBridge';
 import type { TChatConversation } from '@/common/config/storage';
 import { refreshConversationCache } from '@/renderer/pages/conversation/utils/conversationCache';
 import { emitter } from '@/renderer/utils/emitter';
@@ -81,6 +82,13 @@ export const useConversationActions = ({
         }
       } catch (err) {
         console.error('[removeConversation] delete threw:', err, 'id:', conversation_id);
+        // 404 = already deleted elsewhere (another window / stale list). Treat
+        // it as removed: refresh the list so the ghost row disappears instead
+        // of leaving the user stuck retrying "删除失败".
+        if (isBackendHttpError(err) && err.status === 404) {
+          emitter.emit('chat.history.refresh');
+          return true;
+        }
         return false;
       }
 

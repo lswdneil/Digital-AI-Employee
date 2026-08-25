@@ -556,6 +556,13 @@ export class Employee1AgentService {
     return this.sessionPool.get(convId)?.isPrompting ?? false;
   }
 
+  /** Dispose a conversation's pooled session (called when it is deleted). */
+  async removePoolSession(convId: string): Promise<void> {
+    const entry = this.sessionPool.get(convId);
+    if (!entry) return;
+    await this.disposePoolEntry(entry);
+  }
+
   /**
    * Push all configured provider API keys into the Pi SDK auth storage as
    * runtime overrides (highest priority in getApiKey resolution). Safe to

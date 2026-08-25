@@ -80,6 +80,15 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
     conv.status = status;
     try { ctx.saveConversations(); } catch (e) { console.error('[Conversations] save after status change failed:', e); }
   };
+
+  /** Notify every connected client that the conversation list changed, so
+   * history lists stay in sync across windows/endpoints (e.g. a chat deleted
+   * elsewhere disappears everywhere, not just in the window that deleted it). */
+  const broadcastListChange = (conversation_id: string, action: 'created' | 'updated' | 'deleted'): void => {
+    if (Employee1AgentService.wsBroadcast) {
+      Employee1AgentService.wsBroadcast('conversation.listChanged', { conversation_id, action });
+    }
+  };
   // GET /api/conversations
   if (req.method === 'GET' && pathname === '/api/conversations') {
     const user = requireAuth(req, res);
@@ -151,6 +160,7 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
           ctx.saveConversations();
           console.log('[Conversations] Created:', convId, convData.type, 'model:', JSON.stringify(model));
           ctx.latestConversationId = conv.id;
+          broadcastListChange(conv.id, 'created');
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ success: true, data: conv }));
         } catch { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Invalid JSON' })); }
@@ -202,6 +212,7 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
           ctx.saveConversations();
           console.log('[Conversations] Cloned (new):', clone.id);
           ctx.latestConversationId = clone.id;
+          broadcastListChange(clone.id, 'created');
           res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true, data: clone }));
           return;
         }
@@ -220,6 +231,7 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
         conversations.set(clone.id, clone);
         ctx.saveConversations();
         console.log('[Conversations] Cloned (from):', source.id, '→', clone.id);
+        broadcastListChange(clone.id, 'created');
         res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true, data: clone }));
       } catch { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Invalid JSON' })); }
     });
@@ -235,7 +247,11 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
     const conv = conversations.get(patchMatch[1]);
     if (!conv) { res.writeHead(404, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Not found' })); return true; }
     collectBody(req, res, (body: string) => {
-      try { Object.assign(conv, JSON.parse(body)); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true, data: true })); }
+      try {
+        Object.assign(conv, JSON.parse(body));
+        broadcastListChange(conv.id, 'updated');
+        res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: true, data: true }));
+      }
       catch { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, error: 'Invalid JSON' })); }
     });
     return true;
@@ -258,6 +274,10 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
     } catch (e) {
       console.error('[Conversations] DELETE: save failed:', e);
     }
+    // Release the conversation's pooled agent session and tell every client
+    // the list changed so the deleted chat disappears from all history lists.
+    void ctx.agentService.removePoolSession(convId).catch(() => {});
+    broadcastListChange(convId, 'deleted');
     console.log('[Conversations] Deleted:', convId);
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ success: true, data: true }));
