@@ -84,7 +84,7 @@ const CapabilitiesSettings: React.FC = () => {
   };
 
   return (
-    <SettingsPageWrapper contentClassName='max-w-1200px'>
+    <SettingsPageWrapper contentClassName='max-w-1200px' title={t('settings.capabilities', { defaultValue: 'Capabilities' })}>
       <Tabs
         activeTab={activeTab}
         onChange={handleTabChange}

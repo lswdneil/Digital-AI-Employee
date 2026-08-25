@@ -27,6 +27,8 @@ interface SettingsPageWrapperProps {
   children: React.ReactNode;
   className?: string;
   contentClassName?: string;
+  /** Optional page heading rendered above the content (unified settings-page title). */
+  title?: React.ReactNode;
 }
 
 type NavItem = { label: string; icon: React.ReactElement; path: string; id: string };
@@ -81,7 +83,7 @@ export function getBuiltinSettingsNavItems(isDesktop: boolean, t: TranslateFn): 
   return BUILTIN_TAB_IDS.map((id) => builtinMap[id]);
 }
 
-const SettingsPageWrapper: React.FC<SettingsPageWrapperProps> = ({ children, className, contentClassName }) => {
+const SettingsPageWrapper: React.FC<SettingsPageWrapperProps> = ({ children, className, contentClassName, title }) => {
   const layout = useLayoutContext();
   const isMobile = layout?.isMobile ?? false;
   const navigate = useNavigate();
@@ -186,7 +188,12 @@ const SettingsPageWrapper: React.FC<SettingsPageWrapperProps> = ({ children, cla
             })}
           </div>
         )}
-        <div className={contentClass}>{children}</div>
+        <div className={contentClass}>
+          {title && (
+            <h2 className='m-0 mb-16px text-20px font-600 leading-[1.3] text-t-primary'>{title}</h2>
+          )}
+          {children}
+        </div>
       </div>
     </SettingsViewModeProvider>
   );

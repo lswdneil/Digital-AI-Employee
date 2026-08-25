@@ -22,6 +22,7 @@ import coworkSvg from '@/renderer/assets/icons/cowork.svg';
 import AionScrollArea from '@/renderer/components/base/AionScrollArea';
 import { useSettingsViewMode } from '@/renderer/components/settings/SettingsModal/settingsViewContext';
 import { useDetectedAgents, useAssistantEditor, useAssistantList } from '@/renderer/hooks/assistant';
+import { useTranslation } from 'react-i18next';
 import SettingsPageWrapper from '../components/SettingsPageWrapper';
 import { resolveAvatarImageSrc } from './assistantUtils';
 import AssistantEditDrawer from './AssistantEditDrawer';
@@ -38,6 +39,7 @@ type AssistantNavigationState = {
 const OPEN_ASSISTANT_EDITOR_INTENT_KEY = 'guid.openAssistantEditorIntent';
 
 const AssistantSettings: React.FC = () => {
+  const { t } = useTranslation();
   const [message, messageContext] = Message.useMessage({ maxCount: 10 });
   const viewMode = useSettingsViewMode();
   const isPageMode = viewMode === 'page';
@@ -117,7 +119,7 @@ const AssistantSettings: React.FC = () => {
   }, [assistants, editor, navigationState]);
 
   return (
-    <SettingsPageWrapper>
+    <SettingsPageWrapper title={t('settings.assistants', { defaultValue: 'Assistants' })}>
       <div className='flex flex-col h-full w-full'>
         {messageContext}
         <AionScrollArea className='flex-1 min-h-0 pb-16px scrollbar-hide' disableOverflow={isPageMode}>

@@ -5,12 +5,14 @@
  */
 
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import ModelModalContent from '@/renderer/components/settings/SettingsModal/contents/ModelModalContent';
 import SettingsPageWrapper from './components/SettingsPageWrapper';
 
 const ModeSettings: React.FC = () => {
+  const { t } = useTranslation();
   return (
-    <SettingsPageWrapper contentClassName='max-w-1100px'>
+    <SettingsPageWrapper contentClassName='max-w-1100px' title={t('settings.model', { defaultValue: '模型' })}>
       <ModelModalContent />
     </SettingsPageWrapper>
   );

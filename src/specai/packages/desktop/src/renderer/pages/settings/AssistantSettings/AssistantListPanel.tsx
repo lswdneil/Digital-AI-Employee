@@ -190,12 +190,7 @@ const AssistantListPanel: React.FC<AssistantListPanelProps> = ({
     <div className='py-2'>
       <div className={`bg-[var(--color-bg-2)] rounded-24px ${isMobile ? 'p-16px' : 'p-20px'}`}>
         <div className='flex flex-col gap-14px mb-20px'>
-          <div className={`flex gap-12px ${isMobile ? 'flex-col' : 'items-start justify-between'}`}>
-            <div className='min-w-0'>
-              <h2 className='m-0 text-28px font-700 leading-[1.1] text-t-primary'>
-                {t('settings.assistants', { defaultValue: 'Assistants' })}
-              </h2>
-            </div>
+          <div className={`flex gap-12px ${isMobile ? 'flex-col' : 'items-end justify-end'}`}>
             <div className={`${isMobile ? 'w-full' : 'flex-shrink-0'}`}>
               <Button
                 type='primary'
