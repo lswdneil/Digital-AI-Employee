@@ -125,11 +125,28 @@
 .count {
   margin-left: auto;
   font-size: 11px;
+  font-weight: 600;
   color: var(--text-secondary);
   background: var(--bg-1);
   border-radius: 10px;
   padding: 1px 8px;
   font-variant-numeric: tabular-nums;
+}
+
+/* 各模块参数（数量）按系统语义色区分：定时任务=品牌橙，需关注=警告黄，最近会话=信息蓝 */
+.countPrimary {
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+
+.countWarn {
+  color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
+}
+
+.countInfo {
+  color: var(--info);
+  background: color-mix(in srgb, var(--info) 12%, transparent);
 }
 
 /* 卡片内列表行：bg-1 表面，hover 加深（规范：hover 不消失、无突兀白框） */

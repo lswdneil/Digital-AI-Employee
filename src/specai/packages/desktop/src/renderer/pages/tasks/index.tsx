@@ -70,7 +70,7 @@ const TasksPage: React.FC = () => {
           <div className={styles.colHead}>
             <span className={classNames(styles.dot, styles.dotRunning)} />
             {t('tasks.scheduled', { defaultValue: '定时任务' })}
-            <span className={styles.count}>{scheduledJobs.length}</span>
+            <span className={classNames(styles.count, styles.countPrimary)}>{scheduledJobs.length}</span>
           </div>
           {scheduledJobs.length === 0 && (
             <div className={styles.empty}>{t('tasks.empty', { defaultValue: '暂无启用的定时任务' })}</div>
@@ -95,7 +95,7 @@ const TasksPage: React.FC = () => {
           <div className={styles.colHead}>
             <span className={classNames(styles.dot, styles.dotAttention)} />
             {t('tasks.attention', { defaultValue: '需关注' })}
-            <span className={styles.count}>{attentionJobs.length}</span>
+            <span className={classNames(styles.count, styles.countWarn)}>{attentionJobs.length}</span>
           </div>
           {attentionJobs.length === 0 && (
             <div className={styles.empty}>{t('tasks.allGood', { defaultValue: '一切正常，无需关注' })}</div>
@@ -120,7 +120,7 @@ const TasksPage: React.FC = () => {
           <div className={styles.colHead}>
             <span className={classNames(styles.dot, styles.dotRecent)} />
             {t('tasks.recent', { defaultValue: '最近会话' })}
-            <span className={styles.count}>{recentConversations.length}</span>
+            <span className={classNames(styles.count, styles.countInfo)}>{recentConversations.length}</span>
           </div>
           {recentConversations.length === 0 && (
             <div className={styles.empty}>{t('tasks.noConversations', { defaultValue: '暂无会话' })}</div>
