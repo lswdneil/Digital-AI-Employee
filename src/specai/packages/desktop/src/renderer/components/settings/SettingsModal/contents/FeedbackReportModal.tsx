@@ -13,6 +13,10 @@ import React, { useState, useCallback, useEffect, useRef } from 'react';
 import type { RefTextAreaType } from '@arco-design/web-react/es/Input/textarea';
 import { useTranslation } from 'react-i18next';
 
+// __APP_VERSION__ is injected by electron.vite.config.ts `define:` from the
+// repo-root package.json (same source as AboutModalContent).
+declare const __APP_VERSION__: string;
+
 const DESCRIPTION_MAX_LENGTH = 2000;
 const MAX_SCREENSHOTS = 3;
 const ACCEPTED_IMAGE_TYPES = '.png,.jpg,.jpeg,.gif';
@@ -153,51 +157,58 @@ const FeedbackReportModal: React.FC<FeedbackReportModalProps> = ({
         )
       ).filter((item): item is ScreenshotBuffer => item !== null);
 
-      // Submit via Sentry
-      // Use hint.attachments instead of scope.addAttachment to avoid
-      // @sentry/electron's ScopeToMain normalize() corrupting Uint8Array binary data.
-      const Sentry = await import('@sentry/electron/renderer');
-
-      const attachments: Array<{ filename: string; data: Uint8Array; contentType: string }> = [];
-
-      if (logData) {
-        attachments.push({
-          filename: logData.filename,
-          data: new Uint8Array(logData.data),
-          contentType: 'application/gzip',
-        });
-      }
-
-      screenshotBuffers.forEach((screenshot, index) => {
-        attachments.push({
-          filename: `screenshot-${index + 1}-${screenshot.name}`,
-          data: screenshot.data,
-          contentType: screenshot.type,
-        });
-      });
-
+      // Submit via GitHub Issues: open the pre-filled "new issue" page so the
+      // report lands in lswdneil/Digital-AI-Employee/issues with module,
+      // description and environment context pre-filled. Screenshots cannot be
+      // embedded in the pre-filled body (URL size limits) — the user drops them
+      // onto the open GitHub page before submitting.
       const normalizedDescription = description.trim().replace(/\s+/g, ' ');
       const summaryPreview =
         normalizedDescription.length > SUMMARY_PREVIEW_LENGTH
           ? `${normalizedDescription.slice(0, SUMMARY_PREVIEW_LENGTH).trimEnd()}...`
           : normalizedDescription;
-      const eventSummary = `${t(selectedModule?.i18nKey ?? 'settings.bugReportModuleOther')}: ${summaryPreview}`;
+      const moduleLabel = t(selectedModule?.i18nKey ?? 'settings.bugReportModuleOther');
 
-      Sentry.withScope((scope) => {
-        scope.setTag('type', 'user-feedback');
-        scope.setTag('module', module);
+      const title = `[${moduleLabel}] ${summaryPreview}`.slice(0, 120);
 
-        Sentry.captureEvent(
-          {
-            level: 'info',
-            message: eventSummary,
-            extra: {
-              description: normalizedDescription,
-            },
-          },
-          { attachments }
-        );
-      });
+      const screenshotNote =
+        screenshotBuffers.length > 0
+          ? screenshotBuffers
+              .map((shot, i) => `- ${i + 1}. \`${shot.name}\`（请在 GitHub 页面粘贴该截图）`)
+              .join('\n')
+          : '- 无';
+
+      const logNote = logData ? `- \`${logData.filename}\`（最近 3 天日志，gzip）` : '- 未采集';
+
+      const appVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'unknown';
+
+      const body = [
+        '### 问题描述',
+        '',
+        normalizedDescription,
+        '',
+        '### 问题模块',
+        `- ${moduleLabel}（${module}）`,
+        '',
+        '### 环境信息',
+        `- 应用版本：v${appVersion}`,
+        `- 系统：${navigator.platform}${navigator.userAgent.includes('Windows') ? ' (Windows)' : ''}`,
+        '',
+        '### 截图',
+        screenshotNote,
+        '',
+        '### 日志附件',
+        logNote,
+        '',
+        '---',
+        '*此反馈由 1号员工 应用内「反馈问题」表单生成。*',
+      ].join('\n');
+
+      const issueUrl = new URL('https://github.com/lswdneil/Digital-AI-Employee/issues/new');
+      issueUrl.searchParams.set('title', title);
+      issueUrl.searchParams.set('body', body);
+
+      window.open(issueUrl.toString(), '_blank', 'noopener,noreferrer');
 
       Message.success(t('settings.bugReportSuccess'));
       resetForm();
