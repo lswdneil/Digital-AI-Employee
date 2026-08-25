@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { DeleteOne, EditOne, Peoples, Plus, Pushpin, Right } from '@icon-park/react';
+import { DeleteOne, EditOne, Lock, Peoples, Plus, Pushpin, Right } from '@icon-park/react';
 import { Input, Message, Modal, Tooltip } from '@arco-design/web-react';
 import classNames from 'classnames';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -155,6 +155,11 @@ const TeamSiderSection: React.FC<TeamSiderSectionProps> = ({
             <span className='text-14px text-t-tertiary sider-section-title group-hover/label:text-t-primary transition-colors font-[500] leading-none'>
               {t('team.sider.title')}
             </span>
+            <Tooltip content={t('sider.featureLocked', { defaultValue: '开发中 · 待解锁' })} position='top'>
+              <span className='ml-6px flex items-center text-t-tertiary' style={{ lineHeight: 0 }}>
+                <Lock theme='filled' size='12' fill='currentColor' />
+              </span>
+            </Tooltip>
             <span className='ml-2px flex items-center justify-center opacity-0 group-hover/label:opacity-100 transition-opacity text-t-tertiary shrink-0'>
               <Right
                 theme='outline'
