@@ -405,6 +405,22 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
     itemCount: processedList.length,
   });
 
+  // This component instance is reused across conversations (no key on
+  // MessageList), so switching conversations keeps the previous scroll
+  // position — the user lands at the top of the newly opened conversation
+  // instead of the latest messages. Snap to the bottom on conversation
+  // switches; later message loads keep following because scrollToBottom
+  // clears the user-scrolled flag.
+  const conversationId = conversationContext?.conversation_id;
+  const prevConversationIdRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!conversationId) return;
+    if (prevConversationIdRef.current !== undefined && prevConversationIdRef.current !== conversationId) {
+      scrollToBottom('auto');
+    }
+    prevConversationIdRef.current = conversationId;
+  }, [conversationId, scrollToBottom]);
+
   useEffect(() => {
     if (!targetMessageId || processedList.length === 0) {
       return;
