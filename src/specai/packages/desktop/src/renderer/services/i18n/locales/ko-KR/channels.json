@@ -17,6 +17,7 @@
     "emptySync": "로컬에서 보낸 메시지는 위챗에 동기화되지 않습니다."
   },
   "status": {
+    "checking": "연결 상태 확인 중...",
     "binding": "연결 중...",
     "connected": "연결됨!"
   }

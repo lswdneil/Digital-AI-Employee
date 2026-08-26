@@ -17,6 +17,7 @@
     "emptySync": "本地發送的訊息暫不支援同步到微信"
   },
   "status": {
+    "checking": "正在檢查連線狀態...",
     "binding": "綁定中...",
     "connected": "已連接!"
   }

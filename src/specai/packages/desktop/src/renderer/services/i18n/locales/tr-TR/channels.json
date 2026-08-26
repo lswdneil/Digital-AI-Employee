@@ -17,6 +17,7 @@
     "emptySync": "Yerel olarak gönderilen mesajlar WeChat'e senkronize edilmez."
   },
   "status": {
+    "checking": "Bağlantı durumu kontrol ediliyor...",
     "binding": "Bağlanıyor...",
     "connected": "Bağlandı!"
   }

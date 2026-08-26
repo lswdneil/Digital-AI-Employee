@@ -17,6 +17,7 @@
     "emptySync": "ローカルで送信したメッセージはWeChatに同期されません。"
   },
   "status": {
+    "checking": "接続状態を確認中...",
     "binding": "接続中...",
     "connected": "接続済み!"
   }

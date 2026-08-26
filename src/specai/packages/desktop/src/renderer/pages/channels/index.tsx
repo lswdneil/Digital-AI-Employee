@@ -58,6 +58,14 @@ const ChannelsPage: React.FC = () => {
   const [qr, setQr] = useState<QrState>(INITIAL_QR);
   const [saving, setSaving] = useState(false);
   const [connectedLocally, setConnectedLocally] = useState(false);
+  // True once the initial loadPlugins/loadMessages round has settled (success
+  // or failure). Until then the real connection state is unknown — rendering
+  // the QR page on the first frame would flash it in briefly on every channel
+  // switch (reported WeChat flicker; plugins load fast enough for other
+  // platforms that the flash was near-invisible). Show a neutral loading
+  // placeholder instead so the QR page only appears when we actually know the
+  // channel is disconnected.
+  const [connectionKnown, setConnectionKnown] = useState(false);
   const [diagStatus, setDiagStatus] = useState<string>('');
   const [monitorRunning, setMonitorRunning] = useState(false);
   const [hasAccount, setHasAccount] = useState(false);
@@ -191,7 +199,13 @@ const ChannelsPage: React.FC = () => {
     }
   }, [platform]);
 
-  useEffect(() => { void loadPlugins(); void loadMessages(); }, [loadPlugins, loadMessages, platform]);
+  useEffect(() => {
+    // The connection state is only known after the first load round settles.
+    // loadPlugins/loadMessages swallow their own errors, so this always runs.
+    void Promise.allSettled([loadPlugins(), loadMessages()]).then(() => {
+      setConnectionKnown(true);
+    });
+  }, [loadPlugins, loadMessages, platform]);
   // Poll for new messages every 3 seconds when connected
   useEffect(() => {
     if (!isConnected) return;
@@ -203,7 +217,7 @@ const ChannelsPage: React.FC = () => {
     if (pollTimer.current) { clearInterval(pollTimer.current); pollTimer.current = null; }
     if (countdownTimer.current) { clearInterval(countdownTimer.current); countdownTimer.current = null; }
   };
-  useEffect(() => { clearTimers(); setQr(INITIAL_QR); setSaving(false); attemptRef.current += 1; }, [platform]);
+  useEffect(() => { clearTimers(); setQr(INITIAL_QR); setSaving(false); setConnectionKnown(false); attemptRef.current += 1; }, [platform]);
   useEffect(() => () => clearTimers(), []);
 
   const startQr = async () => {
@@ -261,7 +275,7 @@ const ChannelsPage: React.FC = () => {
     }
   };
 
-  useEffect(() => { if (qr.status === 'idle' && !isConnected && initializedRef.current) { void startQr(); } }, [platform, isConnected]);
+  useEffect(() => { if (connectionKnown && qr.status === 'idle' && !isConnected && initializedRef.current) { void startQr(); } }, [platform, isConnected, connectionKnown]);
 
   // Send a message from the desktop chat UI. triggerAgent=true routes it
   // through the same agent reply path phone messages use, so the desktop
@@ -304,6 +318,19 @@ const ChannelsPage: React.FC = () => {
   };
 
   // ── Render ──
+  // Connection state not yet known — show a neutral loading placeholder so the
+  // QR page never flashes in on channel switch (reported WeChat flicker).
+  if (!connectionKnown) {
+    return (
+      <div className='h-full w-full flex items-center justify-center bg-1'>
+        <div className='flex flex-col items-center gap-8px text-t-tertiary'>
+          <div className='animate-spin w-22px h-22px border-2 border-current border-t-transparent rd-50%' />
+          <span className='text-13px'>{t('channels.status.checking', '正在检查连接状态...')}</span>
+        </div>
+      </div>
+    );
+  }
+
   // If connected, show chat interface
   if (isConnected) {
     return (

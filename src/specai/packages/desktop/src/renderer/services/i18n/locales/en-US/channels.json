@@ -17,6 +17,7 @@
     "emptySync": "Messages sent locally are not synced back to WeChat."
   },
   "status": {
+    "checking": "Checking connection...",
     "binding": "Binding...",
     "connected": "Connected!"
   }
