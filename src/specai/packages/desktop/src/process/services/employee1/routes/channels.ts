@@ -262,7 +262,19 @@ async function applyConfig(pluginId: string, cfg: PluginConfig): Promise<void> {
     };
   }
   if (cfg.enabled) {
-    await plugin.initialize(cfg);
+    const wasRunning = plugin.isRunning();
+    // Detect runtime credential changes so a running channel is rebuilt with
+    // the new credentials instead of silently keeping the old connection
+    // (DeepSeek-GUI recomputes channelKeys and reconnects on change).
+    let credsChanged = false;
+    if (wasRunning && plugin instanceof LarkChannel) {
+      const oldKey = plugin.getCredentialKey();
+      await plugin.initialize(cfg);
+      credsChanged = plugin.getCredentialKey() !== oldKey;
+      if (credsChanged) await plugin.stop();
+    } else {
+      await plugin.initialize(cfg);
+    }
     if (!plugin.isRunning()) await plugin.start();
   } else {
     if (plugin.isRunning()) await plugin.stop();
@@ -504,10 +516,14 @@ export async function handleChannelRoute(
       const pluginId = body.plugin_id as string;
       const config = (body.config as Record<string, unknown>) || {};
       const oldCfg = getPluginConfig(pluginId);
+      // Merge extra instead of replacing it wholesale — otherwise a config
+      // save that doesn't carry extra.authorizedUsers (e.g. from the QR
+      // authorize flow or a Lark pairing-code approval) wipes the persisted
+      // authorization list on disk.
       const newCfg: PluginConfig = {
         enabled: true,
         credentials: (config.credentials as Record<string, unknown>) || oldCfg.credentials,
-        extra: config,
+        extra: { ...(oldCfg.extra || {}), ...config },
       };
       await applyConfig(pluginId, newCfg);
       json(res, { plugin_id: pluginId, enabled: true });

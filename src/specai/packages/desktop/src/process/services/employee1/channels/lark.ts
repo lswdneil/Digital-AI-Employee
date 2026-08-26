@@ -25,7 +25,7 @@
  * - Bot self-messages are filtered to avoid self-reply loops.
  */
 
-import { randomUUID } from 'node:crypto'
+import { randomUUID, randomInt } from 'node:crypto'
 import type { ChannelPlugin, ChannelMessage, ChannelConfig } from './channel-plugin'
 import { appendChannelMessage, persistChannelPluginConfig } from '../routes/channels'
 
@@ -70,15 +70,16 @@ interface AuthorizedUser {
 // ---------------------------------------------------------------------------
 
 /**
- * Generate a short alphanumeric pairing code.
+ * Generate a cryptographically-secure 6-char pairing code (not Math.random —
+ * the code grants agent workspace access, so it must not be predictable).
  */
 function generatePairingCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-  let code = ''
+  const codeArr: string[] = []
   for (let i = 0; i < 6; i++) {
-    code += chars.charAt(Math.floor(Math.random() * chars.length))
+    codeArr.push(chars.charAt(randomInt(0, chars.length)))
   }
-  return code
+  return codeArr.join('')
 }
 
 // ---------------------------------------------------------------------------
@@ -135,6 +136,11 @@ export class LarkChannel implements ChannelPlugin {
   // In-memory stores
   private pendingPairings: Map<string, PendingPairing> = new Map()
   private authorizedUsers: Map<string, AuthorizedUser> = new Map()
+
+  /** Last pairing-request time per open_id — rate-limits pairing spam. */
+  private lastPairingRequestAt: Map<string, number> = new Map()
+  /** Min interval between pairing requests from the same user (5 min). */
+  private readonly PAIRING_RATE_LIMIT_MS = 5 * 60 * 1000
 
   /** Pairing expiration in ms (5 minutes). */
   private readonly PAIRING_TTL_MS = 5 * 60 * 1000
@@ -320,18 +326,41 @@ export class LarkChannel implements ChannelPlugin {
   }
 
   /**
+   * Credential signature used by applyConfig to detect runtime credential
+   * changes (app_id/app_secret/domain) so the channel can be rebuilt instead
+   * of silently keeping the old connection (DeepSeek-GUI channelKeys).
+   */
+  getCredentialKey(): string {
+    return `${this.appId}|${this.appSecret}|${this.domain}`
+  }
+
+  /**
    * Send a text message back to a Lark user/chat.
    * chatId is the Lark chat_id (or open_id for p2p).
-   * When `replyTo` is provided the message references the original message.
+   * When `replyTo` is provided the message references the original message;
+   * `replyInThread` keeps the reply inside the original thread (group chats).
+   * If a replyTo send fails (e.g. the target message was deleted), retries once
+   * as a plain message so the user still gets feedback (DeepSeek-GUI pattern).
    */
-  async send(chatId: string, text: string, replyTo?: string): Promise<void> {
+  async send(chatId: string, text: string, replyTo?: string, replyInThread?: boolean): Promise<void> {
     const bridge = this.bridge
     if (!bridge) throw new Error('[LarkChannel] Bridge not connected')
 
+    const opts = replyTo ? { replyTo, replyInThread: replyInThread ?? false } : {}
     try {
-      await bridge.send(chatId, { markdown: text }, replyTo ? { replyTo } : {})
+      await bridge.send(chatId, { markdown: text }, opts)
     } catch (err: unknown) {
-      console.error('[LarkChannel] sendMessage failed:', errMsg(err))
+      // Reply-target failure — degrade to a plain message instead of losing
+      // the reply entirely (double-failure with the same dead replyTo).
+      if (replyTo) {
+        try {
+          await bridge.send(chatId, { markdown: text }, {})
+          return
+        } catch (fallbackErr: unknown) {
+          console.error('[LarkChannel] send fallback failed:', errMsg(fallbackErr))
+        }
+      }
+      console.error('[LarkChannel] sendMessage failed:', errMsg(err), 'code:', (err as { code?: string })?.code)
       throw err
     }
   }
@@ -339,8 +368,12 @@ export class LarkChannel implements ChannelPlugin {
   /**
    * Reply to a specific message (thread reply).
    */
-  async reply(chatId: string, messageId: string, text: string): Promise<void> {
-    await this.send(chatId, text, messageId)
+  async reply(chatId: string, text: string, messageId?: string): Promise<void> {
+    if (messageId) {
+      await this.send(chatId, text, messageId, true)
+    } else {
+      await this.send(chatId, text)
+    }
   }
 
   /**
@@ -503,7 +536,17 @@ export class LarkChannel implements ChannelPlugin {
           if (key && text.startsWith(key)) text = text.slice(key.length).trim()
         }
       }
-      if (!openId || !text) return
+      // Non-text message (image/file/voice): the SDK normalizes content to ''
+      // but keeps resources. Acknowledge instead of silently dropping so the
+      // user knows the bot saw it (DeepSeek-GUI replies "Only text supported").
+      if (!openId) return
+      if (!text) {
+        if (this.isUserAuthorized(openId)) {
+          const tip = '暂时只支持文字消息哦，请用文字描述你的需求。'
+          await this.send(chatId, tip, messageId, Boolean(message.threadId))
+        }
+        return
+      }
 
       // Persist the inbound message so the desktop channel UI can display it
       // (mirrors weixin-bridge appendChannelMessage behavior).
@@ -564,19 +607,22 @@ export class LarkChannel implements ChannelPlugin {
           const response = await this.messageHandler(channelMsg)
           console.log(`[LarkChannel] agent reply (${Date.now() - t0}ms):`, response ? response.slice(0, 40) : '(empty)')
           if (response) {
-            await this.send(chatId, response, messageId)
+            await this.send(chatId, response, messageId, Boolean(message.threadId))
             appendChannelMessage('lark', {
               id: randomUUID().slice(0, 8),
               role: 'assistant', content: response, timestamp: Date.now(), platform: 'lark',
             })
           }
         } catch (err: unknown) {
+          // Never leak internal error details (model names, paths, tokens) to
+          // an external user — log the detail, send a safe generic message.
           console.error('[LarkChannel] Message handler error:', errMsg(err))
+          const safeMsg = '处理出错，请稍后重试。'
           try {
-            await this.send(chatId, `❌ Error: ${errMsg(err)}`, messageId)
+            await this.send(chatId, `❌ ${safeMsg}`)
             appendChannelMessage('lark', {
               id: randomUUID().slice(0, 8),
-              role: 'assistant', content: `❌ Error: ${errMsg(err)}`, timestamp: Date.now(), platform: 'lark',
+              role: 'assistant', content: `❌ ${safeMsg}`, timestamp: Date.now(), platform: 'lark',
             })
           } catch { /* ignore secondary send failures */ }
         }
@@ -597,24 +643,39 @@ export class LarkChannel implements ChannelPlugin {
     messageId: string,
     displayName?: string,
   ): Promise<void> {
-    // Generate pairing code
-    const code = generatePairingCode()
+    // Reuse an unexpired pending code for this user instead of minting a new
+    // one every message (which silently invalidated the code the user already
+    // saw and broke the reply-with-code flow).
+    const existing = [...this.pendingPairings.values()].find(
+      (p) => p.platformUserId === openId && Date.now() < p.expiresAt
+    )
+    const code = existing?.code ?? generatePairingCode()
     const now = Date.now()
 
-    const pending: PendingPairing = {
-      code,
-      platformUserId: openId,
-      platformType: 'lark',
-      display_name: displayName || `Lark User (${openId.slice(0, 8)}...)`,
-      requestedAt: now,
-      expiresAt: now + this.PAIRING_TTL_MS,
+    // Rate-limit pairing prompts per user (spam vector: any @bot in a public
+    // group triggers a pairing DM — cap it so a stranger can't flood).
+    const lastSent = this.lastPairingRequestAt.get(openId) ?? 0
+    if (!existing && now - lastSent < this.PAIRING_RATE_LIMIT_MS) {
+      console.warn(`[LarkChannel] pairing rate-limited for ${openId.slice(0, 12)}...`)
+      return
     }
+    this.lastPairingRequestAt.set(openId, now)
 
-    this.pendingPairings.set(code, pending)
+    if (!existing) {
+      const pending: PendingPairing = {
+        code,
+        platformUserId: openId,
+        platformType: 'lark',
+        display_name: displayName || `Lark User (${openId.slice(0, 8)}...)`,
+        requestedAt: now,
+        expiresAt: now + this.PAIRING_TTL_MS,
+      }
+      this.pendingPairings.set(code, pending)
 
-    // Notify frontend
-    if (this.onPairingRequested) {
-      this.onPairingRequested(pending)
+      // Notify frontend
+      if (this.onPairingRequested) {
+        this.onPairingRequested(pending)
+      }
     }
 
     // Send pairing instructions to the user
