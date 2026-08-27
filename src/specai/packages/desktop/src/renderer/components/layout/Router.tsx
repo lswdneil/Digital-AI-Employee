@@ -24,7 +24,6 @@ function AgentManagePlaceholder() {
 const PhoneSettings = React.lazy(() => import('@renderer/pages/settings/PhoneSettings'))
 const ExtensionSettingsPage = React.lazy(() => import('@renderer/pages/settings/ExtensionSettingsPage'));
 const LoginPage = React.lazy(() => import('@renderer/pages/login'));
-const SetupPage = React.lazy(() => import('@renderer/pages/setup/SetupPage'));
 const ComponentsShowcase = React.lazy(() => import('@renderer/pages/TestShowcase'));
 const ScheduledTasksPage = React.lazy(() => import('@renderer/pages/cron/ScheduledTasksPage'));
 const TaskDetailPage = React.lazy(() => import('@renderer/pages/cron/ScheduledTasksPage/TaskDetailPage'));
@@ -41,21 +40,23 @@ const withRouteFallback = (Component: React.LazyExoticComponent<React.ComponentT
 );
 
 const ProtectedLayout: React.FC<{ layout: React.ReactElement }> = ({ layout }) => {
-  const { status, needsSetup } = useAuth();
+  const { status } = useAuth();
 
   if (status === 'checking') {
     return <AppLoader />;
   }
 
+  // No local developer account flow anymore — unauthenticated users land on
+  // /login (online account or admin credential). setup is not auto-targeted.
   if (status !== 'authenticated') {
-    return <Navigate to={needsSetup ? '/setup' : '/login'} replace />;
+    return <Navigate to='/login' replace />;
   }
 
   return React.cloneElement(layout);
 };
 
 const PanelRoute: React.FC<{ layout: React.ReactElement }> = ({ layout }) => {
-  const { status, needsSetup } = useAuth();
+  const { status } = useAuth();
 
   return (
     <HashRouter>
@@ -69,9 +70,9 @@ const PanelRoute: React.FC<{ layout: React.ReactElement }> = ({ layout }) => {
           element={
             status === 'authenticated' ? (
               <Navigate to='/guid' replace />
-            ) : needsSetup ? (
-              withRouteFallback(SetupPage)
             ) : (
+              // Local developer setup flow removed — full power is
+              // admin-credential only. Direct /setup visits go to /login.
               <Navigate to='/login' replace />
             )
           }
@@ -139,7 +140,7 @@ const PanelRoute: React.FC<{ layout: React.ReactElement }> = ({ layout }) => {
         </Route>
         <Route
           path='*'
-          element={<Navigate to={status === 'authenticated' ? '/guid' : needsSetup ? '/setup' : '/login'} replace />}
+          element={<Navigate to={status === 'authenticated' ? '/guid' : '/login'} replace />}
         />
       </Routes>
     </HashRouter>

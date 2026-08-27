@@ -43,13 +43,13 @@ function parseArgs(argv) {
 }
 
 const args = parseArgs(process.argv);
-const username = args.username || '';
-const password = args.password || '';
+const username = args.username || process.env.ADMIN_CRED_USER || '';
+const password = args.password || process.env.ADMIN_CRED_PASS || '';
 const days = Number(args.days || 30);
 const outFile = path.resolve(args.out || 'resources/admin-credential.enc');
 
 if (!username || !password) {
-  console.error('[make-admin-credential] 缺少参数：--username / --password');
+  console.error('[make-admin-credential] 缺少参数：--username / --password（或环境变量 ADMIN_CRED_USER / ADMIN_CRED_PASS）');
   process.exit(1);
 }
 

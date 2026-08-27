@@ -52,7 +52,7 @@ function isAdminSessionExpired(): boolean {
 }
 
 export interface FeatureGate {
-  /** True when the current session is a local developer/admin (full power). */
+  /** True when the current session is an embedded admin credential (full power). */
   isDeveloper: boolean;
   /** True when an admin credential session has expired (30 days since first login). */
   adminExpired: boolean;
@@ -76,14 +76,16 @@ export function useFeatureGate(): FeatureGate {
   // Admin credential sessions (isAdmin, local) are full-power but expire 30
   // days after first login; computed outside the memo so it can feed both the
   // entitlements resolution and the returned flag.
-  const isAdminSession = Boolean(localUser && !localUser.isOnline && localUser.isAdmin);
+  const isAdminSession = Boolean(localUser && localUser.isAdmin === true);
   const adminExpired = isAdminSession && isAdminSessionExpired();
 
   return useMemo<FeatureGate>(() => {
-    // Local developer/admin session (not an online-bridged one) — full power.
-    // Admin credential sessions count as developer, but expire after 30 days:
-    // once expired, drop to Free entitlements (server rejects admin login too).
-    const isDeveloper = Boolean(localUser && !localUser.isOnline) && !adminExpired;
+    // Full power is EXCLUSIVE to embedded admin credential sessions
+    // (isAdmin, local, isOnline=false). Local developer accounts created via
+    // the removed setup flow no longer bypass gating — they resolve to Free.
+    // Admin sessions expire 30 days after first login: once expired, drop to
+    // Free entitlements (server rejects admin login too).
+    const isDeveloper = Boolean(localUser && localUser.isAdmin === true) && !adminExpired;
 
     // Subscription expired → the cloud has downgraded the license to Free
     // (APP-API.md §5.1). Force free entitlements and surface the flag so the
