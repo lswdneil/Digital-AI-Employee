@@ -143,25 +143,10 @@ export async function startEmployee1Server(
 
   // Use provided UserStore or create default one
   const _userStore: UserStore = userStore ?? new UserStore();
-  // Seed dev account ONLY in development runs, never in production.
-  // Previously a fixed dev/123 account was created on every startup — a
-  // hardcoded backdoor credential in production builds. Now: enabled only
-  // when NODE_ENV !== 'production' AND no user exists yet, and explicitly
-  // controllable via E1_SEED_DEV_ACCOUNT=1 (force) / =0 (force off).
-  const seedDevAccount =
-    process.env['E1_SEED_DEV_ACCOUNT'] === '1' ||
-    (process.env['NODE_ENV'] !== 'production' && process.env['E1_SEED_DEV_ACCOUNT'] !== '0');
-  if (seedDevAccount) {
-    try {
-      if (_userStore.getUserCount() === 0) {
-        _userStore.createUser('dev', '123');
-      }
-      // Dedicated developer account (dev_spec@spec.ai / spec123456) — created
-      // independently of dev/123 so it exists even when other users are
-      // already present. createUser() is a no-op if the username is taken.
-      _userStore.createUser('dev_spec@spec.ai', 'spec123456');
-    } catch { /* best-effort */ }
-  }
+  // NOTE: Legacy dev-account seeding (dev/123, dev_spec@spec.ai) was REMOVED
+  // (product decision 2026-08-27): full power is exclusive to the embedded
+  // admin credential; no hardcoded local accounts exist in production builds.
+  // Local developer login is deprecated — the renderer no longer exposes it.
 
   /** Extract Bearer token. */
   function extractBearerToken(req: http.IncomingMessage): string | null {
@@ -623,8 +608,7 @@ export async function startEmployee1Server(
   // ── Unified API auth gate ─────────────────────────────────────────────
   // Every /api/* route requires a valid JWT except the public whitelist:
   //   • auth bootstrap — /api/auth/status|login|refresh|setup
-  //   • boot-time admin seeding — /api/auth/internal/users/system
-  //     (process-local callers run before any login exists)
+  //   • admin credential login — /api/auth/admin-login
   //   • health/status probes — /api/health, /api/status
   //   • password recovery — /api/webui/reset-password (loopback + Origin
   //     gate above already block browser cross-site abuse; this is the
@@ -643,7 +627,6 @@ export async function startEmployee1Server(
     '/api/auth/setup',
     '/api/auth/online-session',
     '/api/auth/admin-login',
-    '/api/auth/internal/users/system',
     '/api/health',
     '/api/status',
     '/api/webui/reset-password',

@@ -392,6 +392,13 @@ body.login-page-active {
   color: #474d56; /* --text-2 light（白色卡片固定） */
 }
 
+.login-page__footer-version {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #8a90a0; /* muted（白色卡片固定） */
+  user-select: none;
+}
+
 @media (max-width: 600px) {
   .login-page__card {
     margin: 20px;

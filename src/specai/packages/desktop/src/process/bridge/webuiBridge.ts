@@ -21,23 +21,14 @@ import {
   setDesktopWebUIInitialPassword,
 } from '@process/utils/webuiConfig';
 
-type AdminUsernameResult = { username?: string };
-
 function getBackendPort(): number | undefined {
   return (globalThis as typeof globalThis & { __backendPort?: number }).__backendPort;
 }
 
 async function fetchAdminUsername(): Promise<string> {
-  const port = getBackendPort();
-  if (!port) return 'admin';
-  try {
-    const res = await fetch(`http://127.0.0.1:${port}/api/auth/internal/users/system`);
-    if (!res.ok) return 'admin';
-    const json = (await res.json()) as { data?: AdminUsernameResult | null };
-    return json.data?.username ?? 'admin';
-  } catch {
-    return 'admin';
-  }
+  // Local developer accounts were removed (2026-08-27 product decision);
+  // the WebUI display name is a static label now.
+  return 'admin';
 }
 
 /**

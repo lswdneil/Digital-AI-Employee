@@ -6,12 +6,8 @@ import { registerHandler } from './registry';
 registerHandler((ctx: RouteCtx, req, res, pathname, url): boolean => {
   const { userStore, requireAuth, getUserFromRequest } = ctx;
   const _userStore: any = userStore;
-// GET /api/auth/internal/users/system - Get the first (admin) username
-      if (req.method === 'GET' && pathname === '/api/auth/internal/users/system') {
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ success: true, data: { username: 'admin' } }));
-        return true;
-      }
+      // NOTE: /api/auth/internal/users/system (hardcoded 'admin' username) was
+      // REMOVED — legacy local-account seeding deleted (2026-08-27 product decision).
 
       // GET /api/auth/status (and POST) - Check auth status and setup requirement
       if ((req.method === 'GET' || req.method === 'POST') && pathname === '/api/auth/status') {

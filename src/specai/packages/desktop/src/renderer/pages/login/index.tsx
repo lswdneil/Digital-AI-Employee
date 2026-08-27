@@ -9,6 +9,12 @@ import { useOnlineAuth } from '../../hooks/context/OnlineAuthContext';
 import OnlineLoginForm from './OnlineLoginForm';
 import './LoginPage.css';
 
+// __APP_VERSION__ is injected by electron.vite.config.ts `define:` from
+// package.json version (same as AboutModalContent).
+declare const __APP_VERSION__: string;
+
+const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
+
 type MessageState = {
   type: 'error' | 'success';
   text: string;
@@ -334,6 +340,9 @@ const LoginPage: React.FC = () => {
         <div className='login-page__footer'>
           <div className='login-page__footer-content'>
             <span className='login-page__footer-quote'>{t('login.footerPrimary')}</span>
+          </div>
+          <div className='login-page__footer-version'>
+            v{APP_VERSION}
           </div>
         </div>
       </div>

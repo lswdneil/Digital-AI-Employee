@@ -32,10 +32,18 @@ const CRED_FILE_NAME = 'admin-credential.enc';
 /** 加密格式魔数。 */
 const MAGIC = Buffer.from('SPECAI01');
 
-export interface AdminCredential {
-  version: number;
+export interface AdminAccount {
   username: string;
   passwordHash: string;
+}
+
+export interface AdminCredential {
+  version: number;
+  /** v2: multiple accounts. */
+  accounts?: AdminAccount[];
+  /** v1 (legacy): single account. */
+  username?: string;
+  passwordHash?: string;
   issuedAt: number;
   expiresAt: number;
 }
@@ -70,7 +78,14 @@ function decryptCredential(buffer: Buffer, secret: string): AdminCredential | nu
     decipher.setAuthTag(tag);
     const plain = Buffer.concat([decipher.update(enc), decipher.final()]);
     const parsed = JSON.parse(plain.toString('utf8')) as AdminCredential;
-    if (!parsed || parsed.version !== 1 || typeof parsed.username !== 'string' || typeof parsed.passwordHash !== 'string') {
+    if (!parsed || typeof parsed.issuedAt !== 'number' || typeof parsed.expiresAt !== 'number') {
+      return null;
+    }
+    if (parsed.version === 2) {
+      if (!Array.isArray(parsed.accounts) || parsed.accounts.length === 0) return null;
+    } else if (parsed.version === 1) {
+      if (typeof parsed.username !== 'string' || typeof parsed.passwordHash !== 'string') return null;
+    } else {
       return null;
     }
     return parsed;
@@ -93,6 +108,7 @@ export function loadAdminCredential(): AdminCredential | null {
 
 /**
  * 管理员登录校验：用户名 + 密码 + 凭证有效期。
+ * 支持 v2（多账户 accounts[]）与 v1（单账户 username/passwordHash）。
  * @param username 输入的用户名
  * @param password 输入的明文密码
  * @returns 成功返回凭证；失败返回错误码（bad_credentials / expired / missing_credential）
@@ -102,11 +118,16 @@ export function verifyAdminLogin(username: string, password: string): AdminLogin
   if (!credential) {
     return { success: false, code: 'missing_credential', message: 'Admin credential not configured' };
   }
-  if (credential.username !== username || !verifyPassword(password, credential.passwordHash)) {
-    return { success: false, code: 'bad_credentials', message: 'Invalid username or password' };
-  }
   if (Date.now() > credential.expiresAt) {
     return { success: false, code: 'expired', message: 'Admin credential expired' };
+  }
+  // v2: 遍历多账户；v1: 单账户。
+  const accounts = credential.accounts ?? (credential.username ? [{ username: credential.username, passwordHash: credential.passwordHash ?? '' }] : []);
+  const matched = accounts.some(
+    (acc) => acc.username === username && verifyPassword(password, acc.passwordHash),
+  );
+  if (!matched) {
+    return { success: false, code: 'bad_credentials', message: 'Invalid username or password' };
   }
   return { success: true, credential };
 }

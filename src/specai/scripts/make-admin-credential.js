@@ -4,12 +4,12 @@
  *
  * 用法：
  *   node scripts/make-admin-credential.js \
- *     --username <admin> \
- *     --password <secret> \
+ *     [--users "devpanda:dev123456,devneil:dev123456"] \
  *     [--days 30] \
  *     [--out resources/admin-credential.enc]
  *
  * 说明：
+ *   - 支持多个管理员账户（逗号分隔 "用户名:密码" 对）
  *   - 密码用 scrypt 哈希（与 app 内 verifyPassword 同款算法，$scrypt$salt$hash 格式）
  *   - 凭证 JSON 用 AES-256-GCM 加密；密钥为构建常量，与运行时 admin-credential.ts 一致
  *   - 产物 admin-credential.enc 通过 electron-builder extraResources 打进 EXE
@@ -43,13 +43,24 @@ function parseArgs(argv) {
 }
 
 const args = parseArgs(process.argv);
-const username = args.username || process.env.ADMIN_CRED_USER || '';
-const password = args.password || process.env.ADMIN_CRED_PASS || '';
 const days = Number(args.days || 30);
 const outFile = path.resolve(args.out || 'resources/admin-credential.enc');
 
-if (!username || !password) {
-  console.error('[make-admin-credential] 缺少参数：--username / --password（或环境变量 ADMIN_CRED_USER / ADMIN_CRED_PASS）');
+// 默认管理员（可通过 --users 覆盖；格式 "name1:pass1,name2:pass2"）
+const usersRaw = args.users || process.env.ADMIN_CRED_USERS || 'devpanda:dev123456,devneil:dev123456';
+
+const users = usersRaw
+  .split(',')
+  .map((pair) => pair.trim())
+  .filter(Boolean)
+  .map((pair) => {
+    const idx = pair.indexOf(':');
+    if (idx <= 0) throw new Error(`[make-admin-credential] 无效的用户:密码对: ${pair}`);
+    return { username: pair.slice(0, idx).trim(), password: pair.slice(idx + 1).trim() };
+  });
+
+if (users.length === 0) {
+  console.error('[make-admin-credential] 未提供管理员账户（--users "name:pass,name2:pass2"）');
   process.exit(1);
 }
 
@@ -82,9 +93,11 @@ const issuedAt = now;
 const expiresAt = now + days * 24 * 60 * 60 * 1000;
 
 const credential = {
-  version: 1,
-  username,
-  passwordHash: hashPassword(password),
+  version: 2,
+  accounts: users.map((u) => ({
+    username: u.username,
+    passwordHash: hashPassword(u.password),
+  })),
   issuedAt,
   expiresAt,
 };
@@ -95,6 +108,6 @@ fs.writeFileSync(outFile, encrypted);
 
 console.log(`[make-admin-credential] ✅ 凭证已生成`);
 console.log(`  - 输出: ${outFile} (${encrypted.length} bytes)`);
-console.log(`  - 用户: ${username}`);
+console.log(`  - 管理员 (${users.length}): ${users.map((u) => u.username).join(', ')}`);
 console.log(`  - 签发: ${new Date(issuedAt).toISOString()}`);
 console.log(`  - 凭证到期(内嵌): ${new Date(expiresAt).toISOString()}（首次登录起 ${days} 天由本地 firstLoginAt 判定）`);

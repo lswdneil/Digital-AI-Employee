@@ -194,7 +194,6 @@ let disposeCronResumeListener: (() => void) | null = null;
 // the deferred runBackendMigrations trigger in createWindow().
 let backendStartedOk = false;
 let backendMigrationsScheduled = false;
-let ensureAdminUserPromise: Promise<void> | null = null;
 
 ipcMain.on('get-backend-port', (event) => {
   // Return the Employee #1 port (set by handleAppReady before createWindow).
@@ -313,27 +312,12 @@ function exposeBackendPort(backendPort: number): void {
   (globalThis as typeof globalThis & { __backendPort?: number }).__backendPort = backendPort;
 }
 
-function ensureAdminUserOnce(backendPort: number): Promise<void> {
-  if (!ensureAdminUserPromise) {
-    ensureAdminUserPromise = (async () => {
-      try {
-        const { ensureAdminUser } = await import('./process/utils/ensureAdminUser');
-        await ensureAdminUser(backendPort);
-      } catch (err) {
-        console.error('[WebUI] ensureAdminUser failed:', err);
-      }
-    })();
-  }
-  return ensureAdminUserPromise;
-}
-
 function markBackendReady(backendPort: number, source: string): void {
   if (backendStartedOk) return;
   console.log(`[specai] ${source} ready (port=${backendPort})`);
   exposeBackendPort(backendPort);
   registerCronResumeBridge(backendPort);
   backendStartedOk = true;
-  void ensureAdminUserOnce(backendPort);
   scheduleBackendMigrations();
 }
 
@@ -597,13 +581,8 @@ const handleAppReady = async (): Promise<void> => {
     (globalThis as typeof globalThis & { __backendPort?: number }).__backendPort = 0;
   }
 
-  // One-shot WebUI admin credential migration. Must run after the backend is
-  // up (__backendPort set) and before any mode branch below that might log the
-  // user in. Swallows its own errors; the next boot retries.
-  const bootBackendPort = (globalThis as typeof globalThis & { __backendPort?: number }).__backendPort;
-  if (backendStartedOk && bootBackendPort) {
-    await ensureAdminUserOnce(bootBackendPort);
-  }
+  // NOTE: legacy WebUI admin credential migration (ensureAdminUser) removed —
+  // local-account seeding deleted (2026-08-27 product decision).
 
   // One-shot backend migrations are deferred until after the renderer finishes
   // loading. Some migration steps (ConfigStorage.get, ipcBridge.listProviders)
