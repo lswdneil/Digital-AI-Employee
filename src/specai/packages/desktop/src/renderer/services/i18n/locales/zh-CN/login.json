@@ -81,10 +81,10 @@
       "accountDisabled": "该账号已被禁用",
       "networkError": "连接失败，请检查网络",
       "serverError": "服务器开小差了，请稍后重试",
-      "unknown": "操作失败，请稍后再试"
+      "unknown": "操作失败，请稍后再试",
+      "bridgeFailed": "登录成功，但进入应用失败，请重试。"
     }
-  }
-,
+  },
   "admin": {
     "title": "管理员登录",
     "loginTitle": "管理员登录",

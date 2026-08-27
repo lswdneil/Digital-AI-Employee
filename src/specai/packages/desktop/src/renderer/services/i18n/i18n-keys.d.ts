@@ -857,6 +857,7 @@ export type I18nKey =
   | 'login.online.errors.accountNotRegistered'
   | 'login.online.errors.alreadyRegistered'
   | 'login.online.errors.badCredentials'
+  | 'login.online.errors.bridgeFailed'
   | 'login.online.errors.codeExpired'
   | 'login.online.errors.codeInvalid'
   | 'login.online.errors.codeRequired'

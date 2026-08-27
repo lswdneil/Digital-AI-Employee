@@ -291,42 +291,27 @@ const LoginPage: React.FC = () => {
         ) : (
           <div className='login-page__online-wrap'>
             <OnlineLoginForm
-              onSuccess={() => {
+              onSuccess={async () => {
                 // Bridge the online (spec-ai.cn) token into a local session so
                 // the main UI and local backend accept the login, then enter.
                 // Read the token from the ref (never a stale closure) — BUG-002
                 // root cause: a stale null closure silently aborted navigation.
                 const tok = onlineTokenRef.current;
                 if (!tok) {
-                  setMessage({ type: 'error', text: t('login.errors.unknown') });
-                  return;
+                  return false;
                 }
-                let settled = false;
-                const timeout = window.setTimeout(() => {
-                  if (settled) return;
-                  settled = true;
-                  // 兜底：桥接/跳转卡住时给出可见提示，避免静默停留在注册页。
-                  setMessage({ type: 'error', text: t('login.admin.expired', { defaultValue: '登录超时，请重试' }) });
-                }, 4000);
-                void loginWithOnlineToken(tok)
-                  .then((result) => {
-                    if (settled) return;
-                    settled = true;
-                    window.clearTimeout(timeout);
-                    if (result.success) {
-                      window.setTimeout(() => {
-                        void navigate('/guid', { replace: true });
-                      }, 300);
-                    } else {
-                      setMessage({ type: 'error', text: t('login.errors.unknown') });
-                    }
-                  })
-                  .catch(() => {
-                    if (settled) return;
-                    settled = true;
-                    window.clearTimeout(timeout);
-                    setMessage({ type: 'error', text: t('login.errors.networkError') });
-                  });
+                try {
+                  const result = await loginWithOnlineToken(tok);
+                  if (!result.success) {
+                    return false;
+                  }
+                  window.setTimeout(() => {
+                    void navigate('/guid', { replace: true });
+                  }, 300);
+                  return true;
+                } catch {
+                  return false;
+                }
               }}
             />
             <div className='login-page__dev-entry'>

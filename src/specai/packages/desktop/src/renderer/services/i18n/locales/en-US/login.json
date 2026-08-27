@@ -81,10 +81,10 @@
       "accountDisabled": "This account has been disabled",
       "networkError": "Connection failed, please check your network",
       "serverError": "Server error, please try again later",
-      "unknown": "Operation failed, please try again"
+      "unknown": "Operation failed, please try again",
+      "bridgeFailed": "Signed in, but failed to enter the app. Please try again."
     }
-  }
-,
+  },
   "admin": {
     "title": "Administrator Login",
     "loginTitle": "Administrator Login",

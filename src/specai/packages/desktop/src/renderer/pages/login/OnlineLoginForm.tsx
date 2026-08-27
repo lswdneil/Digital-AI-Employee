@@ -55,8 +55,12 @@ function errorKey(code: SpecAiErrorCode): string {
 }
 
 interface OnlineLoginFormProps {
-  /** Called after a successful login/register. */
-  onSuccess?: () => void;
+  /**
+   * Called after a successful login/register. May return a Promise resolving
+   * to true when navigation succeeded, false when bridging/navigation failed —
+   * the form then shows an inline error instead of the "welcome back" message.
+   */
+  onSuccess?: () => Promise<boolean> | boolean | void;
 }
 
 const OnlineLoginForm: React.FC<OnlineLoginFormProps> = ({ onSuccess }) => {
@@ -115,7 +119,9 @@ const OnlineLoginForm: React.FC<OnlineLoginFormProps> = ({ onSuccess }) => {
       showError('networkError');
     }
     setSending(false);
-  }, [mode, showError, t]);
+    // `target` 必须在依赖中：否则闭包捕获首次渲染的空值，
+    // 输入手机号后仍提示"请输入邮箱或手机号"（2026-08-28 bug）。
+  }, [mode, showError, t, target]);
 
   const handleSubmit = useCallback(
     async (event: React.FormEvent) => {
@@ -155,8 +161,18 @@ const OnlineLoginForm: React.FC<OnlineLoginFormProps> = ({ onSuccess }) => {
           showError(errorKey(result.code));
           return;
         }
+        // 桥接 + 跳转：onSuccess 返回 Promise<boolean>；false 或抛错则显示
+        // 可见错误（而不是永远停留在"正在跳转..."成功提示 — BUG-002 复发）。
         setMessage({ type: 'success', text: t('login.online.success') });
-        window.setTimeout(() => onSuccess?.(), 500);
+        try {
+          const ok = await onSuccess?.();
+          if (ok === false) {
+            // 带默认值：缺失 online 段的 locale 也能显示可读错误。
+            setMessage({ type: 'error', text: t('login.online.errors.bridgeFailed', { defaultValue: '登录成功，但进入应用失败，请重试。' }) });
+          }
+        } catch {
+          setMessage({ type: 'error', text: t('login.online.errors.bridgeFailed', { defaultValue: '登录成功，但进入应用失败，请重试。' }) });
+        }
       } finally {
         setLoading(false);
       }

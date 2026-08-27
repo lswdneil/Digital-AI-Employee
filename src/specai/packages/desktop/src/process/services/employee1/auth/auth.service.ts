@@ -19,6 +19,7 @@ import type { UserPublic } from './user.repository';
 import type { TokenRepository } from './token.repository';
 import { hashPassword, verifyPassword } from './password';
 import { verifyAdminLogin } from './admin-credential';
+import { fetchWithProxy } from '@process/utils/fetchWithProxy';
 import { SPEC_AI_BASE_URL } from '@/common/specai/constants';
 import {
   deriveUserSecret,
@@ -211,14 +212,21 @@ export class AuthService {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 8000);
       try {
-        const res = await fetch(`${SPEC_AI_BASE_URL}/api/me`, {
+        const res = await fetchWithProxy(`${SPEC_AI_BASE_URL}/api/me`, {
           headers: { Authorization: `Bearer ${onlineToken}` },
           signal: controller.signal,
         });
         if (!res.ok) return null;
-        const json = (await res.json()) as { ok: boolean; user?: { email?: string | null; plan?: string } };
-        if (!json.ok || !json.user?.email) return null;
-        return { email: json.user.email, plan: json.user.plan ?? 'free' };
+        const raw = await res.text();
+        const json = JSON.parse(raw) as {
+          ok: boolean;
+          user?: { email?: string | null; phone?: string | null; plan?: string };
+        };
+        // 手机号账号 email 为 null（云 publicUser 原样返回），必须用 phone 兜底，
+        // 否则手机号用户桥接永远 401（2026-08-28 实测定位）。
+        const identity = json.user?.email ?? json.user?.phone ?? '';
+        if (!json.ok || !identity) return null;
+        return { email: identity, plan: json.user?.plan ?? 'free' };
       } finally {
         clearTimeout(timer);
       }
