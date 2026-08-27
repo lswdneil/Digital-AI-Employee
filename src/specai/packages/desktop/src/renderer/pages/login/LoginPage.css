@@ -472,19 +472,23 @@ body.login-page-active {
 
 .login-page__send-code {
   flex-shrink: 0;
-  padding: 0 14px;
+  /* 与验证码输入框视觉统一：同高、实心品牌色底、同圆角 */
+  height: 44px;
+  padding: 0 16px;
   border: 1px solid var(--primary, #c25b43);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--primary, #c25b43);
+  border-radius: 12px;
+  background: var(--primary, #c25b43);
+  color: #ffffff;
   cursor: pointer;
   font-size: 13px;
+  font-weight: 500;
   white-space: nowrap;
   transition: all 0.2s ease;
 }
 
 .login-page__send-code:hover:not(:disabled) {
-  background: rgba(194, 91, 67, 0.1);
+  background: color-mix(in srgb, var(--primary, #c25b43) 88%, #000000);
+  border-color: color-mix(in srgb, var(--primary, #c25b43) 88%, #000000);
 }
 
 .login-page__send-code:disabled {
@@ -513,7 +517,8 @@ body.login-page-active {
 }
 
 .login-page__dev-entry {
-  margin-top: 4px;
+  /* 位于"没有账号？立即注册"下方、message 提示上方；与上下元素保持适度间距 */
+  margin-top: 8px;
   text-align: center;
 }
 

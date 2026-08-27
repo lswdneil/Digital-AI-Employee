@@ -313,12 +313,8 @@ const LoginPage: React.FC = () => {
                   return false;
                 }
               }}
+              onAdminLogin={() => setView('admin')}
             />
-            <div className='login-page__dev-entry'>
-              <button type='button' className='login-page__link' onClick={() => setView('admin')}>
-                {t('login.admin.loginTitle')}
-              </button>
-            </div>
           </div>
         )}
 

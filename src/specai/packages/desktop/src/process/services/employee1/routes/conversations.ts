@@ -440,8 +440,13 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
                     reject(new Error('Prompt timed out after 120s'));
                   }, 120_000)
                 );
+                // Assistant reply gets its OWN msg_id for stream broadcasts —
+                // reusing the user message's ackMsgId made the renderer merge
+                // the assistant stream into the user's bubble (hooks.ts keys
+                // text messages by msg_id; BUG: assistant shown in user bubble).
+                const assistantBroadcastMsgId = generateId();
                 await Promise.race([
-                  ctx.agentService.promptForConversation(conv.id, msg.content || '', undefined, ackMsgId),
+                  ctx.agentService.promptForConversation(conv.id, msg.content || '', undefined, assistantBroadcastMsgId),
                   timeoutPromise,
                 ]);
                 const sessionMsgs = ctx.agentService.getPoolSessionMessages(conv.id);
@@ -488,8 +493,13 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
                     // 附上真实 token usage（Pi AssistantMessage.usage），供逐条消息统计
                     const lastAssistant = sessionMsgs.filter((m) => m.role === 'assistant').pop();
                     const usage = (lastAssistant as unknown as { usage?: Record<string, unknown> } | undefined)?.usage;
+                    // Persist + broadcast under the SAME assistant msg_id the
+                    // stream chunks used (assistantBroadcastMsgId), so the
+                    // renderer merges streamed text into the assistant bubble
+                    // and the DB row dedupes against it instead of duplicating.
                     conv.messages.push({
-                      id: generateId(),
+                      id: assistantBroadcastMsgId,
+                      msg_id: assistantBroadcastMsgId,
                       role: 'assistant',
                       content: replyText,
                       created_at: Date.now(),
@@ -500,13 +510,13 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
                       Employee1AgentService.wsBroadcast('message.stream', {
                         type: 'content',
                         conversation_id: conv.id,
-                        msg_id: ackMsgId,
+                        msg_id: assistantBroadcastMsgId,
                         data: replyText,
                       });
                       Employee1AgentService.wsBroadcast('message.stream', {
                         type: 'finish',
                         conversation_id: conv.id,
-                        msg_id: ackMsgId,
+                        msg_id: assistantBroadcastMsgId,
                         data: {},
                       });
                     }

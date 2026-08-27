@@ -52,6 +52,8 @@ export interface ConversationMessage {
   role: 'user' | 'assistant' | 'system';
   content: string;
   created_at: number;
+  /** Renderer dedupe key: user optimistic bubble / assistant stream share this. */
+  msg_id?: string;
 }
 
 /** A persisted conversation stub. */

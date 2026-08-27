@@ -73,6 +73,13 @@ vi.mock('@earendil-works/pi-coding-agent', () => ({ ...hmf,
       getAvailable: vi.fn(async () => []),
     })),
   },
+  DefaultResourceLoader: class {
+    reload = vi.fn(async () => {});
+    getSystemPrompt = vi.fn(() => undefined);
+    getAppendSystemPrompt = vi.fn(() => []);
+    getSkills = vi.fn(() => ({ skills: [] }));
+    getAgentsFiles = vi.fn(() => ({ agentsFiles: [] }));
+  },
 }));
 
 vi.mock('@earendil-works/pi-ai', () => ({

@@ -61,9 +61,11 @@ interface OnlineLoginFormProps {
    * the form then shows an inline error instead of the "welcome back" message.
    */
   onSuccess?: () => Promise<boolean> | boolean | void;
+  /** 管理员登录入口回调（在“没有账号？立即注册”下方显示）。 */
+  onAdminLogin?: () => void;
 }
 
-const OnlineLoginForm: React.FC<OnlineLoginFormProps> = ({ onSuccess }) => {
+const OnlineLoginForm: React.FC<OnlineLoginFormProps> = ({ onSuccess, onAdminLogin }) => {
   const { t } = useTranslation();
   const { onlineLogin, onlineRegister } = useOnlineAuth();
 
@@ -304,6 +306,14 @@ const OnlineLoginForm: React.FC<OnlineLoginFormProps> = ({ onSuccess }) => {
           </button>
         )}
       </div>
+
+      {onAdminLogin && (
+        <div className='login-page__dev-entry'>
+          <button type='button' className='login-page__link' onClick={onAdminLogin}>
+            {t('login.admin.loginTitle')}
+          </button>
+        </div>
+      )}
 
       <div
         role='alert'
