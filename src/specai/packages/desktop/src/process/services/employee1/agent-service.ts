@@ -2309,7 +2309,12 @@ Complete this task and provide your result below.
       const update = evt.assistantMessageEvent as Record<string, unknown> | undefined;
       if (update?.type === 'text_delta') {
         frontendType = 'text';
-        data = (update.delta as string) || '';
+        // Pi SDK's text_delta.delta is NOT a pure increment — it carries the
+        // full text from the message start through this point (verified: after
+        // text_start "你好！", the first delta is again "你好"). Appending
+        // would duplicate the leading words ("你好！你好"). Always replace
+        // with the delta's cumulative text.
+        data = { content: (update.delta as string) || '', replace: true };
       } else if (update?.type === 'text_start') {
         frontendType = 'text';
         const partial = update.partial as Record<string, unknown> | undefined;
