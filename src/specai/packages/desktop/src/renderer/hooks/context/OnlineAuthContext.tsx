@@ -20,8 +20,59 @@ import {
   storeOnlineToken,
   storeOnlineUser,
 } from '@/common/specai/storage';
-import { SpecAiError, fetchMe, login as specAiLogin, register as specAiRegister } from '@/common/specai';
+import { SpecAiError, fetchMe, login as specAiLogin, register as specAiRegister, registerDevice } from '@/common/specai';
 import type { SpecAiErrorCode, SpecAiLoginParams, SpecAiRegisterParams, SpecAiUser } from '@/common/specai';
+import { configService } from '@/common/config/configService';
+import { ipcBridge } from '@/common';
+
+/** deviceId 的模块级缓存（避免每次注册/登录重复计算 MAC）。 */
+let _deviceIdCache: string | null | undefined;
+
+async function resolveDeviceId(): Promise<string | null> {
+  if (_deviceIdCache !== undefined) return _deviceIdCache;
+  try {
+    await configService.whenReady();
+    const existing = configService.get('deviceId');
+    if (typeof existing === 'string' && existing.length > 0) {
+      _deviceIdCache = existing;
+      return existing;
+    }
+    const mac = await ipcBridge.device.getOnlineMac.invoke();
+    if (!mac) return null;
+    const data = new TextEncoder().encode(`${mac}:specai-employee-1-device-v1`);
+    const digest = await crypto.subtle.digest('SHA-256', data);
+    const hex = Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+    const raw = hex.slice(0, 16).toUpperCase();
+    const deviceId = `${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}-${raw.slice(12, 16)}`;
+    try {
+      await configService.set('deviceId', deviceId);
+    } catch {
+      // best-effort persistence
+    }
+    _deviceIdCache = deviceId;
+    return deviceId;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 注册/登录成功后补设备注册（fire-and-forget，不阻塞主流程）。
+ * BUG-002 根因修复：设备注册不再依赖主界面挂载后的 effect，
+ * 而是注册/登录成功即发起——即使跳转失败，设备也已注册。
+ */
+function registerDeviceBestEffort(token: string): void {
+  void resolveDeviceId()
+    .then((deviceId) => {
+      if (!deviceId || !token) return;
+      return registerDevice(deviceId, 'PC', token);
+    })
+    .catch((error) => {
+      console.warn('[device] 设备注册失败（不阻塞登录）', error);
+    });
+}
 
 export type OnlineAuthStatus = 'checking' | 'authenticated' | 'unauthenticated';
 
@@ -106,6 +157,8 @@ export const OnlineAuthProvider: React.FC<React.PropsWithChildren> = ({ children
     try {
       const result = await specAiLogin(params);
       await applyOnlineSession(result.token, result.user);
+      // BUG-002 fix: fire-and-forget device registration right after login.
+      registerDeviceBestEffort(result.token);
       setUser(result.user);
       setToken(result.token);
       setStatus('authenticated');
@@ -120,6 +173,8 @@ export const OnlineAuthProvider: React.FC<React.PropsWithChildren> = ({ children
     try {
       const result = await specAiRegister(params);
       await applyOnlineSession(result.token, result.user);
+      // BUG-002 fix: fire-and-forget device registration right after register.
+      registerDeviceBestEffort(result.token);
       setUser(result.user);
       setToken(result.token);
       setStatus('authenticated');

@@ -42,4 +42,13 @@
     "serverError": "伺服器發生錯誤，請稍後再試",
     "unknown": "登入失敗，請稍後再試"
   }
+,
+  "admin": {
+    "title": "管理員登入",
+    "loginTitle": "管理員登入",
+    "username": "使用者名稱",
+    "usernamePlaceholder": "請輸入管理員使用者名稱",
+    "submit": "登入",
+    "expired": "授權已過期，請聯絡取得新憑證。"
+  }
 }

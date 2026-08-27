@@ -199,5 +199,41 @@ registerHandler((ctx: RouteCtx, req, res, pathname, url): boolean => {
         return true;
       }
 
+      // POST /api/auth/admin-login - Embedded admin credential login (EXE resource)
+      if (req.method === 'POST' && pathname === '/api/auth/admin-login') {
+        collectBody(req, res, (body) => {
+          try {
+            const { username, password } = JSON.parse(body);
+            if (!username || !password) {
+              res.writeHead(400, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ success: false, error: 'Username and password required' }));
+              return true;
+            }
+            const result = _userStore.adminLogin(username, password);
+            if (result.success) {
+              res.writeHead(200, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({
+                success: true,
+                data: {
+                  accessToken: result.tokens.accessToken,
+                  refreshToken: result.tokens.refreshToken,
+                  tokenType: result.tokens.tokenType,
+                  expiresIn: result.tokens.expiresIn,
+                  user: result.user,
+                },
+              }));
+            } else {
+              const sc = result.code === 'adminExpired' ? 403 : result.code === 'invalidCredentials' ? 401 : 400;
+              res.writeHead(sc, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ success: false, error: result.message, code: result.code }));
+            }
+          } catch {
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: false, error: 'Invalid request body' }));
+          }
+        });
+        return true;
+      }
+
         return false;
 });

@@ -41,6 +41,8 @@ export interface JwtAccessPayload {
   exp: number;        // expires at (Unix seconds)
   /** Present on online (spec-ai.cn) sessions bridged into the local backend. */
   isOnline?: true;
+  /** Present on admin credential sessions (embedded EXE credential). */
+  isAdmin?: true;
   /** spec-ai.cn subscription plan for online sessions. */
   plan?: string;
   /** spec-ai.cn account email. */
@@ -54,6 +56,7 @@ export interface JwtRefreshPayload {
   iat: number;
   exp: number;
   isOnline?: true;
+  isAdmin?: true;
   plan?: string;
   email?: string;
 }
@@ -119,7 +122,7 @@ export function signAccessToken(
   username: string,
   secret: string,
   ttlMs: number = ACCESS_TOKEN_TTL_MS,
-  extra?: Pick<JwtAccessPayload, 'isOnline' | 'plan' | 'email'>,
+  extra?: Pick<JwtAccessPayload, 'isOnline' | 'isAdmin' | 'plan' | 'email'>,
 ): string {
   const now = Math.floor(Date.now() / 1000);
   const payload: JwtAccessPayload = {
@@ -146,7 +149,7 @@ export function signRefreshToken(
   jti: string,
   secret: string,
   ttlMs: number = REFRESH_TOKEN_TTL_MS,
-  extra?: Pick<JwtRefreshPayload, 'isOnline' | 'plan' | 'email'>,
+  extra?: Pick<JwtRefreshPayload, 'isOnline' | 'isAdmin' | 'plan' | 'email'>,
 ): string {
   const now = Math.floor(Date.now() / 1000);
   const payload: JwtRefreshPayload = {

@@ -35,6 +35,7 @@ import {
   fetchAuthStatus,
   setupFirstUser,
   createOnlineSession,
+  adminLogin,
 } from '@/common/auth';
 
 interface AuthContextValue {
@@ -46,6 +47,8 @@ interface AuthContextValue {
   setup: (username: string, password: string) => Promise<LoginResult>;
   /** Bridge a spec-ai.cn online token into a local session and sign in. */
   loginWithOnlineToken: (onlineToken: string) => Promise<LoginResult>;
+  /** Login with the embedded admin credential (EXE resource; offline-capable). */
+  loginWithAdminCredential: (username: string, password: string) => Promise<LoginResult>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
   clearAuthCache: () => void;
@@ -204,6 +207,49 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
     }
   }, []);
 
+  const loginWithAdminCredential = useCallback(async (username: string, password: string): Promise<LoginResult> => {
+    try {
+      const { tokens, user } = await adminLogin(username, password);
+      accessTokenRef.current = tokens.accessToken;
+      setUser(user);
+      setStatus('authenticated');
+      setNeedsSetup(false);
+      setReady(true);
+
+      // Record first-login timestamp for the 30-day admin session window.
+      try {
+        if (typeof localStorage !== 'undefined' && !localStorage.getItem('specai_admin_first_login_at')) {
+          localStorage.setItem('specai_admin_first_login_at', String(Date.now()));
+        }
+      } catch {
+        // best-effort
+      }
+
+      if (typeof window !== 'undefined' && (window as unknown as Record<string, unknown>).__websocketReconnect) {
+        ((window as unknown as Record<string, unknown>).__websocketReconnect as () => void)();
+      }
+      if (typeof window !== 'undefined') {
+        (window as unknown as { electronAPI?: { notifyAuthReady?: () => void } }).electronAPI?.notifyAuthReady?.();
+      }
+
+      return { success: true, tokens, user };
+    } catch (error) {
+      console.error('Admin credential login failed:', error);
+      if (error instanceof HttpError) {
+        let code: LoginErrorCode = 'unknown';
+        if (error.status === 401) code = 'invalidCredentials';
+        else if (error.status === 403) code = 'unknown'; // adminExpired surfaces via message
+        else if (error.status >= 500) code = 'serverError';
+        return { success: false, message: error.message, code };
+      }
+      return {
+        success: false,
+        message: 'Network error. Please try again.',
+        code: 'networkError',
+      };
+    }
+  }, []);
+
   const setup = useCallback(async (username: string, password: string): Promise<LoginResult> => {
     try {
       const { tokens, user } = await setupFirstUser(username, password);
@@ -292,12 +338,13 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
       login,
       setup,
       loginWithOnlineToken,
+      loginWithAdminCredential,
       logout,
       refresh,
       clearAuthCache,
       getAccessToken,
     }),
-    [getAccessToken, login, loginWithOnlineToken, logout, ready, refresh, setup, status, user, needsSetup]
+    [getAccessToken, login, loginWithAdminCredential, loginWithOnlineToken, logout, ready, refresh, setup, status, user, needsSetup]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

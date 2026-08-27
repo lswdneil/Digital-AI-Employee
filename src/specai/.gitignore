@@ -220,3 +220,7 @@ graphify-out/
 # oxlint output scratch
 oxlint-*.txt
 
+
+# Embedded admin credential (generated at build time by scripts/make-admin-credential.js)
+resources/admin-credential.enc
+index.html

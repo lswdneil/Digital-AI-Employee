@@ -58,4 +58,5 @@ export {
   fetchAuthStatus,
   setupFirstUser,
   createOnlineSession,
+  adminLogin,
 } from './auth-http';

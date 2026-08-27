@@ -642,6 +642,7 @@ export async function startEmployee1Server(
     '/api/auth/refresh',
     '/api/auth/setup',
     '/api/auth/online-session',
+    '/api/auth/admin-login',
     '/api/auth/internal/users/system',
     '/api/health',
     '/api/status',
@@ -651,6 +652,33 @@ export async function startEmployee1Server(
   if (pathname.startsWith('/api/') && !isPublicApiPath) {
     const user = requireAuth(req, res);
     if (!user) return;
+  }
+
+  // ── API 请求日志（排查辅助）──────────────────────────────────────────
+  // 记录每个 /api/ 请求的方法 / 路径 / 状态码（finish 时），认证失败/异常
+  // 也能从状态码看出链路断点（BUG-002 教训：仅靠服务端反推耗时）。
+  if (pathname.startsWith('/api/')) {
+    const startTs = Date.now();
+    res.on('finish', () => {
+      try {
+        const costMs = Date.now() - startTs;
+        const status = res.statusCode ?? 0;
+        console.log(`[API] ${req.method} ${pathname} -> ${status} (${costMs}ms)`);
+      } catch {
+        // logging must never break a request
+      }
+    });
+    res.on('close', () => {
+      // If the socket closed before finish (client abort), still log it.
+      if (!res.writableEnded) {
+        try {
+          const costMs = Date.now() - startTs;
+          console.log(`[API] ${req.method} ${pathname} -> ABORTED (${costMs}ms)`);
+        } catch {
+          // noop
+        }
+      }
+    });
   }
 
   // Wire the cron scheduler on the first handled request: register the task

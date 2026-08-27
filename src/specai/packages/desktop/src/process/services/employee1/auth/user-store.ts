@@ -90,6 +90,11 @@ export class UserStore {
     return this.authService.createOnlineSession(onlineToken);
   }
 
+  /** Login with the embedded admin credential (EXE resource). */
+  adminLogin(username: string, password: string): LoginResult {
+    return this.authService.adminLogin(username, password);
+  }
+
   /** @deprecated Use AuthService.logout() instead. */
   logout(userId: string): void {
     this.authService.logout(userId);

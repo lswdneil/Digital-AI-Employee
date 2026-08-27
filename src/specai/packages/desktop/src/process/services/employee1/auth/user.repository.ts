@@ -24,6 +24,8 @@ export type UserPublic = Pick<UserRow, 'id' | 'username'> & {
   plan?: string;
   /** True when this user is a spec-ai.cn online session (not a local developer account). */
   isOnline?: boolean;
+  /** True when this session authenticated with the embedded admin credential. */
+  isAdmin?: boolean;
   /** spec-ai.cn account email for online sessions. */
   email?: string;
 };

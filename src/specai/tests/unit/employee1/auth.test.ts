@@ -4,7 +4,7 @@
  * Uses a lightweight in-memory driver implementing ISqliteDriver so the auth
  * repositories can be tested without the better-sqlite3 native binding.
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -415,5 +415,83 @@ describe('UserStore facade', () => {
     expect(store.getUserCount()).toBe(1);
     expect(store.authenticateAccessToken('')).toBeNull();
     store.close();
+  });
+});
+
+describe('AuthService.adminLogin (embedded admin credential)', () => {
+  // Isolate the 30-day first-login logic from the encrypted credential file
+  // by mocking the verifyAdminLogin dependency (hoisted, mutable result).
+  let authService: AuthService;
+  let userRepo: UserRepository;
+  let tokenRepo: TokenRepository;
+  let dataDir: string;
+
+  const mocks = vi.hoisted(() => ({
+    verifyAdminLogin: vi.fn(),
+  }));
+
+  vi.mock('@process/services/employee1/auth/admin-credential', () => ({
+    verifyAdminLogin: mocks.verifyAdminLogin,
+    loadAdminCredential: vi.fn(),
+    getAdminCredentialExpiry: vi.fn(),
+  }));
+
+  function makeService() {
+    const db = new InMemoryDriver();
+    userRepo = new UserRepository(db);
+    tokenRepo = new TokenRepository(db);
+    dataDir = makeDataDir();
+    authService = new AuthService(userRepo, tokenRepo, dataDir, 'test-master-secret');
+    authService.ensureTables();
+  }
+
+  it('rejects when the embedded credential is missing', () => {
+    makeService();
+    mocks.verifyAdminLogin.mockReturnValue({ success: false, code: 'missing_credential', message: 'not configured' });
+    const result = authService.adminLogin('admin', 'Admin@2026');
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.code).toBe('unknown');
+  });
+
+  it('rejects expired embedded credential', () => {
+    makeService();
+    mocks.verifyAdminLogin.mockReturnValue({ success: false, code: 'expired', message: 'credential expired' });
+    const result = authService.adminLogin('admin', 'Admin@2026');
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.code).toBe('adminExpired');
+  });
+
+  it('succeeds on first login and issues an isAdmin local session', () => {
+    makeService();
+    mocks.verifyAdminLogin.mockReturnValue({
+      success: true,
+      credential: { version: 1, username: 'admin', passwordHash: 'x', issuedAt: Date.now(), expiresAt: Date.now() + 86400000 },
+    });
+    const result = authService.adminLogin('admin', 'Admin@2026');
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.user.username).toBe('admin');
+      expect(result.user.isAdmin).toBe(true);
+      expect(result.user.isOnline).toBe(false);
+      expect(result.tokens.accessToken).toBeTruthy();
+      // Token authenticates back to the same admin identity.
+      const authed = authService.authenticateAccessToken(result.tokens.accessToken);
+      expect(authed?.isAdmin).toBe(true);
+      expect(authed?.isOnline).toBe(false);
+    }
+  });
+
+  it('rejects when the 30-day first-login window has passed', () => {
+    makeService();
+    mocks.verifyAdminLogin.mockReturnValue({
+      success: true,
+      credential: { version: 1, username: 'admin', passwordHash: 'x', issuedAt: Date.now(), expiresAt: Date.now() + 86400000 },
+    });
+    // Simulate a first login 31 days ago via the persisted marker file.
+    const markerFile = path.join(dataDir, 'admin-first-login.json');
+    fs.writeFileSync(markerFile, JSON.stringify({ firstLoginAt: Date.now() - 31 * 24 * 60 * 60 * 1000 }), 'utf-8');
+    const result = authService.adminLogin('admin', 'Admin@2026');
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.code).toBe('adminExpired');
   });
 });

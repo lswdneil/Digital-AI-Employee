@@ -25,9 +25,37 @@ import { useAuth } from './context/AuthContext';
 import { useOnlineAuth } from './context/OnlineAuthContext';
 import { useOnlineLicenseContext } from './context/OnlineLicenseContext';
 
+/** 管理员首次登录时间戳的存储 key（与主进程 admin-first-login.json 对应）。 */
+const ADMIN_FIRST_LOGIN_KEY = 'specai_admin_first_login_at';
+
+/** 管理员会话有效期（天）。 */
+const ADMIN_SESSION_DAYS = 30;
+
+/** 读取本地记录的管理员首次登录时间（ms epoch），无记录返回 null。 */
+function getAdminFirstLoginAt(): number | null {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(ADMIN_FIRST_LOGIN_KEY);
+    if (!raw) return null;
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 管理员会话是否已过期（首次登录 + 30 天）。 */
+function isAdminSessionExpired(): boolean {
+  const first = getAdminFirstLoginAt();
+  if (first === null) return false; // 无记录（旧版/异常）——不主动锁死，服务端登录时兜底
+  return Date.now() - first > ADMIN_SESSION_DAYS * 24 * 60 * 60 * 1000;
+}
+
 export interface FeatureGate {
   /** True when the current session is a local developer/admin (full power). */
   isDeveloper: boolean;
+  /** True when an admin credential session has expired (30 days since first login). */
+  adminExpired: boolean;
   /** Resolved entitlements for the session. */
   entitlements: Entitlements;
   /** spec-ai.cn plan id of the online account ('free' | 'pro' | …). */
@@ -45,9 +73,17 @@ export function useFeatureGate(): FeatureGate {
   const { user: onlineUser } = useOnlineAuth();
   const { license } = useOnlineLicenseContext();
 
+  // Admin credential sessions (isAdmin, local) are full-power but expire 30
+  // days after first login; computed outside the memo so it can feed both the
+  // entitlements resolution and the returned flag.
+  const isAdminSession = Boolean(localUser && !localUser.isOnline && localUser.isAdmin);
+  const adminExpired = isAdminSession && isAdminSessionExpired();
+
   return useMemo<FeatureGate>(() => {
     // Local developer/admin session (not an online-bridged one) — full power.
-    const isDeveloper = Boolean(localUser && !localUser.isOnline);
+    // Admin credential sessions count as developer, but expire after 30 days:
+    // once expired, drop to Free entitlements (server rejects admin login too).
+    const isDeveloper = Boolean(localUser && !localUser.isOnline) && !adminExpired;
 
     // Subscription expired → the cloud has downgraded the license to Free
     // (APP-API.md §5.1). Force free entitlements and surface the flag so the
@@ -69,13 +105,14 @@ export function useFeatureGate(): FeatureGate {
 
     return {
       isDeveloper,
+      adminExpired,
       entitlements,
       plan,
       subscriptionExpired,
       canUse: (feature) => canUseFeature(entitlements, feature),
       limit: (feature) => featureLimit(entitlements, feature),
     };
-  }, [license?.features, license?.status, localUser, onlineUser?.plan]);
+  }, [adminExpired, license?.features, license?.status, localUser, onlineUser?.plan]);
 }
 
 export default useFeatureGate;

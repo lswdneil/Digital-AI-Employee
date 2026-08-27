@@ -42,4 +42,13 @@
     "serverError": "서버 오류, 나중에 다시 시도하세요",
     "unknown": "로그인 실패, 다시 시도하세요"
   }
+,
+  "admin": {
+    "title": "관리자 로그인",
+    "loginTitle": "관리자 로그인",
+    "username": "사용자 이름",
+    "usernamePlaceholder": "관리자 사용자 이름 입력",
+    "submit": "로그인",
+    "expired": "인증이 만료되었습니다. 새 자격 증명을 받으세요."
+  }
 }

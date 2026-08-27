@@ -84,4 +84,13 @@
       "unknown": "操作失败，请稍后再试"
     }
   }
+,
+  "admin": {
+    "title": "管理员登录",
+    "loginTitle": "管理员登录",
+    "username": "用户名",
+    "usernamePlaceholder": "请输入管理员用户名",
+    "submit": "登录",
+    "expired": "授权已过期，请联系获取新凭证。"
+  }
 }

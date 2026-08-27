@@ -21,6 +21,7 @@ import {
   AUTH_USER_ENDPOINT,
   AUTH_SETUP_ENDPOINT,
   AUTH_STATUS_ENDPOINT,
+  AUTH_ADMIN_LOGIN_ENDPOINT,
 } from './auth-constants';
 import {
   storeTokens,
@@ -289,6 +290,35 @@ export async function setupFirstUser(username: string, password: string): Promis
     expiresIn: number;
     user: AuthUser;
   }>(AUTH_SETUP_ENDPOINT, {
+    method: 'POST',
+    body: JSON.stringify({ username, password }),
+  });
+
+  const tokens: JwtTokens = {
+    accessToken: data.accessToken,
+    refreshToken: data.refreshToken,
+    tokenType: data.tokenType,
+    expiresIn: data.expiresIn,
+  };
+  storeTokens(tokens);
+  return { tokens, user: data.user };
+}
+
+/**
+ * Login with the embedded admin credential (EXE resource, offline-capable).
+ * Mirrors setup/login payload shape: { accessToken, refreshToken, user }.
+ */
+export async function adminLogin(
+  username: string,
+  password: string,
+): Promise<{ tokens: JwtTokens; user: AuthUser }> {
+  const data = await authFetch<{
+    accessToken: string;
+    refreshToken: string;
+    tokenType: string;
+    expiresIn: number;
+    user: AuthUser;
+  }>(AUTH_ADMIN_LOGIN_ENDPOINT, {
     method: 'POST',
     body: JSON.stringify({ username, password }),
   });

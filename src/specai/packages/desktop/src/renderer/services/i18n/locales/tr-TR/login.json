@@ -42,4 +42,13 @@
     "serverError": "Sunucu hatası, lütfen daha sonra tekrar deneyin",
     "unknown": "Giriş başarısız, lütfen tekrar deneyin"
   }
+,
+  "admin": {
+    "title": "Yönetici Girişi",
+    "loginTitle": "Yönetici Girişi",
+    "username": "Kullanıcı adı",
+    "usernamePlaceholder": "Yönetici kullanıcı adını girin",
+    "submit": "Giriş Yap",
+    "expired": "Yetki süresi doldu. Yeni kimlik bilgileri için iletişime geçin."
+  }
 }

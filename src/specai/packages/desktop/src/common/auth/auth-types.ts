@@ -17,6 +17,8 @@ export interface AuthUser {
   plan?: string;
   /** True for bridged spec-ai.cn sessions (local developer accounts are false/undefined). */
   isOnline?: boolean;
+  /** True when this session authenticated with the embedded admin credential. */
+  isAdmin?: boolean;
   /** spec-ai.cn account email for online sessions. */
   email?: string;
 }

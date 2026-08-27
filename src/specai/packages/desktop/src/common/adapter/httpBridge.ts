@@ -268,7 +268,7 @@ export async function httpRequest<T>(
   // Attach the JWT access token when available. Public auth endpoints
   // (login/refresh/setup/status) must stay callable without a token; for
   // everything else the token gates access (desktop + WebUI both require it).
-  const PUBLIC_PATHS = ['/api/auth/login', '/api/auth/refresh', '/api/auth/setup', '/api/auth/status', '/api/health'];
+  const PUBLIC_PATHS = ['/api/auth/login', '/api/auth/refresh', '/api/auth/setup', '/api/auth/status', '/api/auth/admin-login', '/api/health'];
   const isPublicPath = PUBLIC_PATHS.some((p) => path.startsWith(p));
   if (!isPublicPath) {
     const token = getAccessTokenForBridge();

@@ -84,4 +84,13 @@
       "unknown": "Operation failed, please try again"
     }
   }
+,
+  "admin": {
+    "title": "Administrator Login",
+    "loginTitle": "Administrator Login",
+    "username": "Username",
+    "usernamePlaceholder": "Enter administrator username",
+    "submit": "Sign In",
+    "expired": "Authorization expired. Please contact to obtain a new credential."
+  }
 }
