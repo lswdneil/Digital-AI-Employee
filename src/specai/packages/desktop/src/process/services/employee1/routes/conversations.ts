@@ -507,11 +507,16 @@ registerHandler((ctx: RouteCtx, req: http.IncomingMessage, res: http.ServerRespo
                     });
                     ctx.saveConversations();
                     if (Employee1AgentService.wsBroadcast) {
+                      // Final full-text broadcast: mark replace=true so the
+                      // renderer REPLACES the streamed-accumulated text for
+                      // this msg_id instead of appending — otherwise the full
+                      // reply concatenates onto the streamed chunks and the
+                      // reply shows duplicated leading words ("你好你好").
                       Employee1AgentService.wsBroadcast('message.stream', {
                         type: 'content',
                         conversation_id: conv.id,
                         msg_id: assistantBroadcastMsgId,
-                        data: replyText,
+                        data: { content: replyText, replace: true },
                       });
                       Employee1AgentService.wsBroadcast('message.stream', {
                         type: 'finish',

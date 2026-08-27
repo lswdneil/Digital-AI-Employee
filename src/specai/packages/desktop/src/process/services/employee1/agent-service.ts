@@ -2318,7 +2318,10 @@ Complete this task and provide your result below.
           .filter((b) => b?.type === 'text')
           .map((b) => String(b.text ?? ''))
           .join('');
-        data = texts;
+        // text_start carries the message's full text so far; mark replace so
+        // the renderer REPLACES any earlier content for this msg_id instead
+        // of appending (otherwise the first words duplicate: "你好你好").
+        data = { content: texts, replace: true };
       } else {
         // Skip thinking, signature, citation — no user-visible content
         return;
